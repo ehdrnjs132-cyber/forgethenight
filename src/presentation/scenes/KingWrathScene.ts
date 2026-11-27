@@ -3,6 +3,7 @@
 // before the game-over screen. About seven seconds; a click or Enter skips it after the first second.
 // Drawn in code (no image): silhouette, crown, eyes and a jagged grin.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameOverSummary, RentNotice } from '../../core/state/types';
 import { FONT, H, W, label } from '../theme';
 import { Sfx } from '../audio/sfx';
@@ -23,6 +24,7 @@ export class KingWrathScene extends Phaser.Scene {
   }
 
   create(data: KingWrathData) {
+    bindMusic(this, 'BGM-05', null);
     this.data0 = data;
     this.done = false;
     const k = Math.min(W / 1280, H / 720) * (W < H ? 1.3 : 0.78);

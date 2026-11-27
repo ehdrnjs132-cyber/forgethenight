@@ -6,6 +6,7 @@
 // Layout: landscape = my weapon, stake and status on the left, the player list on the right;
 // portrait = the same blocks stacked, the list scrolling underneath.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { bestWeapon } from '../../core/systems/weapons';
 import type { NightWeapon } from '../../core/systems/daynight';
@@ -85,6 +86,7 @@ export class DuelLobbyScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-08', null);
     this.core = this.registry.get('core') as GameCore;
     this.pending = null;
     this.popup = null;

@@ -5,6 +5,7 @@
 // the rent D-day. One sentence at a time in a dialogue box; click / Space / Enter: it fades and the next one comes.
 // 「건너뛰기」 or Esc ends it. Then "DAY 1" and the forge.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { SPEAKER_NAME, STORY, STORY_SEEN_ID, type Beat, type StoryLine } from '../../config/story';
 import { C, DISPLAY, FONT, H, W, label } from '../theme';
@@ -58,6 +59,8 @@ export class StoryScene extends Phaser.Scene {
   }
 
   create(data: StoryData) {
+    const who = new Set((data?.lines ?? []).map((l) => l.speaker));
+    bindMusic(this, !data?.lines || who.has('king') ? 'BGM-05' : who.has('gambler') ? 'BGM-07' : who.has('morr') ? 'BGM-06' : undefined);
     this.opts = data ?? { next: 'Forge' };
     this.next = this.opts.next ?? 'Forge';
     this.lines = this.opts.lines ?? STORY;
@@ -140,7 +143,8 @@ export class StoryScene extends Phaser.Scene {
       this.finish();
       return;
     }
-    this.sfx.click();
+    this.sfx.either('STY-01', () => this.sfx.click());
+    if (line.speaker !== 'narration') this.sfx.cue(`STY-03-${line.speaker}`);
     this.show(line);
   }
 
@@ -253,6 +257,7 @@ export class StoryScene extends Phaser.Scene {
         this.tweens.add({ targets: [king, this.glow], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
         break;
       case 'morning': {
+        this.sfx.cue('STY-02');
         this.tweens.add({ targets: this.night, alpha: 0.25, duration: 1200 });
         this.tweens.add({ targets: this.morningTint, alpha: 0.12, duration: 1200 });
         if (!this.morr && this.textures.exists('art-morr')) {
@@ -285,7 +290,7 @@ export class StoryScene extends Phaser.Scene {
           duration: 240,
           ease: 'Back.easeOut',
           onComplete: () => {
-            this.sfx.slam();
+            this.sfx.either('KNG-04', () => this.sfx.slam());
             this.cameras.main.shake(260, 0.012);
           },
         });

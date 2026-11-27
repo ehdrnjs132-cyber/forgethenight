@@ -4,6 +4,7 @@
 //   3. 베팅 완료: the result is decided and saved, then your card turns — O pays the bet doubled,
 //      X loses it — and the other card turns too.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { betFromShare } from '../../core/systems/cards';
 import { CARD_GAME, WEAPON_CARD } from '../../config/economy';
@@ -75,6 +76,7 @@ export class CardScene extends Phaser.Scene {
   private mode: 'gold' | 'weapons' = 'gold';
 
   create(data: { onClose?: () => void; mode?: 'gold' | 'weapons' }) {
+    bindMusic(this, 'BGM-07');
     this.core = this.registry.get('core') as GameCore;
     this.onClose = data?.onClose ?? (() => {});
     this.mode = data?.mode ?? 'gold';
@@ -284,7 +286,7 @@ export class CardScene extends Phaser.Scene {
     if (this.done || this.pick === null) return;
     const before = this.bet();
     this.share = Phaser.Math.Clamp(t, 0, 1);
-    if (this.bet() !== before && Math.floor(this.share * 20) !== Math.floor((before / Math.max(1, this.core.state.gold)) * 20)) this.sfx.click();
+    if (this.bet() !== before && Math.floor(this.share * 20) !== Math.floor((before / Math.max(1, this.core.state.gold)) * 20)) this.sfx.either('CRD-02', () => this.sfx.click());
     this.renderBet();
   }
 
@@ -519,7 +521,7 @@ export class CardScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
     this.tweens.add({ targets: sub, alpha: 1, duration: 300, delay: 200 });
-    if (win) this.time.delayedCall(250, () => this.sfx.coin());
+    this.time.delayedCall(250, () => (win ? this.sfx.either('CRD-04-win', () => this.sfx.coin()) : this.sfx.cue('CRD-04-lose')));
     this.hint.setText(win ? '운명이 웃었다' : '운명이 등을 돌렸다');
     this.betUi.setVisible(false);
     this.time.delayedCall(600, () => (this.revealed = true));

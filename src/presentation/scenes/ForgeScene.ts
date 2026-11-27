@@ -1,5 +1,6 @@
 // Day-time forge (§3 DAY, §6, §7): inventory, the anvil, enhancement odds and the enhance button.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { Weapon } from '../../core/state/types';
 import { collectEnhanceMods, effectiveRow, type EnhanceResult } from '../../core/systems/enhancement';
@@ -244,6 +245,7 @@ export class ForgeScene extends Phaser.Scene {
     kb.on('keydown-M', () => this.openShop());
     kb.on('keydown-K', () => this.openSkills());
 
+    bindMusic(this, () => (rentDueDay(this.core.state) - this.core.state.day <= 1 ? 'BGM-03' : 'BGM-02'), 'AMB-01');
     this.leaving = false;
     this.refresh();
     const notice = this.core.notice;
@@ -887,6 +889,7 @@ export class ForgeScene extends Phaser.Scene {
 
   /** Out of stamina: shake and redden the bar so the reason is impossible to miss. */
   private staminaEmpty() {
+    this.sfx.cue('ECO-05');
     const b = ForgeScene.SB;
     this.drawStamina();
     for (const o of [this.staminaBar, this.staminaText]) {
@@ -1296,6 +1299,7 @@ export class ForgeScene extends Phaser.Scene {
   }
 
   private toggleStone(item: EnhanceItem) {
+    this.sfx.cue('ECO-08');
     if (this.animating) return;
     this.sfx.click();
     this.core.dispatch({ type: 'TOGGLE_ITEM', item });
@@ -1304,6 +1308,7 @@ export class ForgeScene extends Phaser.Scene {
   }
 
   private undo() {
+    this.sfx.cue('ECO-07');
     if (this.animating) return;
     const r = this.core.dispatch({ type: 'UNDO_ENHANCE' });
     if (r.type !== 'undone') return;
@@ -1362,7 +1367,9 @@ export class ForgeScene extends Phaser.Scene {
     if (r.type !== 'sold') return;
     this.selectedId = null;
     if (r.price > 0) {
-      this.sfx.coin();
+      // a big sale (+10 and up, or doubled by 동전 주머니) has its own sound
+      if (r.price >= 1000) this.sfx.either('ECO-02', () => this.sfx.coin());
+      else this.sfx.coin();
       this.coinBurst(r.price);
       this.toast(`${name} 판매 · +${r.price.toLocaleString()}G`, C.goldHi);
       if (!this.coach('coachSell')) this.say(SMITH_LINES.sell);
@@ -1402,6 +1409,7 @@ export class ForgeScene extends Phaser.Scene {
     if (this.animating || this.leaving) return;
     const r = this.core.dispatch({ type: 'BUY_WEAPON' });
     if (r.type === 'weaponBought') {
+      this.sfx.cue('ECO-03');
       this.sfx.coin();
       // keep working on the weapon already chosen (QA 2026-11-27); only an empty choice takes the new one
       if (!this.selected()) this.selectedId = r.weapon.id;
@@ -1431,6 +1439,7 @@ export class ForgeScene extends Phaser.Scene {
 
   // ───────────────────────── input
   private select(id: string) {
+    if (id !== this.selectedId) this.sfx.cue('ECO-04');
     if (this.animating || id === this.selectedId) return;
     this.selectedId = id;
     this.sfx.click();
@@ -1602,6 +1611,7 @@ export class ForgeScene extends Phaser.Scene {
 
   /** Two possible results side by side; the pick is final (no cancel, no reroll). */
   private showSplitChoice() {
+    this.sfx.cue('ENH-14');
     const pending = this.core.state.pendingSplit;
     if (!pending || this.splitLayer) return;
     this.animating = true;
@@ -1673,6 +1683,7 @@ export class ForgeScene extends Phaser.Scene {
   private merchantTalk() {
     const s = this.core.state;
     if (this.leaving || !merchantTalkDue(s)) return;
+    this.sfx.cue('MRC-01');
     const first = !this.core.hasSeen(MERCHANT_FIRST_SEEN_ID);
     const lines = first ? MERCHANT_FIRST : MERCHANT_GREETINGS[merchantGreeting(s)];
     this.core.dispatch({ type: 'MERCHANT_TALKED' }); // once a visit, even if the page is closed mid-talk
@@ -1696,6 +1707,7 @@ export class ForgeScene extends Phaser.Scene {
   private announceRent() {
     const n = this.core.lastRentNotice;
     if (!n) return;
+    if (!n.mercy && !n.lifeLost) this.sfx.cue('KNG-03');
     this.core.lastRentNotice = null;
     this.openModal({
       kind: 'confirm',

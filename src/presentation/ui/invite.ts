@@ -1,3 +1,4 @@
+import { playSound } from '../audio/bank';
 // Duel invitations (user request 2026-11-27: "온라인 결투 창 들어가서 게임중인 친구 초대"). Someone in
 // the duel room invites a player who is busy in their game; the invitation pops up over whatever screen
 // that player is on. Accepting takes them to the duel room, where the inviter can then challenge them.
@@ -99,6 +100,7 @@ export function setupInvites(game: Phaser.Game) {
     });
     c.append(head, who, sub, left, row);
     document.body.appendChild(c);
+    playSound('LOB-02');
     accept.focus({ preventScroll: true });
     let n = seconds;
     const tick = () => (left.textContent = `${n}초 안에 대답 · 결투장에서 판돈을 정해 다시 신청합니다`);

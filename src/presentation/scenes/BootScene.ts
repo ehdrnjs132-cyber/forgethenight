@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { loadSounds } from '../audio/bank';
 import { ELEMENTS, WEAPON_CLASSES, type Element } from '../../config/weapons';
 import { swordFormTexture, weaponImagePath, weaponTexture } from '../weaponArt';
 import type { GameCore } from '../../core/game';
@@ -48,6 +49,8 @@ export class BootScene extends Phaser.Scene {
       for (const el of ELEMENTS) this.load.image(weaponTexture(cls, el), weaponImagePath(cls, el));
     }
     // Sword form images (30 per element). The manifest lists the ones that exist.
+    // sound files (config/sounds.ts): the ready ones, or every dummy with ?dummysound
+    loadSounds(this);
     this.load.json('sword-manifest', 'assets/swords/manifest.json');
     this.load.once('filecomplete-json-sword-manifest', (_k: string, _t: string, keys: string[]) => {
       if (!Array.isArray(keys)) return;

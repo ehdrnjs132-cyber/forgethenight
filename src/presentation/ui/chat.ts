@@ -1,3 +1,4 @@
+import { playSound } from '../audio/bank';
 // Chat over the game (user request 2026-11-27): "로비에 누가 있는지 알려주고 enter 치면 채팅",
 // and chat during online duels. An HTML layer above the canvas, so Korean input (IME) works.
 //
@@ -302,6 +303,7 @@ export class ChatBox {
 
   /** A line over the game that fades after a while. */
   private addFeed(l: ChatLine) {
+    playSound('LOB-01');
     const d = this.line(l);
     Object.assign(d.style, { background: 'rgba(0,0,0,0.6)', borderRadius: '6px', padding: '0.15em 0.6em', alignSelf: 'flex-start', maxWidth: '100%', transition: 'opacity 0.6s' });
     this.feed.appendChild(d);

@@ -1,5 +1,6 @@
 // Merchant Morr (§15): visits every third day. Opens over the forge, which stays paused behind it.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { BuyBlock } from '../../core/systems/economy';
 import { itemCount, shopPrice } from '../../core/systems/economy';
@@ -42,6 +43,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-06');
     this.core = this.registry.get('core') as GameCore;
     this.closing = false;
     const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.78).setInteractive();
@@ -151,7 +153,7 @@ export class ShopScene extends Phaser.Scene {
       this.say(BLOCK_TEXT[r.reason]);
       return;
     }
-    this.sfx.coin();
+    this.sfx.either('MRC-02', () => this.sfx.coin());
     this.say(item === 'heart' ? '심장이 다시 뛰는군. 목숨 하나, 잘 쓰게.' : `${ITEMS[item].name}, 좋은 선택이야.`);
     this.cameras.main.flash(160, 255, 220, 140);
     this.render();

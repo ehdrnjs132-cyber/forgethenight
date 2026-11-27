@@ -1,3 +1,5 @@
+import { initBank } from './presentation/audio/bank';
+import { Sfx } from './presentation/audio/sfx';
 import Phaser from 'phaser';
 import { GameCore } from './core/game';
 import { browserStorage } from './core/save/save';
@@ -116,6 +118,7 @@ async function boot() {
     scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene],
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
+  initBank(game, Sfx.globalMuted);
   goFullscreenOnTouch();
   setupInstall();
   setupOnline(core);

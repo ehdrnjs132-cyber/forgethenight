@@ -2,6 +2,7 @@
 // Title, account, the current run at a glance, the best weapon held, and the menu:
 // continue / ranking / rules / sound / install app. (The intro video was removed on 2026-11-27.)
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { weaponDisplayName } from '../../config/swordNames';
 import { ELEMENT_INFO } from '../../config/weapons';
@@ -33,6 +34,7 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-01', 'AMB-03');
     this.core = this.registry.get('core') as GameCore;
     this.cameras.main.fadeIn(350, 0, 0, 0);
     this.drawBackground();

@@ -2,6 +2,7 @@
 // Layout follows the user's reference: a title, three framed cards (name, a drawn icon, what it does, Lv x/y),
 // and a paid 다시 뽑기 under them.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { PERK_BY_ID, TIER_NAME, type Perk } from '../../config/rentPerks';
 import { perkLevel, rerollCost } from '../../core/systems/rentPerks';
@@ -47,6 +48,7 @@ export class PerkScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-05');
     this.core = this.registry.get('core') as GameCore;
     // the forge stays visible behind, blurred and darkened
     const under = this.scene.get(this.opts.returnTo);
@@ -115,6 +117,7 @@ export class PerkScene extends Phaser.Scene {
     });
     this.time.delayedCall((first ? 260 : 0) + ids.length * 110 + 200, () => {
       ids.forEach((id) => {
+        if (PERK_BY_ID[id]?.tier === 'rainbow') this.sfx.cue('PRK-04');
         if (PERK_BY_ID[id]?.tier === 'gold' || PERK_BY_ID[id]?.tier === 'rainbow') this.sfx.gem();
       });
     });
@@ -223,7 +226,9 @@ export class PerkScene extends Phaser.Scene {
 
   private setFocus(i: number) {
     if (this.busy || !this.cards.length) return;
-    this.focus = Phaser.Math.Clamp(i, 0, this.cards.length - 1);
+    const next = Phaser.Math.Clamp(i, 0, this.cards.length - 1);
+    if (next !== this.focus) this.sfx.cue('PRK-02');
+    this.focus = next;
     this.cards.forEach((c, k) => {
       this.tweens.killTweensOf(c);
       this.tweens.add({ targets: c, scale: k === this.focus ? 1.05 : 0.97, y: k === this.focus ? CY - 8 : CY, alpha: 1, duration: 160, ease: 'Quad.easeOut' });
@@ -237,7 +242,7 @@ export class PerkScene extends Phaser.Scene {
       this.sfx.denied();
       return;
     }
-    this.sfx.coin();
+    this.sfx.either('PRK-05', () => this.sfx.coin());
     this.busy = true;
     this.cards.forEach((c, i) => this.tweens.add({ targets: c, y: CY + 40, alpha: 0, scaleX: 0, duration: 200, delay: i * 50 }));
     this.time.delayedCall(360, () => {
@@ -254,7 +259,7 @@ export class PerkScene extends Phaser.Scene {
     this.reroll.setEnabled(false);
     const perk = PERK_BY_ID[r.id];
     const t = TIER_COLOR[perk.tier];
-    perk.tier === 'rainbow' || perk.tier === 'gold' ? this.sfx.great() : this.sfx.success();
+    this.sfx.either(`PRK-03-${perk.tier}`, () => (perk.tier === 'rainbow' || perk.tier === 'gold' ? this.sfx.great() : this.sfx.success()));
     this.cards.forEach((c, k) => {
       this.tweens.killTweensOf(c);
       if (k === index) this.tweens.add({ targets: c, x: W / 2, y: CY, scale: 1.14, duration: 380, ease: 'Back.easeOut' });

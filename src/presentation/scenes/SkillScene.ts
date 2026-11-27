@@ -4,8 +4,9 @@
 // stars and the lines between them glow. Drag to look around, wheel or ＋/− to zoom, tap a star for its
 // effect and price. Our own drawing: stone, lines and dots, no copied art.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
-import { DIRECTION_INFO, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
+import { DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
 import { checkBuyNode, nodeCost, nodeVisible, ownedCount, ownsNode, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
 import { itemCount } from '../../core/systems/economy';
 import type { ModalData } from './ModalScene';
@@ -90,6 +91,7 @@ export class SkillScene extends Phaser.Scene {
   }
 
   create(data: SkillData = {}) {
+    bindMusic(this, 'BGM-10');
     this.core = this.registry.get('core') as GameCore;
     this.from = data.from ?? 'Forge';
     this.closing = false;
@@ -419,8 +421,9 @@ export class SkillScene extends Phaser.Scene {
       this.sfx.denied();
       return;
     }
-    this.sfx.levelUp();
     const n = TREE_BY_ID[r.id];
+    // small, big and final stars each have a sound (the synth for all of them until the files are in)
+    this.sfx.either(FINAL_STARS.has(n.id) ? 'SKL-03' : n.major ? 'SKL-02' : 'SKL-01', () => this.sfx.levelUp());
     const x = this.map.x + n.x * this.zoom;
     const y = this.map.y + n.y * this.zoom;
     const col = colorOf(n);
@@ -465,7 +468,7 @@ export class SkillScene extends Phaser.Scene {
       onConfirm: () => {
         const r = this.core.dispatch({ type: 'RESET_TREE', evening: true });
         if (r.type !== 'treeReset') return;
-        this.sfx.coin();
+        this.sfx.either('SKL-04', () => this.sfx.coin());
         this.refresh();
         const t = label(this, MAP_CX, MAP_CY, `+${r.refunded.toLocaleString()}G 돌려받았다`, PORTRAIT ? 30 : 26, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setDepth(50).setStroke('#000', 6);
         this.tweens.add({ targets: t, y: MAP_CY - 50, alpha: 0, delay: 900, duration: 600, onComplete: () => t.destroy() });

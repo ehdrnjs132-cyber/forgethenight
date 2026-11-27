@@ -6,6 +6,7 @@
 // Layout after the user's reference (2026-11-27): a big title, two stat panels side by side, buttons below.
 // Opens over the paused forge.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { bestWeapon } from '../../core/systems/weapons';
 import { tonightsRivals } from '../../core/systems/doppelganger';
@@ -66,6 +67,8 @@ export class EveningScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-04', 'AMB-02');
+    new Sfx().cue('EVE-01');
     this.core = this.registry.get('core') as GameCore;
     this.busy = false;
     const day = this.core.state.day;

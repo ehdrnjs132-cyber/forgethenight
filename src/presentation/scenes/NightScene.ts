@@ -2,6 +2,7 @@
 // Their weapons were really forged with the player's own odds, but how far is hidden ("+??") until the
 // SHOWDOWN reveal. Beat every rival to reach dawn; fall and the night is lost (§13 lives and retries).
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { NightWeapon } from '../../core/systems/daynight';
 import type { GameOverSummary } from '../../core/state/types';
@@ -188,6 +189,7 @@ export class NightScene extends Phaser.Scene {
 
   // ───────────────────────── setup
   create() {
+    bindMusic(this, 'BGM-08', null);
     const F = this.field;
     this.physics.world.setBounds(0, 0, F.width, F.height);
     const art = this.textures.exists('art-night_ground');
@@ -300,6 +302,7 @@ export class NightScene extends Phaser.Scene {
   // ───────────────────────── online duel (2026-11-20)
   /** The other player appears as a rival whose moves come from the network instead of the AI. */
   private startDuel(m: MatchInfo) {
+    this.sfx.cue('DUL-06-start');
     const them = m.sides[1 - m.you];
     this.remote = { x: them.x, y: them.y, aim: m.you === 0 ? Math.PI : 0, act: 'idle' };
     this.fightAt = Date.now() + m.countdownMs;
@@ -417,6 +420,7 @@ export class NightScene extends Phaser.Scene {
   private endDuel(winner: 0 | 1 | null, reason: string, bet: number) {
     if (this.ended || !this.online) return;
     this.ended = true;
+    if (winner !== null) this.sfx.cue(winner === this.online.you ? 'DUL-06-win' : 'DUL-06-lose');
     this.player.setVelocity(0, 0);
     const won = winner === this.online.you;
     const draw = winner === null;

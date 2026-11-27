@@ -222,6 +222,7 @@ export class EnhancementPresentation {
 
   /** "N연속!" - successes in a row on this weapon, hotter as the run goes on. */
   private combo(n: number) {
+    this.p.sfx.cue('ENH-08');
     // beside the anvil, clear of the result banner and the top bar
     const x = this.p.impact.x + 150;
     const y = this.p.impact.y - 110;
@@ -304,7 +305,9 @@ export class EnhancementPresentation {
     switch (result.outcome) {
       case 'great':
         // sharper: brighter metal, white-gold flash, a bigger number
-        sfx.great();
+        if (result.divine) sfx.either('ENH-10', () => sfx.great());
+        else if (result.miracle) sfx.either('ENH-11', () => sfx.great());
+        else sfx.great();
         this.flash(120, 0xffd34d);
         this.rays(result.divine ? 0xfff0a0 : 0xffd34d, result.divine ? 1300 : 900, result.divine ? 20 : 14);
         this.punch(0.06, 160);
@@ -387,6 +390,7 @@ export class EnhancementPresentation {
         break;
     }
 
+    if (result.protectedFrom) sfx.cue('ENH-13');
     // successes in a row on this weapon (from the second one)
     const streak = result.weaponAfter?.streak ?? 0;
     if ((result.outcome === 'success' || result.outcome === 'great') && streak >= 2) this.combo(streak);

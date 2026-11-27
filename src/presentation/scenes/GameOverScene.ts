@@ -1,6 +1,7 @@
 // §20 game over: shown when the last life is lost. The run has already been wiped and a
 // fresh DAY 1 saved (so quitting here cannot bring the old run back); the button just enters it.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameOverSummary } from '../../core/state/types';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
@@ -19,6 +20,8 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(data: GameOverData) {
+    bindMusic(this, 'BGM-09', null);
+    new Sfx().cue('GOV-01');
     const s = data.summary;
     const sfx = new Sfx();
     this.cameras.main.fadeIn(900, 0, 0, 0);

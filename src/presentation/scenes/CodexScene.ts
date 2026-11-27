@@ -4,6 +4,7 @@
 //              the others stay "???" until found (records.forged, kept across runs)
 // Opens over the paused lobby.
 import Phaser from 'phaser';
+import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { PERKS, TIER_NAME, type PerkTier } from '../../config/rentPerks';
 import { SWORD_FORMS, SWORD_NAME_LEVELS } from '../../config/swordNames';
@@ -49,6 +50,7 @@ export class CodexScene extends Phaser.Scene {
   }
 
   create() {
+    bindMusic(this, 'BGM-10');
     this.core = this.registry.get('core') as GameCore;
     this.add.rectangle(W / 2, H / 2, W, H, 0x07050a, 0.97).setInteractive();
     const g = this.add.graphics();
@@ -84,7 +86,7 @@ export class CodexScene extends Phaser.Scene {
 
   private show(tab: Tab) {
     this.tab = tab;
-    this.sfx.click();
+    this.sfx.either('COD-01', () => this.sfx.click());
     for (const o of this.chrome) o.destroy();
     this.chrome = [];
     this.body?.destroy();
