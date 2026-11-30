@@ -62,7 +62,8 @@ const RACK = PORTRAIT ? { x: 14, y: 210, cols: 4, slotW: 165, slotH: 70, gapX: 9
 const LIFT = PORTRAIT ? 118 : 0;
 /** Clear space under the dock (iPhone home indicator, Android gesture bar). */
 const SAFE_BOTTOM = 44;
-const CARD = PORTRAIT ? { x: 40, y: 762 + EXTRA - LIFT, w: 640, h: 160 } : { x: 48, y: 300, w: 500, h: 226 };
+// phones: 30 px lower since 2026-11-30, so the forge picture above has more room
+const CARD = PORTRAIT ? { x: 40, y: 792 + EXTRA - LIFT, w: 640, h: 160 } : { x: 48, y: 300, w: 500, h: 226 };
 /**
  * The blacksmith behind the anvil (one Higgsfield image or sprite sheet). `fx/fy` locate the anvil face
  * inside each texture (fractions of its width/height), so the weapon lies exactly where the hammer lands.
@@ -78,7 +79,8 @@ const TOP_BAR_H = 152;
 const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_jump'];
 /** How long each variant's wind-up plays (ms): the twirl, the crouch-and-jump and the two taps need longer. */
 const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
-const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
+// phones: bigger since 2026-11-30 ("그림이 너무 작아") — the smith stands right on the weapon card
+const STAGE = PORTRAIT ? { x: 350, bottom: 788 + EXTRA - LIFT, height: 440 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
 /**
  * Portrait dock, measured up from the bottom edge: odds, stones / skills, the action row
  * (판매 · 강화) and 다음 날 on its own row so a fast run of 강화 taps never ends the day by mistake.
@@ -86,8 +88,8 @@ const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXT
 // 2026-11-30: the 다음 날 row is gone (a small one sits in the top bar, a big one appears when worn out);
 // its room went to a taller odds panel and bigger 판매 · 강화
 const PB = {
-  oddsY: H - SAFE_BOTTOM - 372,
-  stonesY: H - SAFE_BOTTOM - 180,
+  oddsY: H - SAFE_BOTTOM - 340,
+  stonesY: H - SAFE_BOTTOM - 162,
   enhanceY: H - SAFE_BOTTOM - 74,
 };
 /** Portrait action row: side buttons and the gap between them and 강화. */
@@ -351,7 +353,7 @@ export class ForgeScene extends Phaser.Scene {
     if (this.textures.exists(bgKey)) {
       // Higgsfield forge interior (with the weapon rack painted on the wall); the furnace glow breathes on top.
       const bg = this.add.image(W / 2, H / 2, bgKey);
-      if (PORTRAIT) bg.setScale(Math.max(W / bg.width, H / bg.height)).setY(H * 0.42);
+      if (PORTRAIT) bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.12).setY(H * 0.42);
       else bg.setDisplaySize(W, H);
       const fire = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
       for (let i = 5; i >= 1; i--) {
@@ -374,8 +376,8 @@ export class ForgeScene extends Phaser.Scene {
       const band = this.add.graphics();
       // the rack strip and the stamina bar right under it
       band.fillStyle(0x000000, 0.42).fillRect(0, TOP_BAR_H, W, RACK.y + RACK.slotH + 52 - TOP_BAR_H);
-      band.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.85, 0.85).fillRect(0, 716 + EXTRA - LIFT, W, 60);
-      band.fillStyle(0x000000, 0.85).fillRect(0, 776 + EXTRA - LIFT, W, H - 776 - EXTRA + LIFT);
+      band.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.85, 0.85).fillRect(0, 752 + EXTRA - LIFT, W, 50);
+      band.fillStyle(0x000000, 0.85).fillRect(0, 802 + EXTRA - LIFT, W, H - 802 - EXTRA + LIFT);
       // the control dock (2026-11-30 redesign): the odds sit on a carved wood panel with gold corners; the
       // drawn panel stays as the fallback without the skin art
       const dockTop = PB.oddsY - 30;
@@ -443,10 +445,19 @@ export class ForgeScene extends Phaser.Scene {
     this.goldText = label(this, W - 16, 26, '', 32, C.goldHi, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 6);
     this.rentText = label(this, W - 16, 62, '', 19, 0xffb08a, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 5);
     this.livesG = this.add.graphics();
-    this.skillBtn = new Button(this, 130, 118, 244, 60, '스킬트리', { variant: 'dark', size: 24, sub: ' ', subSize: 14, onClick: () => this.openSkills() });
-    new Button(this, 352, 118, 184, 60, '🏆 랭킹', { variant: 'gold', size: 24, onClick: () => void openRanking() });
-    this.shopBtn = new Button(this, 558, 118, 212, 60, `상인 ${MERCHANT.name}`, { variant: 'gold', size: 22, onClick: () => this.openShop() });
+    // row 2: one grid of four equal buttons (2026-11-30) — 스킬트리 · 랭킹 · ＋ 새 무기 · 다음 날
+    const cw = (W - 32 - 3 * 10) / 4;
+    const cx = (i: number) => 16 + cw / 2 + i * (cw + 10);
+    this.skillBtn = new Button(this, cx(0), 116, cw, 62, '스킬트리', { variant: 'dark', size: 22, sub: ' ', subSize: 13, onClick: () => this.openSkills() });
+    new Button(this, cx(1), 116, cw, 62, '🏆 랭킹', { variant: 'dark', size: 22, onClick: () => void openRanking() });
+    this.buyBtn = new Button(this, cx(2), 116, cw, 62, '＋ 새 무기', { variant: 'gold', size: 22, sub: ' ', subSize: 13, onClick: () => this.buyWeapon() });
+    this.portraitDayAt = { x: cx(3), w: cw };
+    // the merchant, on visiting days: at the right end of the rack caption row
+    this.shopBtn = new Button(this, W - 16 - 110, RACK.y - 26, 220, 46, `상인 ${MERCHANT.name} 방문`, { variant: 'gold', size: 19, onClick: () => this.openShop() });
   }
+
+  /** Phones: where 다음 날 sits in the top grid (set by the top bar, used by the action row). */
+  private portraitDayAt: { x: number; w: number } | null = null;
 
   private drawLives(lives: number) {
     const g = this.livesG;
@@ -481,9 +492,10 @@ export class ForgeScene extends Phaser.Scene {
     this.rackTitle = label(this, t.x - t.w / 2, titleY, '', PORTRAIT ? 17 : 15, C.goldHi, { weight: 900, origin: [0, 0.5] });
     this.rackTitle.setStroke('#140a05', 6);
     // buy a fresh weapon to enhance (price doubles with every purchase), at the end of the title row
-    const end = rackSlot(PORTRAIT ? RACK.cols - 1 : 1);
-    const bw = PORTRAIT ? 330 : 190;
-    this.buyBtn = new Button(this, end.x + end.w / 2 - bw / 2, titleY, bw, PORTRAIT ? 46 : 34, '＋ 무기 구매', { variant: 'gold', size: PORTRAIT ? 21 : 13, onClick: () => this.buyWeapon() });
+    const end = rackSlot(1);
+    const bw = 190;
+    // phones: the buy button lives in the top grid (2026-11-30)
+    if (!PORTRAIT) this.buyBtn = new Button(this, end.x + end.w / 2 - bw / 2, titleY, bw, 34, '＋ 무기 구매', { variant: 'gold', size: 13, onClick: () => this.buyWeapon() });
     this.rack = this.add.container(0, 0);
     if (this.painted) {
       // a dark timber plaque hides the two lower painted shelves (the rack has 4 slots now) and carries the readout
@@ -893,7 +905,7 @@ export class ForgeScene extends Phaser.Scene {
     this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 32, sub: ' ', subSize: 25, onClick: () => this.trySell() });
     this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 54, sub: ' ', subSize: 27, onClick: () => this.clickEnhance() });
     // 다음 날: small, up in the top bar between DAY and the gold, far from the 강화 thumb (2026-11-30)
-    this.sleepBtn = new Button(this, 398, 40, 116, 56, '다음 날 ▶', { variant: 'dark', size: 19, onClick: () => this.openEvening() });
+    this.sleepBtn = new Button(this, this.portraitDayAt?.x ?? 620, 116, this.portraitDayAt?.w ?? 164, 62, '다음 날 ▶', { variant: 'dark', size: 22, onClick: () => this.openEvening() });
     this.splitBtn = new Button(this, W - 16 - 80 - 168, PB.stonesY, 160, 36, '운명 분열', { variant: 'ghost', size: 14, onClick: () => this.toggleSplit() });
     this.godBtn = new Button(this, W - 16 - 80, PB.stonesY, 160, 36, '신의 망치', { variant: 'ghost', size: 14, onClick: () => this.toggleGodHammer() });
   }
@@ -1149,9 +1161,11 @@ export class ForgeScene extends Phaser.Scene {
     const price = weaponPrice(s);
     // free supply: show how many are left today, and say so plainly once they are gone (QA 2026-11-20)
     const left = freeWeaponsLeft(s);
-    this.buyBtn.setLabel(
-      left <= 0 ? '오늘 보급 소진 · 내일 다시' : price > 0 ? `＋ 무기 구매 · ${price.toLocaleString()}G (${left}회)` : `＋ 새 무기 받기 (무료 ${left}회)`,
-    );
+    if (PORTRAIT) this.buyBtn.setLabel('＋ 새 무기', left <= 0 ? '오늘 소진' : price > 0 ? `${price.toLocaleString()}G · ${left}회` : `무료 ${left}회`);
+    else
+      this.buyBtn.setLabel(
+        left <= 0 ? '오늘 보급 소진 · 내일 다시' : price > 0 ? `＋ 무기 구매 · ${price.toLocaleString()}G (${left}회)` : `＋ 새 무기 받기 (무료 ${left}회)`,
+      );
     const canBuy = !this.animating && !inPrologue(s) && left > 0 && s.weapons.length < s.inventoryCap && s.gold >= price;
     this.buyBtn.setEnabled(canBuy);
     // every weapon gone: the new-weapon button pulses and glows so the way forward is obvious
