@@ -1,0 +1,90 @@
+// The gambler's help before an unpayable rent (user 2026-11-30).
+import { describe, expect, it } from 'vitest';
+import { GAMBLER } from '../src/config/economy';
+import type { GameState } from '../src/core/state/types';
+import { collectLoan, gamblerOffer, playRescue, rentShortTomorrow, takeLoan } from '../src/core/systems/gambler';
+import { collectRent, rentFor } from '../src/core/systems/rent';
+import { runWith } from './helpers';
+
+/** The evening before the king's visit with `gold` in the purse. */
+function eve(gold: number, extra: Partial<GameState> = {}): GameState {
+  const s = runWith([{}]);
+  return { ...s, day: 12, rentDueDay: 13, gold, ...extra };
+}
+
+/** Play rescue cards until one wins or the tries run out, always picking the left card. */
+function playUntilDone(s: GameState) {
+  let st = s;
+  for (let i = 0; i < GAMBLER.rescueTries; i++) {
+    const r = playRescue(st, 0);
+    if (!r.ok) throw new Error('blocked');
+    st = r.state;
+    if (r.over) return { state: st, win: r.win, losses: r.losses };
+  }
+  throw new Error('never over');
+}
+
+describe('gambler', () => {
+  it('nothing when the purse is enough, or the king is not due tomorrow', () => {
+    const need = rentFor(eve(0), 13);
+    expect(gamblerOffer(eve(need))).toBeNull();
+    expect(gamblerOffer(eve(0, { rentDueDay: 15 }))).toBeNull();
+    expect(rentShortTomorrow(eve(10))?.missing).toBe(need - 10);
+  });
+
+  it('first time: a rescue bet; a win pays exactly what is missing', () => {
+    // find a seed whose first card is O at the left
+    for (let seed = 1; seed < 50; seed++) {
+      const s = eve(10, { rng: seed });
+      const r = playRescue(s, 0);
+      if (!r.ok || !r.win) continue;
+      expect(r.state.gold).toBe(rentFor(s, 13));
+      expect(r.state.gamblerRescue?.result).toBe('won');
+      expect(collectRent({ ...r.state, day: 13 }).notice?.lifeLost).toBe(false);
+      return;
+    }
+    throw new Error('no winning seed');
+  });
+
+  it('up to three tries; three X in a row and the run ends at the rent', () => {
+    for (let seed = 1; seed < 400; seed++) {
+      const r = playUntilDone(eve(10, { rng: seed }));
+      if (r.win) continue;
+      expect(r.losses).toBe(GAMBLER.rescueTries);
+      expect(r.state.gamblerRescue?.result).toBe('lost');
+      expect(gamblerOffer(r.state)).not.toBe('rescue');
+      expect(collectRent({ ...r.state, day: 13 }).notice?.lifeLost).toBe(true);
+      return;
+    }
+    throw new Error('no losing seed');
+  });
+
+  it('after the rescue: points to the cards when they can save you, else lends once', () => {
+    const used = { gamblerRescue: { day: 3, losses: 0, result: 'won' as const } };
+    const need = rentFor(eve(0), 13);
+    // half the purse doubled covers it → "win at cards"
+    expect(gamblerOffer(eve(Math.ceil(need * 0.7), used))).toBe('tryCards');
+    // far too little → a loan
+    const poor = eve(10, used);
+    expect(gamblerOffer(poor)).toBe('loan');
+    const l = takeLoan(poor);
+    expect(l.ok).toBe(true);
+    if (!l.ok) return;
+    expect(l.state.gold).toBeGreaterThanOrEqual(need);
+    expect(l.dueDay).toBe(12 + GAMBLER.loanDays);
+    // once a run
+    expect(gamblerOffer({ ...l.state, gold: 10 })).toBeNull();
+  });
+
+  it('the loan comes back on its day; without the gold the run ends', () => {
+    const s = eve(5000, { loan: { amount: 800, dueDay: 15 }, loanUsed: true });
+    expect(collectLoan({ ...s, day: 14 }).notice).toBeNull();
+    const paid = collectLoan({ ...s, day: 15 });
+    expect(paid.notice).toEqual({ amount: 800, paid: true });
+    expect(paid.state.gold).toBe(4200);
+    expect(paid.state.loan).toBeNull();
+    const broke = collectLoan({ ...s, day: 15, gold: 100 });
+    expect(broke.notice?.paid).toBe(false);
+    expect(broke.state.lives).toBe(0);
+  });
+});

@@ -29,7 +29,7 @@ export const SOUNDS: readonly SoundDef[] = [
   // ── music
   M('BGM-01', 'lobby', '로비'),
   M('BGM-02', 'forge', '대장간 (낮)'),
-  M('BGM-03', 'forge_rent', '대장간 (월세 임박)'),
+  M('BGM-03', 'forge_rent', '대장간 (세금 임박)'),
   M('BGM-04', 'evening', '저녁 (하루 끝)'),
   M('BGM-05', 'king', '왕 테마'),
   M('BGM-06', 'merchant', '상인 모르'),
@@ -77,8 +77,8 @@ export const SOUNDS: readonly SoundDef[] = [
   // ── rent, king, perks
   S('KNG-01', 'king_door', '왕 등장 (문 쾅)'),
   S('KNG-02', 'king_roar', '왕의 웃음 · 포효'),
-  S('KNG-03', 'rent_paid', '월세 납부'),
-  S('KNG-04', 'rent_stamp', '월세 D-day 도장'),
+  S('KNG-03', 'rent_paid', '세금 납부'),
+  S('KNG-04', 'rent_stamp', '세금 D-day 도장'),
   S('KNG-05', 'king_wrath', '왕의 분노 (게임 오버)'),
   S('PRK-01', 'perk_cards', '하사품 카드 등장'),
   S('PRK-02', 'perk_hover', '카드 위에 올리기', 0.5),

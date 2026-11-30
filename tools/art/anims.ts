@@ -75,7 +75,6 @@ export const ANIMS: AnimSpec[] = [
     cellH: 440,
     resolution: '720p',
     slamAt: 21 / 26,
-    boxGroup: 'smith',
     action:
       'the blacksmith twirls the hammer once in a full fast circle over his head with a showy flourish, then brings it down in one heavy slam onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
   },
@@ -103,7 +102,6 @@ export const ANIMS: AnimSpec[] = [
     cellH: 440,
     resolution: '720p',
     slamAt: 22 / 26,
-    boxGroup: 'smith',
     action:
       'the blacksmith taps the anvil top twice quickly with small strikes, then winds up high and delivers one big heavy blow onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
   },

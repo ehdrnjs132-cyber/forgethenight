@@ -501,7 +501,7 @@ export class SkillScene extends Phaser.Scene {
     g.lineStyle(1, C.goldHi, 0.25).strokeRoundedRect(px + 7, py + 7, pw - 14, ph - 14, 13);
     win.add([dim, g]);
     win.add(label(this, W / 2, py + 40, '👑 왕의 하사품', PORTRAIT ? 30 : 28, C.goldHi, { weight: 900, display: true, origin: [0.5, 0.5] }));
-    win.add(label(this, W / 2, py + 78, `받은 하사품 ${owned.length}개 · 월세를 낼 때마다 하나씩 · 판이 끝나면 사라진다`, PORTRAIT ? 15 : 14, C.mute, { weight: 700, origin: [0.5, 0.5] }));
+    win.add(label(this, W / 2, py + 78, `받은 하사품 ${owned.length}개 · 세금을 낼 때마다 하나씩 · 판이 끝나면 사라진다`, PORTRAIT ? 15 : 14, C.mute, { weight: 700, origin: [0.5, 0.5] }));
 
     const listTop = py + 104;
     const listH = ph - 104 - 86;
@@ -512,7 +512,7 @@ export class SkillScene extends Phaser.Scene {
     win.add(list);
     if (!owned.length) {
       list.add(label(this, W / 2, listH / 2 - 20, '아직 받은 하사품이 없다.', PORTRAIT ? 22 : 20, C.text, { weight: 900, origin: [0.5, 0.5] }));
-      list.add(label(this, W / 2, listH / 2 + 16, '월세를 내면 왕이 카드 세 장 중 하나를 골라 준다.', PORTRAIT ? 16 : 15, C.mute, { weight: 700, origin: [0.5, 0.5] }));
+      list.add(label(this, W / 2, listH / 2 + 16, '세금을 내면 왕이 카드 세 장 중 하나를 골라 준다.', PORTRAIT ? 16 : 15, C.mute, { weight: 700, origin: [0.5, 0.5] }));
     }
     owned.forEach((pk, i) => {
       const lv = this.core.state.perks?.[pk.id] ?? 0;

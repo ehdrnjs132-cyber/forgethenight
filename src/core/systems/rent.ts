@@ -98,11 +98,11 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
 
 /** First line of the morning rent notice: always the amount that actually left the purse. */
 export function rentPaidLine(n: RentNotice): string {
-  if (!n.prepaid) return `DAY ${n.day} 월세 ${n.amount.toLocaleString()}G를 냈습니다.`;
-  if (n.paid <= 0) return `DAY ${n.day} 월세는 미리 내 두었습니다.`; // older save: amount not kept
+  if (!n.prepaid) return `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 냈습니다.`;
+  if (n.paid <= 0) return `DAY ${n.day} 세금은 미리 내 두었습니다.`; // older save: amount not kept
   const when = n.prepaidDay !== undefined ? `DAY ${n.prepaidDay}에 ` : '';
-  return `DAY ${n.day} 월세는 ${when}${n.paid.toLocaleString()}G로 미리 내 두었습니다.`;
+  return `DAY ${n.day} 세금은 ${when}${n.paid.toLocaleString()}G로 미리 내 두었습니다.`;
 }
 
-// 월세 미리 내기 was removed on 2026-11-26 (user request). collectRent above still honours a visit that
+// 세금 미리 내기 was removed on 2026-11-26 (user request). collectRent above still honours a visit that
 // an older save already paid in advance, so nobody pays twice.

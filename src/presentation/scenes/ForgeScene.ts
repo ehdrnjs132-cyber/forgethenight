@@ -73,7 +73,8 @@ const CARD = PORTRAIT ? { x: 40, y: 762 + EXTRA - LIFT, w: 640, h: 160 } : { x: 
 const TOP_BAR_H = 152;
 // (a little smaller than before the dock moved up, so the smith stays clear of the rack strip)
 /** Strike sheets the forge picks from at random (tools/art/anims.ts, box group 'smith'). */
-const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_spin', 'forge_strike_jump', 'forge_strike_double'];
+// spin and double-tap were dropped on 2026-11-30 (user: "대성공시에만 점프, 나머지는 기본")
+const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_jump'];
 /** How long each variant's wind-up plays (ms): the twirl, the crouch-and-jump and the two taps need longer. */
 const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
 const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
@@ -696,7 +697,7 @@ export class ForgeScene extends Phaser.Scene {
       let back: Phaser.Time.TimerEvent | null = null;
       let liftDone: (() => void) | null = null;
       this.swing = {
-        raise: () => {
+        raise: (great?: boolean) => {
           lastWork = this.time.now;
           setMode('work');
           breathe.pause();
@@ -704,9 +705,9 @@ export class ForgeScene extends Phaser.Scene {
           // a strike during the lift back: drop the lift's ending so it cannot fire after this wind-up
           if (liftDone) sp.off(Phaser.Animations.Events.ANIMATION_COMPLETE, liftDone);
           liftDone = null;
-          // a different swing each time, never the same one twice in a row when there is a choice
-          const pool = variants.length > 1 ? variants.filter((v) => v !== cur) : variants;
-          cur = pool[Math.floor(Math.random() * pool.length)];
+          // the jump-slam only for a great success (user 2026-11-30), the plain strike for everything else
+          const jump = variants.find((v) => v.endsWith('_jump'));
+          cur = great && jump ? jump : key;
           sp.setTexture(cur, 0).setScale(k);
           // the showy variants take a little longer to wind up
           return play(`windup-${cur}`, WINDUP_MS[cur.replace('anim-', '')] ?? 380);
@@ -1313,7 +1314,7 @@ export class ForgeScene extends Phaser.Scene {
     }
     // the king's next visit
     const due = rentDueDay(st0);
-    this.rentText.setText(due <= st0.day ? '' : `월세 D-${due - st0.day} · ${st0.rentPrepaid ? '선납 완료' : `${rentFor(st0, due).toLocaleString()}G`}`);
+    this.rentText.setText(due <= st0.day ? '' : `세금 D-${due - st0.day} · ${st0.rentPrepaid ? '선납 완료' : `${rentFor(st0, due).toLocaleString()}G`}`);
   }
 
   /** Stone chips, the time-stone button and the merchant button. */
@@ -1357,9 +1358,9 @@ export class ForgeScene extends Phaser.Scene {
     const g = godHammer(s);
     if (!godHammerUnlocked(s)) {
       const more = GOD_HAMMER.unlockRents - g.rentsPaid;
-      return more > 0 ? `\n\n월세를 ${more}번 더 내면 「신의 망치」가 열린다.` : '';
+      return more > 0 ? `\n\n세금을 ${more}번 더 내면 「신의 망치」가 열린다.` : '';
     }
-    if (g.rentsPaid === GOD_HAMMER.unlockRents) return `\n\n⚡ 「신의 망치」가 열렸다! 고른 강화 한 번이 성공·대성공이면 단숨에 +5.\n충전 ${g.charges}/${godHammerCap(s)} · 월세를 낼 때마다 1회 충전`;
+    if (g.rentsPaid === GOD_HAMMER.unlockRents) return `\n\n⚡ 「신의 망치」가 열렸다! 고른 강화 한 번이 성공·대성공이면 단숨에 +5.\n충전 ${g.charges}/${godHammerCap(s)} · 세금을 낼 때마다 1회 충전`;
     return `\n\n⚡ 신의 망치 충전 ${g.charges}/${godHammerCap(s)}`;
   }
 
@@ -1370,8 +1371,8 @@ export class ForgeScene extends Phaser.Scene {
     if (r.type === 'godHammerBlocked') {
       this.sfx.denied();
       const why = {
-        locked: `${GOD_HAMMER.unlockRents}번째 월세를 내면 열립니다`,
-        empty: '충전이 없습니다 · 다음 월세를 내면 1회 충전됩니다',
+        locked: `${GOD_HAMMER.unlockRents}번째 세금을 내면 열립니다`,
+        empty: '충전이 없습니다 · 다음 세금을 내면 1회 충전됩니다',
         night: '밤에는 쓸 수 없습니다',
         split: '운명 분열 선택을 먼저 끝내세요',
       }[r.reason];
@@ -1437,7 +1438,7 @@ export class ForgeScene extends Phaser.Scene {
       this.openModal({
         kind: 'confirm',
         title: '첫 무기 판매',
-        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 3일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 월세에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : '\n(+0 무기는 값이 붙지 않습니다. +1부터 값이 붙습니다.)'}\n\n${name} → ${price.toLocaleString()}G`,
+        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 3일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 세금에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : '\n(+0 무기는 값이 붙지 않습니다. +1부터 값이 붙습니다.)'}\n\n${name} → ${price.toLocaleString()}G`,
         confirmLabel: `${price.toLocaleString()}G에 판매`,
         onConfirm: () => {
           this.core.dispatch({ type: 'COMPLETE_TUTORIAL', id: 'firstSale' });
@@ -1818,9 +1819,9 @@ export class ForgeScene extends Phaser.Scene {
     this.openModal({
       kind: 'confirm',
       danger: !!n.mercy,
-      title: '왕이 월세를 걷으러 왔다',
+      title: '왕이 세금을 걷으러 왔다',
       body: n.mercy
-        ? `DAY ${n.day} 월세 ${n.amount.toLocaleString()}G를 낼 골드가 없었다.\n왕의 자비로 이번 한 번만 넘어간다. 다음엔 없다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentFor(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G`
+        ? `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 낼 골드가 없었다.\n왕의 자비로 이번 한 번만 넘어간다. 다음엔 없다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentFor(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G`
         : `${rentPaidLine(n)}\n못 내는 날엔 대장간을 잃는다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentFor(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G${this.godHammerNote()}`,
       confirmLabel: '알겠다',
       cancelLabel: '닫기',

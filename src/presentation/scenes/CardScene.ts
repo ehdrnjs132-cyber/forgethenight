@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { betFromShare } from '../../core/systems/cards';
-import { CARD_GAME, WEAPON_CARD } from '../../config/economy';
+import { CARD_GAME, GAMBLER, WEAPON_CARD } from '../../config/economy';
 import { weaponDisplayName } from '../../config/swordNames';
 import { MAX_LEVEL } from '../../config/weapons';
 import type { Weapon } from '../../core/state/types';
@@ -67,15 +67,17 @@ export class CardScene extends Phaser.Scene {
   private confirmBtn!: Button;
   private closeBtn!: Button;
   private onClose: () => void = () => {};
+  private data0: { onClose?: () => void; mode?: 'gold' | 'weapons' | 'rescue' } = {};
 
   constructor() {
     super('Cards');
   }
 
   /** 'gold': bet gold on the bar (DAY 10+). 'weapons': every weapon at stake, +10 or destroyed (DAY 30+). */
-  private mode: 'gold' | 'weapons' = 'gold';
+  private mode: 'gold' | 'weapons' | 'rescue' = 'gold';
 
-  create(data: { onClose?: () => void; mode?: 'gold' | 'weapons' }) {
+  create(data: { onClose?: () => void; mode?: 'gold' | 'weapons' | 'rescue' }) {
+    this.data0 = data;
     bindMusic(this, 'BGM-07');
     this.core = this.registry.get('core') as GameCore;
     this.onClose = data?.onClose ?? (() => {});
@@ -95,25 +97,37 @@ export class CardScene extends Phaser.Scene {
     // its own dark table (opaque: the evening choices must not show through)
     const table = this.add.graphics();
     table.fillGradientStyle(0x14081e, 0x14081e, 0x05030a, 0x05030a, 1).fillRect(0, 0, W, H);
+    // the gambler's smoky tavern, dimmed so the cards stand out (2026-11-30)
+    if (this.textures.exists('art-tavern_bg')) {
+      const bg = this.add.image(W / 2, H / 2, 'art-tavern_bg');
+      bg.setScale(Math.max(W / bg.width, H / bg.height));
+      this.add.rectangle(W / 2, H / 2, W, H, 0x0a0508, this.mode === 'rescue' ? 0.62 : 0.52);
+    }
     this.add.zone(W / 2, H / 2, W, H).setInteractive();
     // a faint felt table glow
     const glow = this.add.graphics();
     for (let i = 10; i >= 1; i--) glow.fillStyle(0x3a1a5a, 0.03).fillEllipse(W / 2, CARD_Y, 260 * big + i * 70, 180 * big + i * 50);
 
     const weapons = this.mode === 'weapons';
+    const rescue = this.mode === 'rescue';
     const s0 = this.core.state;
-    label(this, W / 2, PORTRAIT ? 70 : 52, weapons ? '⚔ 운명의 무기 카드' : '🃏 운명의 카드', 34 * big, weapons ? 0xff6b6b : C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] });
+    label(this, W / 2, PORTRAIT ? 70 : 52, weapons ? '⚔ 운명의 무기 카드' : rescue ? '🃏 구원의 카드' : '🃏 운명의 카드', 34 * big, weapons ? 0xff6b6b : C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] });
     this.hint = label(
       this,
       W / 2,
       PORTRAIT ? 118 : 94,
-      weapons ? `카드 한 장과 걸 무기 한 자루를 고르세요 · O면 그 무기 +${WEAPON_CARD.levels}, X면 그 무기가 부서진다` :'카드 한 장을 고르세요 · O면 베팅의 2배를 받고, X면 베팅을 잃는다',
+      weapons
+        ? `카드 한 장과 걸 무기 한 자루를 고르세요 · O면 그 무기 +${WEAPON_CARD.levels}, X면 그 무기가 부서진다`
+        : rescue
+          ? 'O를 뽑으면 도박꾼이 세금을 내 준다 · 판돈 없음'
+          : '카드 한 장을 고르세요 · O면 베팅의 2배를 받고, X면 베팅을 잃는다',
       15 * big,
       C.text,
       { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 },
     );
     const best = Math.max(0, ...s0.weapons.map((w) => w.level));
-    label(this, W / 2, PORTRAIT ? 152 : 120, weapons ? `무기걸이 ${s0.weapons.length}자루 · 최고 +${best} · 하루 한 번` : `가진 골드 ${s0.gold.toLocaleString()}G · 하루 한 번`, 13 * big, C.mute, {
+    const triesLeft = GAMBLER.rescueTries - (s0.gamblerRescue?.day === s0.day ? s0.gamblerRescue.losses : 0);
+    label(this, W / 2, PORTRAIT ? 152 : 120, weapons ? `무기걸이 ${s0.weapons.length}자루 · 최고 +${best} · 하루 한 번` : rescue ? `남은 기회 ${triesLeft}번` : `가진 골드 ${s0.gold.toLocaleString()}G · 하루 한 번`, 13 * big, rescue ? 0xffb0a0 : C.mute, {
       weight: 700,
       origin: [0.5, 0.5],
     });
@@ -121,9 +135,14 @@ export class CardScene extends Phaser.Scene {
     for (const i of [0, 1] as const) this.cards.push(this.buildCard(i));
     this.buildBet(big);
     this.closeBtn = new Button(this, W - 44, PORTRAIT ? 70 : 52, 52, 44, '×', { variant: 'ghost', size: 26, onClick: () => this.close() });
+    if (rescue) {
+      // no stake: no bar, and no walking away from the gambler's offer
+      for (const o of [this.barG, this.handle, this.amountText, this.shareText]) o?.setVisible(false);
+      this.closeBtn.setVisible(false);
+    }
 
     const kb = this.input.keyboard!;
-    kb.on('keydown-ESC', () => this.close());
+    kb.on('keydown-ESC', () => (this.mode !== 'rescue' || this.revealed) && this.close());
     // keyboard (QA 2026-11-27): 1 / 2 pick a card; ← → pick one until a card is chosen, then move the
     // bet (gold) or switch the card (weapons); Enter bets once it is ready
     kb.on('keydown-ONE', () => this.choose(0));
@@ -165,7 +184,11 @@ export class CardScene extends Phaser.Scene {
       .text(0, 0, '?', { fontFamily: DISPLAY, fontSize: `${Math.round(CARD_W * 0.38)}px`, fontStyle: '900', color: '#ffd34d', resolution: 2 })
       .setOrigin(0.5);
     const face = this.add.container(0, 0).setVisible(false);
-    c.add([ring, back, q, face]);
+    // the medieval card back (hammer and anvil, gilded) over the drawn one
+    const art = this.textures.exists('art-card_back') ? this.add.image(0, 0, 'art-card_back').setDisplaySize(CARD_W, CARD_H) : null;
+    if (art) q.setVisible(false);
+    c.add([ring, back, ...(art ? [art] : []), q, face]);
+    (c as Phaser.GameObjects.Container & { art?: Phaser.GameObjects.Image | null }).art = art;
     c.setSize(CARD_W, CARD_H).setInteractive({ useHandCursor: true });
     c.on('pointerover', () => !this.done && this.pick !== i && this.tweens.add({ targets: c, y: CARD_Y - 8, duration: 120 }));
     c.on('pointerout', () => !this.done && this.pick !== i && this.tweens.add({ targets: c, y: CARD_Y, duration: 120 }));
@@ -194,7 +217,7 @@ export class CardScene extends Phaser.Scene {
       this.tweens.add({ targets: v.c, y: on ? CARD_Y - 14 : CARD_Y, alpha: on ? 1 : 0.55, scale: on ? 1.05 : 0.96, duration: 180, ease: 'Back.easeOut' });
       this.tweens.add({ targets: v.ring, alpha: on ? 1 : 0, duration: 150 });
     });
-    this.hint.setText(this.mode === 'weapons' ? '아래에서 걸 무기를 고르세요 · 고르지 않은 무기는 안전하다' :'이제 아래 막대를 왼쪽에서 오른쪽으로 끌어 베팅하세요');
+    this.hint.setText(this.mode === 'weapons' ? '아래에서 걸 무기를 고르세요 · 고르지 않은 무기는 안전하다' : this.mode === 'rescue' ? '이 카드로 갈까?' : '이제 아래 막대를 왼쪽에서 오른쪽으로 끌어 베팅하세요');
     if (!this.betUi.visible) {
       this.betUi.setVisible(true).setAlpha(0);
       this.tweens.add({ targets: this.betUi, alpha: 1, duration: 250 });
@@ -325,6 +348,11 @@ export class CardScene extends Phaser.Scene {
       this.renderStakes();
       return;
     }
+    if (this.mode === 'rescue') {
+      this.confirmBtn.setEnabled(this.pick !== null && !this.done);
+      this.confirmBtn.setLabel(this.pick === null ? '먼저 카드를 고르세요' : '이 카드로 간다');
+      return;
+    }
     const x0 = W / 2 - BAR.w / 2;
     const g = this.barG;
     const t = this.share;
@@ -354,7 +382,15 @@ export class CardScene extends Phaser.Scene {
     // the result is decided and saved before anything turns
     let faces: ['O' | 'X', 'O' | 'X'];
     let show: () => void;
-    if (this.mode === 'weapons') {
+    if (this.mode === 'rescue') {
+      const r = this.core.dispatch({ type: 'RESCUE_BET', pick });
+      if (r.type !== 'rescuePlayed') {
+        this.sfx.denied();
+        return;
+      }
+      faces = r.faces;
+      show = () => this.showRescueResult(r.win, r.gift, r.losses, r.over);
+    } else if (this.mode === 'weapons') {
       const stakedWeapon = this.core.state.weapons.find((w) => this.staked.has(w.id)) ?? null;
       const r = this.core.dispatch({ type: 'WEAPON_CARD', pick, weaponIds: [...this.staked] });
       if (r.type !== 'weaponCardPlayed') {
@@ -442,6 +478,7 @@ export class CardScene extends Phaser.Scene {
   private showFace(v: CardView, face: 'O' | 'X') {
     v.back.setVisible(false);
     (v.c as Phaser.GameObjects.Container & { q?: Phaser.GameObjects.Text }).q?.setVisible(false);
+    (v.c as Phaser.GameObjects.Container & { art?: Phaser.GameObjects.Image | null }).art?.setVisible(false);
     this.drawFace(v, face);
     v.face.setVisible(true);
   }
@@ -485,6 +522,12 @@ export class CardScene extends Phaser.Scene {
 
   private drawFace(v: CardView, face: 'O' | 'X') {
     const win = face === 'O';
+    // the medieval faces: a golden sun for O, crossed bones for X
+    const artKey = win ? 'art-card_o' : 'art-card_x';
+    if (this.textures.exists(artKey)) {
+      v.face.add(this.add.image(0, 0, artKey).setDisplaySize(CARD_W, CARD_H));
+      return;
+    }
     const g = this.add.graphics();
     g.fillStyle(0xf3ead8, 1).fillRoundedRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 14);
     g.lineStyle(5, win ? 0x3aa84a : 0xc0262e, 1).strokeRoundedRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 14);
@@ -561,6 +604,45 @@ export class CardScene extends Phaser.Scene {
     this.betUi.setVisible(false);
     this.time.delayedCall(600, () => (this.revealed = true));
     new Button(this, W / 2, BAR.y + (PORTRAIT ? 120 : 92), PORTRAIT ? 300 : 260, PORTRAIT ? 64 : 54, '돌아가기', { variant: 'dark', size: 20 * big, onClick: () => this.close() });
+  }
+
+  /** The rescue card turned: he pays, you try again, or it is over. */
+  private showRescueResult(win: boolean, gift: number, losses: number, over: boolean) {
+    const big = PORTRAIT ? 1.15 : 1;
+    const y = PORTRAIT ? H * 0.58 : H * 0.63;
+    const left = GAMBLER.rescueTries - losses;
+    const head = this.add
+      .text(W / 2, y, win ? 'O!  세금을 내 준다' : over ? 'X…  기회가 끝났다' : `X…  남은 기회 ${left}번`, {
+        fontFamily: FONT,
+        fontSize: `${Math.round(42 * big)}px`,
+        fontStyle: '900',
+        color: win ? css(0x7dff8a) : css(C.dangerHi),
+        stroke: '#000000',
+        strokeThickness: 8,
+        resolution: 2,
+      })
+      .setOrigin(0.5)
+      .setScale(1.8)
+      .setAlpha(0)
+      .setDepth(10);
+    this.tweens.add({ targets: head, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '세 번 모두 X였다' : '도박꾼이 한 번 더 봐준다';
+    const subText = label(this, W / 2, y + 48 * big, sub, 16 * big, C.text, { weight: 700, origin: [0.5, 0.5] }).setStroke('#000000', 5).setAlpha(0).setDepth(10);
+    this.tweens.add({ targets: subText, alpha: 1, duration: 300, delay: 200 });
+    this.time.delayedCall(250, () => (win ? this.sfx.either('CRD-04-win', () => this.sfx.coin()) : this.sfx.cue('CRD-04-lose')));
+    this.hint.setText(win ? '운명이 웃었다' : '운명이 등을 돌렸다');
+    this.betUi.setVisible(false);
+    this.time.delayedCall(600, () => (this.revealed = true));
+    const bw = PORTRAIT ? 300 : 260;
+    const bh = PORTRAIT ? 64 : 54;
+    const by = BAR.y + (PORTRAIT ? 120 : 92);
+    if (!win && !over) {
+      new Button(this, W / 2, by, bw, bh, '한 번 더', {
+        variant: 'gold',
+        size: 20 * big,
+        onClick: () => this.revealed && this.scene.restart(this.data0),
+      });
+    } else new Button(this, W / 2, by, bw, bh, win ? '돌아가기' : '…', { variant: 'dark', size: 20 * big, onClick: () => this.close() });
   }
 
   /** Leave: before betting (no cost) or after the result; never while the cards are turning. */

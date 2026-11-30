@@ -12,7 +12,8 @@ import type { WeaponView } from '../ui/weaponView';
 
 /** Whoever swings the hammer: the blacksmith sprite, or the drawn hammer as a fallback. */
 export interface Swing {
-  raise(): Promise<void>;
+  /** `great`: the strike that is about to land is a great success (the forge jumps for it). */
+  raise(great?: boolean): Promise<void>;
   strike(): Promise<void>;
   recover(): void;
 }
@@ -356,7 +357,7 @@ export class EnhancementPresentation {
 
     // 1–2: raise (starts on the click itself), then a fast drop
     sfx.raise();
-    await swing.raise();
+    await swing.raise(result.outcome === 'great');
     // (the slow suspense beat before the drop was removed 2026-11-27 at the user's request)
     await swing.strike();
 

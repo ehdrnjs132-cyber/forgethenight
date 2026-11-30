@@ -1,5 +1,5 @@
 // The king's wrath (user request 2026-11-26): when the rent cannot be paid the run ends with the king
-// himself — a huge dark figure with a spiked crown and burning eyes — roaring "감히 월세를 못 내?"
+// himself — a huge dark figure with a spiked crown and burning eyes — roaring "감히 세금을 못 내?"
 // before the game-over screen. About seven seconds; a click or Enter skips it after the first second.
 // Drawn in code (no image): silhouette, crown, eyes and a jagged grin.
 import Phaser from 'phaser';
@@ -62,7 +62,7 @@ export class KingWrathScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
     const line = this.add
-      .text(cx, H * (W < H ? 0.8 : 0.82), '월세를 못 내?', { fontFamily: FONT, fontSize: `${Math.round(88 * big)}px`, fontStyle: '900', color: '#ff2a1a', stroke: '#000000', strokeThickness: 12, resolution: 2 })
+      .text(cx, H * (W < H ? 0.8 : 0.82), '세금을 못 내?', { fontFamily: FONT, fontSize: `${Math.round(88 * big)}px`, fontStyle: '900', color: '#ff2a1a', stroke: '#000000', strokeThickness: 12, resolution: 2 })
       .setOrigin(0.5)
       .setAlpha(0)
       .setDepth(10);
@@ -71,7 +71,7 @@ export class KingWrathScene extends Phaser.Scene {
       this,
       cx,
       H * (W < H ? 0.88 : 0.93),
-      `${r ? `DAY ${r.day} 월세 ${r.amount.toLocaleString()}G · ` : ''}대장간은 이제 왕의 것이다.`,
+      `${r ? `DAY ${r.day} 세금 ${r.amount.toLocaleString()}G · ` : ''}대장간은 이제 왕의 것이다.`,
       20 * big,
       0xe8d8d0,
       { weight: 700, origin: [0.5, 0.5] },

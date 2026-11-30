@@ -61,7 +61,7 @@ export class PerkScene extends Phaser.Scene {
     const titleY = CY - CH / 2 - (PORTRAIT ? 120 : 92);
     const title = label(this, W / 2, titleY, '선택하기', PORTRAIT ? 46 : 40, C.goldHi, { weight: 900, display: true, origin: [0.5, 0.5] });
     title.setShadow(0, 3, '#000', 10, true, true);
-    label(this, W / 2, titleY + (PORTRAIT ? 48 : 42), `왕의 하사품 · ${o ? `${o.rentNo}번째 월세를 낸 보답` : ''}으로 하나를 고르세요`, PORTRAIT ? 19 : 17, C.text, { origin: [0.5, 0.5] }).setAlpha(0.85);
+    label(this, W / 2, titleY + (PORTRAIT ? 48 : 42), `왕의 하사품 · ${o ? `${o.rentNo}번째 세금을 낸 보답` : ''}으로 하나를 고르세요`, PORTRAIT ? 19 : 17, C.text, { origin: [0.5, 0.5] }).setAlpha(0.85);
     // ornament lines beside the title
     const orn = this.add.graphics();
     const tw = title.width / 2 + 24;

@@ -1,7 +1,7 @@
 // Evening (user requests 2026-11-19 … 2026-11-27). "다음 날" ends the day here:
 //   sunset over the dwarf kingdom → the night picture, blurred, behind an end-of-day summary
 //   ("하루 끝!": today's strikes by result, the best level reached, the gold made) → a row of simple
-//   choices at the bottom: 스킬트리 · 월세 (the king's next visit) · 잠자기 · 카드 내기 (+ 무기 카드 from DAY 30;
+//   choices at the bottom: 스킬트리 · 세금 (the king's next visit) · 잠자기 · 카드 내기 (+ 무기 카드 from DAY 30;
 //   the 투기장 from DAY 20 was removed 2026-11-27 and shows only if NIGHT_ARENA is switched back on) → (sleep) the moon crosses, dawn warms the kingdom.
 // Layout after the user's reference (2026-11-27): a big title, two stat panels side by side, buttons below.
 // Opens over the paused forge.
@@ -28,7 +28,10 @@ import { Sfx } from '../audio/sfx';
 import { glowStrength, weaponLookTexture } from '../weaponArt';
 import type { NightData } from './NightScene';
 import type { StoryData } from './StoryScene';
-import { GAMBLER_FIRST, GAMBLER_SEEN_ID } from '../../config/story';
+import { GAMBLER_FIRST, GAMBLER_RESCUE_INTRO, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
+import { gamblerOffer, rentShortTomorrow } from '../../core/systems/gambler';
+import { GAMBLER } from '../../config/economy';
+import type { ModalData } from './ModalScene';
 
 const BIG = PORTRAIT ? 1.2 : 1;
 
@@ -92,8 +95,73 @@ export class EveningScene extends Phaser.Scene {
       this.tweens.add({ targets: [t1, t2, sun], alpha: 0, duration: 450 });
       this.toNight();
       this.time.delayedCall(500, () => this.buildSummary());
-      this.time.delayedCall(1100, () => this.gamblerTalk());
+      this.time.delayedCall(1100, () => (gamblerOffer(this.core.state) ? this.gamblerHelp() : this.gamblerTalk()));
     });
+  }
+
+  /** A short talk over the evening, then `after`. */
+  private talk(lines: readonly StoryLine[], after?: () => void) {
+    const data: StoryData = { next: 'Evening', lines, overlay: true, onDone: after };
+    this.scene.launch('Story', data);
+    this.scene.bringToTop('Story');
+    this.scene.pause();
+  }
+
+  /** Evenings the gambler already pointed at the cards (he says it once an evening). */
+  private static nudged = new Set<number>();
+
+  /**
+   * 도박꾼의 구원 (user 2026-11-30): the king comes tomorrow and the purse is short. The first time a free
+   * card bet (up to GAMBLER.rescueTries); later he points at the cards if they can still save you, or offers
+   * a loan once a run.
+   */
+  private gamblerHelp() {
+    const s = this.core.state;
+    const offer = gamblerOffer(s);
+    if (offer === 'rescue') this.talk(GAMBLER_RESCUE_INTRO, () => this.time.delayedCall(150, () => this.openRescue()));
+    else if (offer === 'tryCards') {
+      if (EveningScene.nudged.has(s.day)) return;
+      EveningScene.nudged.add(s.day);
+      this.talk(GAMBLER_TRY_CARDS);
+    } else if (offer === 'loan') {
+      const missing = rentShortTomorrow(s)?.missing ?? 0;
+      const amount = Math.ceil(missing / 10) * 10;
+      this.talk(gamblerLoanLines(amount, GAMBLER.loanDays), () =>
+        this.time.delayedCall(150, () => {
+          const full: ModalData = {
+            kind: 'confirm',
+            title: '도박꾼의 빚',
+            body: `${amount.toLocaleString()}G를 빌린다.\n${GAMBLER.loanDays}일 뒤 아침에 그대로 갚아야 한다. 못 갚으면 끝이다.`,
+            confirmLabel: '빌린다',
+            cancelLabel: '안 빌린다',
+            returnTo: 'Evening',
+            onConfirm: () => {
+              const r = this.core.dispatch({ type: 'TAKE_LOAN' });
+              if (r.type === 'loanTaken') this.sfx.coin();
+              this.buildSummary();
+            },
+          };
+          this.scene.launch('Modal', full);
+          this.scene.bringToTop('Modal');
+          this.scene.pause();
+        }),
+      );
+    }
+  }
+
+  /** The rescue cards; afterwards the gambler pays, or gives up on you and the night passes. */
+  private openRescue() {
+    this.scene.launch('Cards', {
+      mode: 'rescue',
+      onClose: () => {
+        this.scene.resume();
+        const r = this.core.state.gamblerRescue;
+        if (r?.result === 'won') this.talk(GAMBLER_RESCUE_WON);
+        else if (r?.result === 'lost') this.talk(GAMBLER_RESCUE_LOST, () => this.time.delayedCall(200, () => this.sleep()));
+      },
+    });
+    this.scene.bringToTop('Cards');
+    this.scene.pause();
   }
 
   /** 도박꾼의 카드 내기 (user 2026-11-27): the first evening the cards open (DAY 10), the gambler explains them. */

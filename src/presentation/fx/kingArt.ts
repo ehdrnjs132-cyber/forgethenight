@@ -34,17 +34,14 @@ function paintedKing(scene: Phaser.Scene, x: number, y: number): KingParts {
   for (let i = 6; i >= 1; i--) rim.fillStyle(0xff2a1a, 0.018 * i).fillEllipse(0, 120, 520 + i * 90, 900 + i * 90);
   king.add([rim, img]);
 
+  // The painted king has his own red eyes and gold grin: the scenes still tween these parts, so they exist,
+  // but they stay empty (user 2026-11-30: the old eye and mouth glow over the painting looked wrong).
+  void ex;
   const eyes = scene.add.container(0, -180);
-  const eyeGlow = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-  for (const e of [-ex, ex]) for (let i = 4; i >= 1; i--) eyeGlow.fillStyle(0xff3a1a, 0.14 * i).fillEllipse(e, 0, 30 + i * 22, 14 + i * 10);
+  const eyeGlow = scene.add.graphics().setAlpha(0);
   eyes.add(eyeGlow);
-  eyes.setScale(1, 0.05);
   king.add(eyes);
-
-  const mouth = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-  const my = (KING_ART.mouth[1] - (KING_ART.eyeL[1] + KING_ART.eyeR[1]) / 2) * img.height * s - 180;
-  const mx = (KING_ART.mouth[0] - midX) * wd;
-  for (let i = 4; i >= 1; i--) mouth.fillStyle(0xffc24a, 0.12 * i).fillEllipse(mx, my, 60 + i * 30, 24 + i * 12);
+  const mouth = scene.add.graphics().setAlpha(0);
   king.add(mouth);
   return { king, rim, eyes, eyeGlow, mouth };
 }

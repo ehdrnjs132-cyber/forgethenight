@@ -167,14 +167,14 @@ describe('the king\'s rent (user decision 2026-11-19)', () => {
       if (s.type === 'slept' && s.rent) notice = s.rent;
     }
     expect(notice).toMatchObject({ prepaid: true, paid: price, prepaidDay: 1, lifeLost: false });
-    expect(rentPaidLine(notice!)).toBe(`DAY ${1 + RENT.firstAfter} 월세는 DAY 1에 ${price.toLocaleString()}G로 미리 내 두었습니다.`);
+    expect(rentPaidLine(notice!)).toBe(`DAY ${1 + RENT.firstAfter} 세금은 DAY 1에 ${price.toLocaleString()}G로 미리 내 두었습니다.`);
     expect(game.state.gold).toBeGreaterThanOrEqual(gold);
     expect(game.state.rentPrepaid).toBe(false);
   });
 
   it('an older save without the prepaid amount names no wrong figure', () => {
-    expect(rentPaidLine({ day: 4, amount: 270, paid: 0, lifeLost: false, prepaid: true })).toBe('DAY 4 월세는 미리 내 두었습니다.');
-    expect(rentPaidLine({ day: 4, amount: 270, paid: 270, lifeLost: false })).toBe('DAY 4 월세 270G를 냈습니다.');
+    expect(rentPaidLine({ day: 4, amount: 270, paid: 0, lifeLost: false, prepaid: true })).toBe('DAY 4 세금은 미리 내 두었습니다.');
+    expect(rentPaidLine({ day: 4, amount: 270, paid: 270, lifeLost: false })).toBe('DAY 4 세금 270G를 냈습니다.');
   });
 
   it('ends the run when unpaid rent takes the last life', () => {

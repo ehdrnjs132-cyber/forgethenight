@@ -200,7 +200,7 @@ const SPEED: Minor = ['속도 +5%', '망치질 속도 +5%', (e) => void (e.speed
 const RHYTHM: Minor = ['리듬 +0.5%p', `리듬 성공 보너스 +0.5%p`, (e) => void (e.rhythm += 0.5)];
 const SELL: Minor = ['판매가 +5%', '무기 판매가 +5%', (e) => void (e.sell += 0.05)];
 const THRIFT: Minor = ['강화비 −5%', '강화 비용 −5%', (e) => void (e.costCut += 0.05)];
-const RENT: Minor = ['월세 −5%', '월세 −5%', (e) => void (e.rentCut += 0.05)];
+const RENT: Minor = ['세금 −5%', '세금 −5%', (e) => void (e.rentCut += 0.05)];
 const GOLDEN: Minor = ['황금 +5%', '새 무기가 황금 무기일 확률 +5%', (e) => void (e.golden += 5)];
 // 2026-11-27 (보험 too strong): +5 → +3 per star, and all refunds together stop at REFUND_CAP
 const REFUND: Minor = ['파편 +3%', '무기가 파괴되면 판매가의 3%를 더 돌려받는다', (e) => void (e.destroyRefund += 3)];
@@ -254,7 +254,7 @@ const NOTABLES: Record<Direction, Notable[]> = {
   gold: [
     BIG('흥정꾼', '무기 판매가 +12%', (e) => void (e.sell += 0.12)),
     BIG('알뜰한 대장장이', '강화 비용 −10%', (e) => void (e.costCut += 0.1)),
-    BIG('왕실 연줄', '월세 −8%', (e) => void (e.rentCut += 0.08)),
+    BIG('왕실 연줄', '세금 −8%', (e) => void (e.rentCut += 0.08)),
     BIG('금빛 눈', '새 무기가 황금 무기일 확률 +8%', (e) => void (e.golden += 8)),
   ],
   insure: [
@@ -298,7 +298,7 @@ const EARLY: Record<Direction, Notable[]> = {
   gold: [
     BIG('단골 손님', '무기 판매가 +8%', (e) => void (e.sell += 0.08)),
     BIG('절약 습관', '강화 비용 −6%', (e) => void (e.costCut += 0.06)),
-    BIG('왕실 장부', '월세 −5%', (e) => void (e.rentCut += 0.05)),
+    BIG('왕실 장부', '세금 −5%', (e) => void (e.rentCut += 0.05)),
     BIG('금 냄새', '새 무기가 황금 무기일 확률 +5%', (e) => void (e.golden += 5)),
     BIG('입담', '무기 판매가 +8%', (e) => void (e.sell += 0.08)),
     BIG('검소한 대장간', '강화 비용 −6%', (e) => void (e.costCut += 0.06)),
@@ -495,7 +495,7 @@ export const TREE: readonly TreeNode[] = [
     ['phoenix', 'in8', 7, 3, BIG('불사조의 모루', '하루 1회, 보호로 지정한 무기가 파괴되면 절반 단계로 되살아난다', (e) => void (e.phoenix = { perDay: 1, mode: 'half' }))],
     ['wings', 'phoenix', 8, -3, BIG('불사조의 날개', '불사조 하루 2회 · 2단계만 내려가 되살아난다', (e) => void (e.phoenix = { perDay: 2, mode: 'minus2' }))],
     ['in11', 'stones', 6, -24, REFUND],
-    ['mercy', 'in11', 7, -26, BIG('왕의 자비', '월세를 못 내도 한 번은 다음 방문까지 미뤄 준다 (한 판에 1회)', (e) => void (e.mercy = true))],
+    ['mercy', 'in11', 7, -26, BIG('왕의 자비', '세금을 못 내도 한 번은 다음 방문까지 미뤄 준다 (한 판에 1회)', (e) => void (e.mercy = true))],
     ['in14', 'wings', 9, 5, REFUND],
     ['thread', 'in14', 10, 11, BIG('운명의 실', '운명 분열 하루 3회', (e) => void (e.fateSplit = Math.max(e.fateSplit, 3)))],
     ['in16', 'wings', 9, -11, REFUND],

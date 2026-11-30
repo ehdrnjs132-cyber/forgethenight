@@ -11,7 +11,7 @@ export type Beat =
   | 'kingGrins' // he leans in and the grin shows, red flash
   | 'kingLeaves' // he fades into the dark
   | 'morning' // daylight, Morr leans in
-  | 'stamp' // a big "월세 D-5" stamp hits the screen
+  | 'stamp' // a big "세금 D-5" stamp hits the screen
   | 'cards' // the gambler lays two face-down cards on the table
   | 'cardsFlip' // they turn: one O, one X
   | 'perkCards'; // three glowing reward cards rise behind the king
@@ -43,11 +43,11 @@ export const STORY: readonly StoryLine[] = [
   { speaker: 'me', text: '…폐하?' },
   { speaker: 'king', text: '이 땅의 모든 대장간은 왕의 것이다.' },
   { speaker: 'king', text: '너는 빌려 쓸 뿐이지.' },
-  { speaker: 'king', text: '그러니 5일마다 월세를 바쳐라.' },
+  { speaker: 'king', text: '그러니 5일마다 세금을 바쳐라.' },
   { speaker: 'king', text: '첫 수금은 5일 뒤다.' },
   { speaker: 'king', text: '못 내면?', beat: 'kingGrins' },
   { speaker: 'king', text: '…대장간도, 네 목숨도 내 것이다.' },
-  { speaker: 'me', text: '(5일 안에… 월세를 벌어야 한다.)', beat: 'kingLeaves' },
+  { speaker: 'me', text: '(5일 안에… 세금을 벌어야 한다.)', beat: 'kingLeaves' },
   // ── 장면 2 · 모르의 요령 (아침)
   { speaker: 'morr', text: '허허, 왕이 다녀갔구먼.', beat: 'morning' },
   { speaker: 'morr', text: '처음인가? 요령 몇 가지만 알려 주지.' },
@@ -62,8 +62,8 @@ export const STORY: readonly StoryLine[] = [
   { speaker: 'morr', topic: '③ 밤의 스킬트리', text: '해가 지면 저녁 화면의 「스킬트리」에서 골드로 별을 새길 수 있다네.' },
   { speaker: 'morr', topic: '③ 밤의 스킬트리', text: '낮에는 구경만 할 수 있지.' },
   { speaker: 'morr', topic: '④ 수금일', text: '저녁마다 왕이 오는 날까지 며칠 남았는지 크게 보일 거야.', beat: 'stamp' },
-  { speaker: 'morr', topic: '④ 수금일', text: '그 숫자가 0이 되는 밤에 월세를 낼 골드가 없으면… 알지?' },
-  { speaker: 'me', text: '강화하고, 팔고, 밤에 배우고, 월세를 낸다.' },
+  { speaker: 'morr', topic: '④ 수금일', text: '그 숫자가 0이 되는 밤에 세금을 낼 골드가 없으면… 알지?' },
+  { speaker: 'me', text: '강화하고, 팔고, 밤에 배우고, 세금을 낸다.' },
   { speaker: 'me', text: '…해 보자.' },
 ];
 
@@ -88,7 +88,7 @@ export const MERCHANT_FIRST: readonly StoryLine[] = [
   { speaker: 'morr', text: '운이 좋으면 아주 귀한 물건도 들고 오지.' },
   { speaker: 'morr', text: '시간을 되돌리는 돌이라든가… 허허.' },
   { speaker: 'morr', text: '물론 공짜는 없네.' },
-  { speaker: 'morr', text: '월세 낼 돈까지 털어 쓰진 말게나.' },
+  { speaker: 'morr', text: '세금 낼 돈까지 털어 쓰진 말게나.' },
   { speaker: 'me', text: '…명심하죠.' },
   { speaker: 'morr', text: '오늘 하루는 문 앞에 있겠네.' },
   { speaker: 'morr', text: '「상인」 버튼을 누르면 언제든 들르게.' },
@@ -110,7 +110,7 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
   ],
   rent: [
     { speaker: 'morr', text: '왕의 행렬이 이쪽으로 오고 있더군.', beat: 'morning' },
-    { speaker: 'morr', text: '월세는 마련했나?' },
+    { speaker: 'morr', text: '세금은 마련했나?' },
     { speaker: 'morr', text: '돈이 모자라면 오늘은 아무것도 사지 말게.' },
   ],
   rare: [
@@ -132,7 +132,7 @@ export const GAMBLER_SEEN_ID = 'gambler-first';
 export const GAMBLER_FIRST: readonly StoryLine[] = [
   { speaker: 'narration', text: '해가 지자, 대장간 문 앞에 낯선 그림자가 앉아 있다.' },
   { speaker: 'gambler', text: '이봐, 대장장이 양반.' },
-  { speaker: 'gambler', text: '망치질만으로 월세 대기 빠듯하지?' },
+  { speaker: 'gambler', text: '망치질만으로 세금 대기 빠듯하지?' },
   { speaker: 'me', text: '…누구시오?' },
   { speaker: 'gambler', text: '떠돌이 도박꾼이지. 오늘부터 저녁마다 여기서 판을 열 거야.' },
   { speaker: 'gambler', topic: '운명의 카드', text: '카드는 두 장. 하나는 O, 하나는 X.', beat: 'cards' },
@@ -143,8 +143,35 @@ export const GAMBLER_FIRST: readonly StoryLine[] = [
   { speaker: 'gambler', topic: '판돈', text: '판은 하루에 한 번. 저녁에 「카드 내기」를 누르면 돼.' },
   { speaker: 'me', text: '반반이면… 해볼 만한가.' },
   { speaker: 'gambler', text: '흐흐, 그게 다들 하는 소리지.' },
-  { speaker: 'gambler', text: '월세 낼 돈까지 걸진 말라고.' },
+  { speaker: 'gambler', text: '세금 낼 돈까지 걸진 말라고.' },
 ];
+
+// ───────────────────────── 도박꾼의 구원 (user 2026-11-30): the evening before an unpayable rent
+export const GAMBLER_RESCUE_INTRO: readonly StoryLine[] = [
+  { speaker: 'gambler', text: '내일 아침이 수금인데… 주머니가 가볍군.' },
+  { speaker: 'gambler', topic: '구원의 카드', text: '한 판 하지. 이기면 세금은 내가 내 주지.', beat: 'cards' },
+  { speaker: 'gambler', topic: '구원의 카드', text: '판돈은 필요 없어. 세 번까지는 봐주지.' },
+];
+export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
+  { speaker: 'gambler', text: '흥, 운이 좋군. 약속은 지키지.' },
+  { speaker: 'gambler', text: '다음엔 이렇게 안 봐준다.' },
+];
+export const GAMBLER_RESCUE_LOST: readonly StoryLine[] = [
+  { speaker: 'gambler', text: '세 번 연속이라니…' },
+  { speaker: 'gambler', text: '죽는 게 운명이구나.' },
+  { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다. 이제 아침을 기다릴 수밖에 없다.' },
+];
+export const GAMBLER_TRY_CARDS: readonly StoryLine[] = [
+  { speaker: 'gambler', text: '내일 세금이 모자라 보이는군.' },
+  { speaker: 'gambler', topic: '운명의 카드', text: '오늘 카드로 따면 살 수 있어. 판은 열려 있다고.' },
+];
+export function gamblerLoanLines(amount: number, days: number): StoryLine[] {
+  return [
+    { speaker: 'gambler', text: '이번엔 카드로 따도 모자라겠군. 내가 도와줄 순 없어.' },
+    { speaker: 'gambler', topic: '도박꾼의 빚', text: `대신 빌려줄 순 있지. ${amount.toLocaleString()}G. 단 한 번이다.` },
+    { speaker: 'gambler', topic: '도박꾼의 빚', text: `${days}일 안에 갚아. 못 갚으면… 알지?` },
+  ];
+}
 
 // ───────────────────────── 왕의 하사품 (user 2026-11-27): after a paid rent, before the three cards
 export const KING_PERK_SEEN_ID = 'king-perk-first';
@@ -159,43 +186,32 @@ export const KING_PERK_FIRST: readonly StoryLine[] = [
   { speaker: 'king', topic: '왕의 하사품', text: '고른 힘은 이번 판이 끝날 때까지 네 것이다.' },
   { speaker: 'king', topic: '왕의 하사품', text: '같은 하사품을 또 고르면 더 강해지지.' },
   { speaker: 'king', topic: '등급', text: '브론즈, 실버, 골드… 그리고 아주 드물게 무지갯빛.' },
-  { speaker: 'king', topic: '등급', text: '월세를 낼수록 더 귀한 것이 섞여 나올 거다.' },
+  { speaker: 'king', topic: '등급', text: '세금을 낼수록 더 귀한 것이 섞여 나올 거다.' },
   { speaker: 'king', topic: '다시 뽑기', text: '마음에 안 들면 금화를 더 바쳐라. 다시 보여 주마.' },
-  { speaker: 'king', text: '다음 월세도… 기대하지.', beat: 'kingGrins' },
+  { speaker: 'king', text: '다음 세금도… 기대하지.', beat: 'kingGrins' },
 ];
 
 // ───────────────────────── 왕의 저주받은 무기 (user 2026-11-30): odd-numbered paid rents, before the 하사품 talk
 export const KING_CURSED_SEEN_ID = 'king-cursed-first';
 
-const CURSED_WORD: Record<SpecialLine, { thing: string; noise: string }> = {
-  dog: { thing: '강아지 모양을 한 검', noise: '밤마다 낑낑대고 짖어 대서' },
-  snake: { thing: '뱀이 똬리를 튼 검', noise: '밤마다 쉭쉭거려서' },
-};
+const CURSED_WORD: Record<SpecialLine, string> = { dog: '강아지 검', snake: '뱀 검' };
 
-/** The king hands over a cursed weapon: the whole story the first time, two lines after that. */
+/**
+ * The king hands over a cursed weapon. Short, and only the king speaks (user 2026-11-30: "주인공 말 안 해도
+ *되니까 조금만 더 짧은 대사로").
+ */
 export function kingCursedLines(line: SpecialLine, first: boolean, waits: boolean): StoryLine[] {
-  const w = CURSED_WORD[line];
   const name = SPECIAL_INFO[line].name;
-  const rack: StoryLine[] = waits ? [{ speaker: 'king', text: '선반이 꽉 찼군. 자리가 나면 내일 아침에 들여보내 주마.' }] : [];
+  const rack: StoryLine[] = waits ? [{ speaker: 'king', text: '선반이 꽉 찼군. 내일 아침에 들여보내 주마.' }] : [];
   if (!first)
     return [
-      { speaker: 'king', text: `덤이다. 「${name}」.`, beat: 'kingEnters' },
-      { speaker: 'king', topic: '저주받은 무기', text: '두드려서 비싸게 팔아라. 그래야 월세를 내지.' },
+      { speaker: 'king', text: `덤이다. 「${name}」. 키워서 비싸게 팔아라.`, beat: 'kingEnters' },
       ...rack,
     ];
   return [
-    { speaker: 'narration', text: '왕이 낡은 천에 싼 무언가를 모루 위에 내던진다.', beat: 'kingEnters' },
-    { speaker: 'king', text: '그리고 이건… 덤이다.' },
-    { speaker: 'king', text: `내 보물고 구석에서 굴러다니던 ${w.thing}이지.` },
-    { speaker: 'king', text: `${w.noise} 잠을 못 자겠더군.` },
-    { speaker: 'me', text: '저주받은 무기를… 왜 저한테 주십니까?' },
-    { speaker: 'king', topic: '저주받은 무기', text: '두드려 봐라. 강화할수록 저주가 힘으로 바뀐다.' },
-    { speaker: 'king', topic: '저주받은 무기', text: '단계가 오를 때마다 모습이 기괴하게 커지지. 끝까지 가면… 나도 본 적이 없다.' },
-    { speaker: 'king', topic: '비싸게 팔린다', text: '귀족 놈들은 저주받은 물건에 환장하거든.' },
-    { speaker: 'king', topic: '비싸게 팔린다', text: '같은 단계라도 보통 무기보다 1.5배는 받을 거다.', beat: 'kingGrins' },
-    { speaker: 'me', text: '…강화해서 팔면 월세가 한결 수월하겠군요.' },
-    { speaker: 'king', text: '팔든 키우든 네 마음. 단, 월세는 꼬박꼬박이다.' },
-    { speaker: 'narration', text: '홀수 번째 월세를 낼 때마다 왕이 저주받은 무기를 하나씩 내려 준다.' },
+    { speaker: 'king', text: `덤이다. 보물고에서 굴러다니던 저주받은 ${CURSED_WORD[line]}.`, beat: 'kingEnters' },
+    { speaker: 'king', topic: '저주받은 무기', text: '두드릴수록 저주가 힘이 되고, 모습도 기괴하게 커지지.' },
+    { speaker: 'king', topic: '비싸게 팔린다', text: '귀족들이 환장하는 물건이다. 1.5배는 받을 거다.', beat: 'kingGrins' },
     ...rack,
   ];
 }

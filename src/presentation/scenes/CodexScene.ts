@@ -8,6 +8,9 @@ import type { GameCore } from '../../core/game';
 import { PERKS, TIER_NAME, type PerkTier } from '../../config/rentPerks';
 import { SWORD_FORMS, SWORD_NAME_LEVELS } from '../../config/swordNames';
 import { ELEMENTS, ELEMENT_INFO, type Element } from '../../config/weapons';
+import { SPECIAL_FORMS, SPECIAL_INFO, SPECIAL_LINES, specialTexture, type SpecialLine } from '../../config/specialWeapons';
+
+const isSpecial = (p: Element | SpecialLine): p is SpecialLine => (SPECIAL_LINES as readonly string[]).includes(p);
 import { C, H, W, label } from '../theme';
 import { PORTRAIT } from '../layout';
 import { Button } from '../ui/button';
@@ -26,14 +29,16 @@ const TOP = PORTRAIT ? 92 : 78;
 const TABS_H = PORTRAIT ? 64 : 54;
 const LIST_W = Math.min(W - PAD * 2, 980);
 const LIST_X = (W - LIST_W) / 2;
-const TIER_ORDER: PerkTier[] = ['rainbow', 'gold', 'silver', 'bronze'];
+// low tiers first (user 2026-11-30: "하사품 탭에는 낮은 등급부터")
+const TIER_ORDER: PerkTier[] = ['bronze', 'silver', 'gold', 'rainbow'];
 const TIER_ICON: Record<PerkTier, string> = { rainbow: '🌈', gold: '🟨', silver: '⬜', bronze: '🟫' };
 
 export class CodexScene extends Phaser.Scene {
   private core!: GameCore;
   private opts: CodexData = { returnTo: 'Lobby' };
-  private tab: Tab = 'perks';
-  private element: Element = 'fire';
+  private tab: Tab = 'weapons';
+  /** The weapon page: an element's swords, or one of the king's cursed lines. */
+  private element: Element | SpecialLine = 'fire';
   private body: Phaser.GameObjects.Container | null = null;
   private chrome: Phaser.GameObjects.GameObject[] = [];
   private scrollMin = 0;
@@ -75,7 +80,8 @@ export class CodexScene extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.close());
     kb.on('keydown-LEFT', () => this.show('perks'));
     kb.on('keydown-RIGHT', () => this.show('weapons'));
-    this.show('perks');
+    // the weapons open first (user 2026-11-30)
+    this.show('weapons');
     this.cameras.main.fadeIn(200, 0, 0, 0);
   }
 
@@ -91,10 +97,10 @@ export class CodexScene extends Phaser.Scene {
     this.body?.destroy();
     // tabs
     const forged = new Set(this.core.records.forged ?? []);
-    const total = ELEMENTS.length * SWORD_FORMS.fire.length;
+    const total = ELEMENTS.length * SWORD_FORMS.fire.length + SPECIAL_LINES.reduce((n, l) => n + SPECIAL_FORMS[l].length, 0);
     const tabs: { id: Tab; text: string }[] = [
-      { id: 'perks', text: `👑 하사품 ${PERKS.length}` },
       { id: 'weapons', text: `⚔ 무기 ${forged.size} / ${total}` },
+      { id: 'perks', text: `👑 하사품 ${PERKS.length}` },
     ];
     const tw = (LIST_W - 12) / 2;
     tabs.forEach((t, i) => {
@@ -121,7 +127,7 @@ export class CodexScene extends Phaser.Scene {
   private perkList(body: Phaser.GameObjects.Container): number {
     const rowH = PORTRAIT ? 118 : 96;
     let y = 0;
-    body.add(label(this, W / 2, y + 14, '월세를 낼 때마다 세 장 중 하나를 고른다 · 같은 것을 또 고르면 레벨이 오른다 · 판이 끝나면 사라진다', PORTRAIT ? 13 : 14, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: LIST_W }));
+    body.add(label(this, W / 2, y + 14, '세금을 낼 때마다 세 장 중 하나를 고른다 · 같은 것을 또 고르면 레벨이 오른다 · 판이 끝나면 사라진다', PORTRAIT ? 13 : 14, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: LIST_W }));
     y += PORTRAIT ? 44 : 36;
     for (const tier of TIER_ORDER) {
       const list = PERKS.filter((p) => p.tier === tier);
@@ -148,17 +154,25 @@ export class CodexScene extends Phaser.Scene {
   }
 
   // ───────────────────────── 무기
+  /** The forms of a page: an element's swords or a cursed line. */
+  private formsOf(page: Element | SpecialLine): readonly { name: string }[] {
+    return isSpecial(page) ? SPECIAL_FORMS[page] : SWORD_FORMS[page];
+  }
+
   private elementTabs(top: number, forged: Set<string>): number {
-    const n = ELEMENTS.length;
-    const gap = 8;
+    // the five elements, then the king's cursed dog and snake lines (2026-11-30)
+    const pages: (Element | SpecialLine)[] = [...ELEMENTS, ...SPECIAL_LINES];
+    const n = pages.length;
+    const gap = 6;
     const w = (LIST_W - gap * (n - 1)) / n;
     const h = PORTRAIT ? 52 : 44;
-    ELEMENTS.forEach((el, i) => {
-      const info = ELEMENT_INFO[el];
-      const found = SWORD_FORMS[el].filter((_, k) => forged.has(`${el}:${k}`)).length;
-      const b = new Button(this, LIST_X + w / 2 + i * (w + gap), top + h / 2, w, h, `${info.name} ${found}/${SWORD_FORMS[el].length}`, {
+    pages.forEach((el, i) => {
+      const forms = this.formsOf(el);
+      const name = isSpecial(el) ? (el === 'dog' ? '🐶 강아지' : '🐍 뱀') : ELEMENT_INFO[el].name;
+      const found = forms.filter((_, k) => forged.has(`${el}:${k}`)).length;
+      const b = new Button(this, LIST_X + w / 2 + i * (w + gap), top + h / 2, w, h, `${name} ${found}/${forms.length}`, {
         variant: el === this.element ? 'gold' : 'dark',
-        size: PORTRAIT ? 16 : 15,
+        size: PORTRAIT ? 12 : 14,
         onClick: () => {
           if (el === this.element) return;
           this.element = el;
@@ -172,16 +186,17 @@ export class CodexScene extends Phaser.Scene {
 
   private weaponGrid(body: Phaser.GameObjects.Container, forged: Set<string>): number {
     const el = this.element;
-    const forms = SWORD_FORMS[el];
+    const forms = this.formsOf(el);
+    const special = isSpecial(el);
     const cols = PORTRAIT ? 3 : 6;
     const gap = PORTRAIT ? 10 : 12;
     const cw = (LIST_W - gap * (cols - 1)) / cols;
     const ch = PORTRAIT ? 200 : 170;
-    const col = ELEMENT_INFO[el].color;
+    const col = special ? SPECIAL_INFO[el].glow : ELEMENT_INFO[el].color;
     forms.forEach((form, k) => {
       const x = LIST_X + (k % cols) * (cw + gap);
       const y = Math.floor(k / cols) * (ch + gap);
-      const level = SWORD_NAME_LEVELS[k] ?? k * 2;
+      const level = special ? k : (SWORD_NAME_LEVELS[k] ?? k * 2);
       const known = forged.has(`${el}:${k}`);
       const g = this.add.graphics();
       g.fillStyle(known ? 0x1b140e : 0x0e0b09, 1).fillRoundedRect(x, y, cw, ch, 12);
@@ -189,7 +204,7 @@ export class CodexScene extends Phaser.Scene {
       body.add(g);
       body.add(label(this, x + 10, y + 16, `+${level}`, PORTRAIT ? 15 : 14, known ? C.goldHi : C.dim, { weight: 900, origin: [0, 0.5] }));
       body.add(label(this, x + cw - 10, y + 16, `No.${k + 1}`, 11, C.dim, { weight: 700, origin: [1, 0.5] }));
-      const key = weaponLookTexture(this, { cls: 'sword', element: el, level });
+      const key = special ? specialTexture(el, k) : weaponLookTexture(this, { cls: 'sword', element: el, level });
       const cy = y + ch * 0.45;
       if (this.textures.exists(key)) {
         const img = this.add.image(x + cw / 2, cy, key);
@@ -204,7 +219,7 @@ export class CodexScene extends Phaser.Scene {
     const rows = Math.ceil(forms.length / cols);
     const found = forms.filter((_, k) => forged.has(`${el}:${k}`)).length;
     const y = rows * (ch + gap) + 8;
-    body.add(label(this, W / 2, y + 16, `${ELEMENT_INFO[el].name} 검 ${found} / ${forms.length} · 강화해서 새 모습을 만나면 도감에 남는다 (판이 끝나도 남음)`, PORTRAIT ? 13 : 14, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: LIST_W }));
+    body.add(label(this, W / 2, y + 16, `${special ? SPECIAL_INFO[el].name : `${ELEMENT_INFO[el].name} 검`} ${found} / ${forms.length} · ${special ? '홀수 번째 세금 때 왕이 내려 준다 · ' : ''}강화해서 새 모습을 만나면 도감에 남는다 (판이 끝나도 남음)`, PORTRAIT ? 13 : 14, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: LIST_W }));
     return y + 40;
   }
 

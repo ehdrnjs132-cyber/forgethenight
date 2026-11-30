@@ -201,6 +201,11 @@ export interface GameState {
   playSeconds?: number;
   /** 왕의 하사품 owned: perk id → level (config/rentPerks.ts). */
   perks?: Record<string, number>;
+  /** The gambler's free rescue bet (once a run): its evening, X cards so far, and how it ended. */
+  gamblerRescue?: { day: number; losses: number; result?: 'won' | 'lost' };
+  /** The gambler's loan (once a run): paid back on the morning of dueDay. */
+  loan?: { amount: number; dueDay: number } | null;
+  loanUsed?: boolean;
   /** Cursed weapons the king gave that did not fit on the rack yet (handed in with the next delivery). */
   cursedPending?: SpecialLine[];
   /** Cards waiting for the pick after a paid rent. */

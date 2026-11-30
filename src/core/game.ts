@@ -19,9 +19,11 @@ import { completeTutorial, type TutorialId } from './systems/tutorial';
 import { loseGamble, sleep, startNight, winGamble, type NightBlock, type NightReport, type NightWeapon } from './systems/daynight';
 import { randomSeed } from './rng';
 import { codexKey } from '../config/swordNames';
+import { SPECIAL_FORMS } from '../config/specialWeapons';
 import { NIGHT_ARENA } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
+import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
 
 export type Action =
   | { type: 'ENHANCE'; weaponId: string; confirmLast?: boolean; rhythm?: boolean }
@@ -63,6 +65,10 @@ export type Action =
   /** 왕의 하사품: keep card `index` of the offer, or pay for three new ones. */
   | { type: 'PICK_PERK'; index: number }
   | { type: 'REROLL_PERKS' }
+  /** The gambler's free rescue card the evening before an unpayable rent (2026-11-30). */
+  | { type: 'RESCUE_BET'; pick: 0 | 1 }
+  /** Borrow the missing rent from the gambler (once a run). */
+  | { type: 'TAKE_LOAN' }
   /** Online duel settled by the server: the bet won (+) or lost (−). */
   | { type: 'DUEL_GOLD'; delta: number };
 
@@ -81,6 +87,8 @@ export type ActionResult =
   | { type: 'cardPlayed'; win: boolean; faces: [CardFace, CardFace]; bet: number; payout: number; goldBefore: number; goldAfter: number }
   | { type: 'cardBlocked'; reason: CardBlock }
   | { type: 'weaponCardPlayed'; win: boolean; faces: [CardFace, CardFace]; count: number }
+  | { type: 'rescuePlayed'; win: boolean; faces: [CardFace, CardFace]; gift: number; losses: number; over: boolean }
+  | { type: 'loanTaken'; amount: number; dueDay: number }
   | { type: 'weaponCardBlocked'; reason: WeaponCardBlock }
   | { type: 'drained'; left: number; secondWind: number }
   | { type: 'sold'; price: number }
@@ -171,8 +179,14 @@ export class GameCore {
     const gift = newDay ? treeEffects(grant.state).morningGold : 0;
     if (gift > 0) grant.state = { ...grant.state, gold: grant.state.gold + gift };
     const rent = collectRent(openMerchant(grant.state));
-    return { ...grant, state: rent.state, rent: rent.notice };
+    // the gambler's loan comes due (2026-11-30)
+    const loan = collectLoan(rent.state);
+    this.lastLoanNotice = loan.notice;
+    return { ...grant, state: loan.state, rent: rent.notice };
   }
+
+  /** The gambler took his loan back this morning (for the forge to tell once). */
+  lastLoanNotice: LoanNotice | null = null;
 
   /** The king's visit this morning, if he came (for the forge to announce once). */
   lastRentNotice: RentNotice | null = null;
@@ -261,7 +275,11 @@ export class GameCore {
   /** 무기 도감: every sword form held is remembered for good (records survive game over). */
   private noteForged(s: GameState) {
     const have = new Set(this.records.forged ?? []);
-    const add = s.weapons.filter((w) => w.cls === 'sword').map((w) => codexKey(w.element, w.level)).filter((k) => !have.has(k));
+    // the king's cursed weapons have a form per level, kept as "dog:12" (2026-11-30)
+    const add = s.weapons
+      .filter((w) => w.cls === 'sword')
+      .map((w) => (w.special ? `${w.special}:${Math.min(SPECIAL_FORMS[w.special].length - 1, w.level)}` : codexKey(w.element, w.level)))
+      .filter((k) => !have.has(k));
     if (!add.length) return;
     this.records = { ...this.records, forged: [...have, ...new Set(add)] };
     this.save.saveRecords(this.records);
@@ -373,6 +391,20 @@ export class GameCore {
         this.commit(r.state); // saved before the card turns
         this.emit('changed', this.state);
         return { type: 'cardPlayed', win: r.win, faces: r.faces, bet: action.bet, payout: r.payout, goldBefore, goldAfter: this.state.gold };
+      }
+      case 'RESCUE_BET': {
+        const r = playRescue(this.state, action.pick);
+        if (!r.ok) return { type: 'ok' };
+        this.commit(r.state); // saved before the card turns
+        this.emit('changed', this.state);
+        return { type: 'rescuePlayed', win: r.win, faces: r.faces, gift: r.gift, losses: r.losses, over: r.over };
+      }
+      case 'TAKE_LOAN': {
+        const r = takeLoan(this.state);
+        if (!r.ok) return { type: 'ok' };
+        this.commit(r.state);
+        this.emit('changed', this.state);
+        return { type: 'loanTaken', amount: r.amount, dueDay: r.dueDay };
       }
       case 'WEAPON_CARD': {
         if (this.state.pendingSplit) return { type: 'weaponCardBlocked', reason: 'night' };
