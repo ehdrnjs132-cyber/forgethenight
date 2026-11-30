@@ -151,8 +151,8 @@ export const MASTER_DESTROY_MUL = 0.5;
 
 export const MERCHANT = {
   name: 'Morr',
-  /** Visits on DAY 3, 6, 9 … (§15). */
-  every: 3,
+  /** Visits on DAY 4, 8, 12 … (every 3 days until 2026-11-30, user: "상인은 4일마다 한번씩"). */
+  every: 4,
   maxLives: 10,
 };
 

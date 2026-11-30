@@ -77,7 +77,7 @@ export const MERCHANT_FIRST: readonly StoryLine[] = [
   { speaker: 'morr', text: '똑똑, 계신가?', beat: 'morning' },
   { speaker: 'morr', text: '허허, 아직 살아 있구먼.' },
   { speaker: 'me', text: '모르 씨?' },
-  { speaker: 'morr', text: '사흘마다 이 길을 지나간다네.' },
+  { speaker: 'morr', text: '나흘마다 이 길을 지나간다네.' },
   { speaker: 'morr', text: '오늘부터 자네 대장간에도 들르기로 했지.' },
   { speaker: 'morr', text: '쓸 만한 물건 몇 가지를 보여 주지.' },
   { speaker: 'morr', topic: '강화 보호석', text: '켜 두면 하락이나 파괴가 나와도 단계를 지켜 준다네.' },
@@ -100,7 +100,7 @@ export type MerchantGreeting = 'basic' | 'broke' | 'rent' | 'rare' | 'big';
 
 export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> = {
   basic: [
-    { speaker: 'morr', text: '사흘 만이구먼.', beat: 'morning' },
+    { speaker: 'morr', text: '나흘 만이구먼.', beat: 'morning' },
     { speaker: 'morr', text: '오늘도 물건을 좀 가져왔네.' },
     { speaker: 'morr', text: '「상인」 버튼을 누르면 보여 주지.' },
   ],

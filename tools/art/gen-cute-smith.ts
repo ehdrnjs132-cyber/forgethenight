@@ -48,6 +48,34 @@ function run(args: string[]): Promise<string> {
   });
 }
 
+// The chosen one (C, the bear cub, 2026-11-30) as the animation key frame: the same pose, place and flat
+// chroma green as tools/art/out/keys/smith_side.png, so the strike / rest / tired clips can be made from it.
+const KEY_LOOK: Record<string, string> = {
+  C:
+    'the chubby little bear cub blacksmith from the second reference image: round fluffy honey-brown fur, ' +
+    'small round ears, cream muzzle, rosy cheeks, red bandana, scorched leather apron, cute determined face',
+  // the user's pick in the end (2026-11-30: "얘가 더 귀엽네")
+  D:
+    'the tiny chibi apprentice blacksmith girl from the second reference image: about 2.5 heads tall, messy short copper-orange hair, ' +
+    'a soot smudge on the cheek, brass goggles on the forehead, oversized leather apron with tools in the pocket, thick brown gloves, ' +
+    'cream shirt, baggy trousers and buckled boots, bright confident grin',
+};
+if (process.argv[2] === 'key') {
+  const who = process.argv[3] ?? 'C';
+  const prompt =
+    'Redraw the first reference image exactly (same canvas, same flat solid pure green #00b050 background, same composition: ' +
+    'the character on the left facing right with the hammer raised high over the head with both hands ready to strike, ' +
+    'the same anvil on the same wooden stump at the right, same positions and sizes, feet on the same ground line), ' +
+    `but replace the dwarf with ${KEY_LOOK[who]}. ` +
+    'Keep the hand-drawn game art style with thick dark ink outlines and cel shading. Nothing else in the image, no shadow on the background, no text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'tools/art/out/keys/smith_side.png', '--image-references', `art-samples/cute_smith_${who}.png`, '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync(`art-samples/smith_side_key_${who}.png`, Buffer.from(await res.arrayBuffer()));
+  console.log('done key');
+  process.exit(0);
+}
+
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SAMPLES);
 await Promise.all(
   keys.map(async (k) => {

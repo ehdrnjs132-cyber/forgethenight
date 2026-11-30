@@ -72,14 +72,14 @@ export class ShopScene extends Phaser.Scene {
       root.add(portrait);
     }
     root.add(label(this, x0 + MX, y0 + MY + 22, MERCHANT.name, 30, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
-    root.add(label(this, x0 + MX, y0 + MY + 52, '떠돌이 상인 · 3일마다 방문', 12, C.mute, { weight: 700, origin: [0.5, 0.5] }));
+    root.add(label(this, x0 + MX, y0 + MY + 52, `떠돌이 상인 · ${MERCHANT.every}일마다 방문`, 12, C.mute, { weight: 700, origin: [0.5, 0.5] }));
     const first = !isTutorialDone(this.core.state, 'firstMerchant');
     this.speech = label(
       this,
       x0 + MX,
       y0 + MY + (PORTRAIT ? 104 : 110),
       first
-        ? '처음 보는 얼굴이군. 사흘마다 들르지.\n골드는 무기를 팔아서 만들고,\n물건은 오늘 하루만 판다네.'
+        ? '처음 보는 얼굴이군. 나흘마다 들르지.\n골드는 무기를 팔아서 만들고,\n물건은 오늘 하루만 판다네.'
         : '또 왔군. 오늘 물건은 오늘뿐이야.',
       13,
       C.text,

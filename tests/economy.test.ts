@@ -84,14 +84,14 @@ describe('selling (QA 6, 7)', () => {
 });
 
 describe('merchant Morr (§15)', () => {
-  it('visits every third day', () => {
-    expect([1, 2, 3, 4, 5, 6, 9].map(isMerchantDay)).toEqual([false, false, true, false, false, true, true]);
+  it('visits every fourth day (2026-11-30)', () => {
+    expect([1, 2, 3, 4, 5, 6, 8, 9, 12].map(isMerchantDay)).toEqual([false, false, false, true, false, false, true, false, true]);
   });
 
   it('rolls the shelf once per visiting day; a second call keeps it', () => {
-    const s = { ...runWith([]), day: 3 };
+    const s = { ...runWith([]), day: 4 };
     const a = openMerchant(s);
-    expect(a.merchant?.day).toBe(3);
+    expect(a.merchant?.day).toBe(4);
     expect(openMerchant(a)).toBe(a);
   });
 
@@ -103,12 +103,12 @@ describe('merchant Morr (§15)', () => {
   });
 
   it('never offers hearts any more (unpaid rent ends the run, 2026-11-20)', () => {
-    for (let seed = 1; seed <= 300; seed++) expect(openMerchant({ ...runWith([], seed), day: 3 }).merchant!.stock.some((e) => e.item === 'heart')).toBe(false);
+    for (let seed = 1; seed <= 300; seed++) expect(openMerchant({ ...runWith([], seed), day: 4 }).merchant!.stock.some((e) => e.item === 'heart')).toBe(false);
   });
 
   it('sells for gold, respects stock and the 10-life cap (QA 14)', () => {
-    let s = { ...runWith([]), day: 3, gold: 10_000, lives: 9 };
-    s = { ...s, merchant: { day: 3, stock: [{ item: 'heart', price: 3000, left: 1 }, { item: 'protect', price: 1200, left: 2 }] } };
+    let s = { ...runWith([]), day: 4, gold: 10_000, lives: 9 };
+    s = { ...s, merchant: { day: 4, stock: [{ item: 'heart', price: 3000, left: 1 }, { item: 'protect', price: 1200, left: 2 }] } };
     const r1 = buy(s, 'heart');
     if (!r1.ok) throw new Error();
     expect(r1.state.lives).toBe(10);
@@ -120,7 +120,7 @@ describe('merchant Morr (§15)', () => {
     expect(buy({ ...r2.state, gold: 100 }, 'protect')).toEqual({ ok: false, reason: 'gold' });
     const full = { ...s, lives: 10 };
     expect(buy(full, 'heart')).toEqual({ ok: false, reason: 'max-lives' });
-    expect(buy({ ...s, day: 4 }, 'protect')).toEqual({ ok: false, reason: 'closed' });
+    expect(buy({ ...s, day: 5 }, 'protect')).toEqual({ ok: false, reason: 'closed' });
   });
 
   it('purchases made before a lost night gamble are kept (only the gold is halved)', () => {
@@ -229,7 +229,7 @@ describe('enhancement cost and inventory upgrades (2026-11-18 feedback)', () => 
   });
 
   it('a key opens one rack slot and the next one costs double', () => {
-    let s = { ...runWith([]), day: 3, gold: 10_000, inventoryCap: 3 };
+    let s = { ...runWith([]), day: 4, gold: 10_000, inventoryCap: 3 };
     s = openMerchant({ ...s, merchant: null });
     const key = s.merchant!.stock.find((e) => e.item === 'key')!;
     expect(key.price).toBe(keyPrice(s));

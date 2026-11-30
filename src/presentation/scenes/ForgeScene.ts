@@ -1581,7 +1581,7 @@ export class ForgeScene extends Phaser.Scene {
       this.openModal({
         kind: 'confirm',
         title: '첫 무기 판매',
-        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 3일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 세금에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : '\n(+0 무기는 값이 붙지 않습니다. +1부터 값이 붙습니다.)'}\n\n${name} → ${price.toLocaleString()}G`,
+        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 ${MERCHANT.every}일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 세금에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : '\n(+0 무기는 값이 붙지 않습니다. +1부터 값이 붙습니다.)'}\n\n${name} → ${price.toLocaleString()}G`,
         confirmLabel: `${price.toLocaleString()}G에 판매`,
         onConfirm: () => {
           this.core.dispatch({ type: 'COMPLETE_TUTORIAL', id: 'firstSale' });
