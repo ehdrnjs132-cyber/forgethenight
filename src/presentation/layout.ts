@@ -9,7 +9,12 @@ function detect(): boolean {
   const q = new URLSearchParams(window.location.search);
   if (q.has('landscape')) return false;
   if (q.has('portrait')) return true;
-  return window.matchMedia?.('(pointer: coarse)').matches === true;
+  // 2026-11-30: a friend's iPhone got the wide PC layout. Some in-app browsers (and iPads in desktop mode)
+  // do not report a coarse pointer, so any touch screen, or any window taller than it is wide, is portrait.
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
+  const touch = (navigator.maxTouchPoints ?? 0) > 0 || 'ontouchstart' in window;
+  const tall = window.innerHeight > window.innerWidth;
+  return coarse || (touch && tall) || /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent);
 }
 
 export const PORTRAIT = detect();
