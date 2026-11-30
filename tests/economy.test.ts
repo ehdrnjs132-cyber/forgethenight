@@ -56,6 +56,8 @@ describe('selling (QA 6, 7)', () => {
     game.dispatch({ type: 'COMPLETE_TUTORIAL', id: 'firstEnhance' });
     game.dispatch({ type: 'COMPLETE_TUTORIAL', id: 'prologueDone' });
     // a +1 weapon (an untouched +0 one sells for nothing since weapons became free)
+    // one weapon to sell, one to take into the night (the morning brings only one since 2026-11-30)
+    game.dispatch({ type: 'BUY_WEAPON' });
     game.state = atNightDay({ ...game.state, weapons: game.state.weapons.map((w, i) => (i === 0 ? { ...w, level: 1 } : w)) });
     const [a, b] = game.state.weapons;
     const price = sellPrice(game.state, 1);
@@ -79,7 +81,7 @@ describe('selling (QA 6, 7)', () => {
     game.dispatch({ type: 'SELL', weaponId: game.state.weapons[0].id });
     const saved = new SaveManager(storage).loadRun().state!;
     expect(saved.gold).toBe(START_GOLD + sellPrice(saved, 1));
-    expect(saved.weapons).toHaveLength(1); // 2 delivered, 1 sold
+    expect(saved.weapons).toHaveLength(0); // 1 delivered, 1 sold
   });
 });
 

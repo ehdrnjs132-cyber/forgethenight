@@ -35,13 +35,14 @@ describe('gambler', () => {
     expect(rentShortTomorrow(eve(10))?.missing).toBe(need - 10);
   });
 
-  it('first time: a rescue bet; a win pays exactly what is missing', () => {
+  it('first time: a rescue bet; a win pays the whole rent and the purse stays (2026-11-30)', () => {
     // find a seed whose first card is O at the left
     for (let seed = 1; seed < 50; seed++) {
       const s = eve(10, { rng: seed, ...EARLY });
       const r = playRescue(s, 0);
       if (!r.ok || !r.win) continue;
-      expect(r.state.gold).toBe(rentFor(s, 10));
+      expect(r.state.gold).toBe(s.gold + rentFor(s, 10));
+      expect(collectRent({ ...r.state, day: 10 }).state.gold).toBe(s.gold);
       expect(r.state.gamblerRescue?.result).toBe('won');
       expect(collectRent({ ...r.state, day: 10 }).notice?.lifeLost).toBe(false);
       return;

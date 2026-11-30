@@ -9,6 +9,8 @@ export class StoneChip extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
   private usable = false;
+  private pulse: Phaser.Tweens.Tween | null = null;
+  private glow: Phaser.FX.Glow | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -46,5 +48,21 @@ export class StoneChip extends Phaser.GameObjects.Container {
     this.text.setColor(css(on ? color : owned > 0 ? C.text : C.dim));
     this.setAlpha(owned > 0 ? 1 : 0.5);
     if (this.input) this.input.cursor = usable ? 'pointer' : 'default';
+  }
+
+  /** A glow and a pulse so a first stone on the shelf is impossible to miss (2026-11-30). */
+  setHighlight(on: boolean) {
+    if (on === !!this.pulse) return this;
+    if (on) {
+      this.glow = this.postFX?.addGlow(ITEMS[this.item].color, 6, 0, false, 0.1, 14) ?? null;
+      this.pulse = this.scene.tweens.add({ targets: this, scale: 1.14, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    } else {
+      this.pulse?.remove();
+      this.pulse = null;
+      this.setScale(1);
+      if (this.glow) this.postFX?.remove(this.glow);
+      this.glow = null;
+    }
+    return this;
   }
 }

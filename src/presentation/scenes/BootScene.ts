@@ -77,6 +77,8 @@ export class BootScene extends Phaser.Scene {
     // duel effects and arena (2026-11-30)
     this.load.image('fx-slash', 'assets/fx/slash.png');
     this.load.image('fx-hit', 'assets/fx/hit.png');
+    // the selected rack slot's fire frame (Higgsfield, 2026-11-30), drawn on black for an ADD blend
+    this.load.image('fx-rack_select', 'assets/fx/rack_select.png');
     this.load.image('art-duel_floor', 'assets/fx/duel_floor.jpg');
     // the forge with its door broken in and the king's guards outside (2026-11-30)
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');

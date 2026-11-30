@@ -38,7 +38,7 @@ export function gamblerOffer(state: GameState): GamblerOffer | null {
   return null;
 }
 
-/** A rescue card: free. O → the missing gold; X → one more try, until the last. */
+/** A rescue card: free. O → he pays the whole rent, your own gold stays; X → one more try, until the last. */
 export function playRescue(
   prev: GameState,
   pick: 0 | 1,
@@ -52,7 +52,8 @@ export function playRescue(
   const before = prev.gamblerRescue?.day === prev.day ? prev.gamblerRescue.losses : 0;
   const losses = win ? before : before + 1;
   const over = win || losses >= GAMBLER.rescueTries;
-  const gift = win ? short.missing : 0;
+  // he pays the WHOLE rent (user 2026-11-30: "가지고 있던 돈은 안 뺏기고 그대로"): the king takes his gold, yours stays
+  const gift = win ? short.need : 0;
   const state: GameState = {
     ...prev,
     rng: rng.state,

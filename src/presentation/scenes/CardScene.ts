@@ -637,7 +637,7 @@ export class CardScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
     this.tweens.add({ targets: head, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '두 번 모두 X였다' : '도박꾼이 씩 웃는다. "…한 판 더 하지."';
+    const sub = win ? `도박꾼이 세금 ${gift.toLocaleString()}G를 통째로 내 준다 · 가진 돈은 그대로` : over ? '두 번 모두 X였다' : '도박꾼이 씩 웃는다. "…한 판 더 하지."';
     const subText = label(this, W / 2, y + 48 * big, sub, 16 * big, C.text, { weight: 700, origin: [0.5, 0.5] }).setStroke('#000000', 5).setAlpha(0).setDepth(10);
     this.tweens.add({ targets: subText, alpha: 1, duration: 300, delay: 200 });
     this.time.delayedCall(250, () => (win ? this.sfx.either('CRD-04-win', () => this.sfx.coin()) : this.sfx.cue('CRD-04-lose')));

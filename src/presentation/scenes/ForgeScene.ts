@@ -5,7 +5,7 @@ import { bindMusic, setMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { Weapon } from '../../core/state/types';
 import { collectEnhanceMods, effectiveRow, type EnhanceResult } from '../../core/systems/enhancement';
-import { drainRate, fateSplitLeft, greatConversionChance, overheatBonus, phoenixLeft, phoenixLevel, staminaLeft, staminaMax, staminaStarted } from '../../core/systems/forgeSkills';
+import { daily, drainRate, fateSplitLeft, greatConversionChance, overheatBonus, phoenixLeft, phoenixLevel, staminaLeft, staminaMax, staminaStarted } from '../../core/systems/forgeSkills';
 import { godHammer, godHammerCap, godHammerUnlocked } from '../../core/systems/godHammer';
 import { GOD_HAMMER } from '../../config/forgeSkills';
 import { DIVINE_STEP } from '../../config/forgeSkills';
@@ -144,6 +144,8 @@ const SMITH_HEAD: Record<string, { fx: number; fy: number }> = {
   'anim-forge_strike_side': { fx: 0.472, fy: 0.448 },
 };
 const BUBBLE_SHIFT = PORTRAIT ? 90 : 80;
+/** Records id: the first enhancement stones bought light up their chips until one is used (2026-11-30). */
+const STONE_HINT_ID = 'stone-hint';
 /**
  * The shared crop box also holds the spin variant's hammer ring above his head, so the smith fills less of the
  * cell: zoom the sheet back to the size he had (frame 0 content 401 px tall before, 337 px now).
@@ -452,15 +454,19 @@ export class ForgeScene extends Phaser.Scene {
     this.goldText = label(this, W - 16, 26, '', 32, C.goldHi, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 6);
     this.rentText = label(this, W - 16, 62, '', 19, 0xffb08a, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 5);
     this.livesG = this.add.graphics();
-    // row 2: one grid of four equal buttons (2026-11-30) — 스킬트리 · 랭킹 · ＋ 새 무기 · 다음 날
-    const cw = (W - 32 - 3 * 10) / 4;
+    // row 2: one grid of equal buttons — 스킬트리 · 랭킹 · ＋ 새 무기, and the merchant on his days. No 다음 날 on
+    // phones since 2026-11-30 (user): the day ends when the stamina is gone (the big see-through button)
+    const shopHere = merchantHere(this.core.state);
+    const cols = shopHere ? 4 : 3;
+    const cw = (W - 32 - (cols - 1) * 10) / cols;
     const cx = (i: number) => 16 + cw / 2 + i * (cw + 10);
     this.skillBtn = new Button(this, cx(0), 116, cw, 62, '스킬트리', { variant: 'dark', size: 22, sub: ' ', subSize: 13, onClick: () => this.openSkills() });
     new Button(this, cx(1), 116, cw, 62, '🏆 랭킹', { variant: 'dark', size: 22, onClick: () => void openRanking() });
     this.buyBtn = new Button(this, cx(2), 116, cw, 62, '＋ 새 무기', { variant: 'gold', size: 22, sub: ' ', subSize: 13, onClick: () => this.buyWeapon() });
-    this.portraitDayAt = { x: cx(3), w: cw };
-    // the merchant, on visiting days: at the right end of the rack caption row
-    this.shopBtn = new Button(this, W - 16 - 110, RACK.y - 26, 220, 46, `상인 ${MERCHANT.name} 방문`, { variant: 'gold', size: 19, onClick: () => this.openShop() });
+    this.portraitDayAt = null;
+    // the merchant, on visiting days: the fourth cell
+    this.shopBtn = new Button(this, cx(3), 116, cw, 62, `상인 ${MERCHANT.name}`, { variant: 'gold', size: 22, sub: '오늘 방문', subSize: 13, onClick: () => this.openShop() });
+    this.shopBtn.setVisible(shopHere);
   }
 
   /** Phones: where 다음 날 sits in the top grid (set by the top bar, used by the action row). */
@@ -943,7 +949,9 @@ export class ForgeScene extends Phaser.Scene {
     this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 32, sub: ' ', subSize: 25, onClick: () => this.trySell() });
     this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 54, sub: ' ', subSize: 27, onClick: () => this.clickEnhance() });
     // 다음 날: small, up in the top bar between DAY and the gold, far from the 강화 thumb (2026-11-30)
+    // kept (code refers to it) but never shown on phones since 2026-11-30
     this.sleepBtn = new Button(this, this.portraitDayAt?.x ?? 620, 116, this.portraitDayAt?.w ?? 164, 62, '다음 날 ▶', { variant: 'dark', size: 22, onClick: () => this.openEvening() });
+    this.sleepBtn.setVisible(false);
     this.splitBtn = new Button(this, W - 16 - 80 - 168, PB.stonesY, 160, 36, '운명 분열', { variant: 'ghost', size: 14, onClick: () => this.toggleSplit() });
     this.godBtn = new Button(this, W - 16 - 80, PB.stonesY, 160, 36, '신의 망치', { variant: 'ghost', size: 14, onClick: () => this.toggleGodHammer() });
   }
@@ -1046,7 +1054,6 @@ export class ForgeScene extends Phaser.Scene {
       this.sleepBtn?.setHighlight(call);
       return;
     }
-    this.sleepBtn?.setVisible(!call);
     if (call && !this.restBig) {
       // over the fireplace, above the smith's head: big but see-through
       // sized to the room the forge picture has: short screens (Safari bars, small phones) get a smaller one
@@ -1064,11 +1071,34 @@ export class ForgeScene extends Phaser.Scene {
       this.restBig.setAlpha(0);
       this.tweens.add({ targets: this.restBig, alpha: 0.66, duration: 400 });
       this.restBig.setHighlight(true);
+      this.showDayBest(y + bh / 2);
     } else if (!call && this.restBig) {
       this.tweens.killTweensOf(this.restBig);
       this.restBig.setHighlight(false).destroy();
       this.restBig = null;
+      this.dayBest?.destroy();
+      this.dayBest = null;
     }
+  }
+
+  /** The day's best sword, shown see-through under the big 다음 날 (phones, user 2026-11-30). */
+  private dayBest: Phaser.GameObjects.Container | null = null;
+
+  private showDayBest(top: number) {
+    const b = daily(this.core.state).log?.best;
+    if (!b || b.level <= 0) return;
+    const key = weaponLookTexture(this, { cls: b.cls, element: b.element, level: b.level });
+    if (!this.textures.exists(key)) return;
+    // the caption between the button and the sword, so nothing reaches the weapon on the anvil
+    const c = this.add.container(W / 2, top + 92).setDepth(39).setAlpha(0);
+    const img = this.add.image(0, 0, key);
+    img.setScale(Math.min(360 / img.width, 80 / img.height));
+    img.preFX?.addGlow(ELEMENT_INFO[b.element].glow, 4, 0, false, 0.1, 12);
+    const t = label(this, 0, -52, `오늘의 최고  +${b.level}`, 24, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6);
+    c.add([img, t]);
+    this.dayBest = c;
+    this.tweens.add({ targets: c, alpha: 0.7, y: top + 82, duration: 700, delay: 250, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: img, y: -6, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 900 });
   }
 
   /** Stamina on screen right now: the saved value minus the work since the last save. */
@@ -1230,8 +1260,24 @@ export class ForgeScene extends Phaser.Scene {
       const w = locked ? undefined : s.weapons[i];
       const sel = !!w && w.id === this.selectedId;
       const parts: Phaser.GameObjects.GameObject[] = [];
+      /** The painted selection frame goes on top of the plank and the weapon. */
+      let topFx: Phaser.GameObjects.GameObject | null = null;
 
-      if (sel) {
+      if (sel && this.textures.exists('fx-rack_select')) {
+        // a painted fire frame around the chosen slot (user 2026-11-30: "하이라이트 연출이 약해, 힉스필드에서"),
+        // breathing, with a soft warm light inside
+        const inner = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+        for (let k = 3; k >= 1; k--) inner.fillStyle(C.goldHi, 0.05 * k).fillEllipse(0, -6, SW * (0.6 + k * 0.12), SH * (0.45 + k * 0.15));
+        const frame = this.add.image(0, 0, 'fx-rack_select').setOrigin(0.5, 0.53).setBlendMode(Phaser.BlendModes.ADD);
+        // the frame line spans ~93% × 56% of the picture
+        const fx = (SW + 12) / (frame.width * 0.93);
+        const fy = (SH + 8) / (frame.height * 0.56);
+        frame.setScale(fx, fy);
+        parts.push(inner);
+        topFx = frame;
+        this.tweens.add({ targets: frame, alpha: { from: 1, to: 0.7 }, scaleX: fx * 1.025, scaleY: fy * 1.05, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: inner, alpha: 0.5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      } else if (sel) {
         // firelight on the chosen weapon instead of a selection box
         const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
         for (let k = 4; k >= 1; k--) {
@@ -1307,6 +1353,7 @@ export class ForgeScene extends Phaser.Scene {
       hit.on('pointerover', () => w && slot.setScale(1.03));
       hit.on('pointerout', () => slot.setScale(1));
       parts.push(hit);
+      if (topFx) parts.push(topFx);
       slot.add(parts);
       this.rack.add(slot);
     }
@@ -1368,7 +1415,7 @@ export class ForgeScene extends Phaser.Scene {
       this.nameText.setText('기본 대장장이 망치').setColor(css(C.text));
       this.nextText.setText('보유한 무기가 없습니다');
     }
-    this.emptyText.setText(none ? '강화·판매 불가 · 무기가 없을 때만 사용합니다\n이 망치로 밤을 버티면 내일 아침 새 무기 2자루가 도착합니다' : '');
+    this.emptyText.setText(none ? '강화·판매 불가 · 무기가 없을 때만 사용합니다\n이 망치로 밤을 버티면 내일 아침 새 무기 1자루가 도착합니다' : '');
     this.starterHammer.setVisible(none);
   }
 
@@ -1476,6 +1523,7 @@ export class ForgeScene extends Phaser.Scene {
       const n = itemCount(s, chip.item);
       chip.setVisible(anyStone);
       chip.set(n, isArmed(s, chip.item), !this.animating && n > 0);
+      chip.setHighlight(n > 0 && !this.core.hasSeen(STONE_HINT_ID));
     });
     const undoable = canUndo(s) === null && !this.animating;
     this.undoBtn.setVisible(undoable);
@@ -1554,6 +1602,11 @@ export class ForgeScene extends Phaser.Scene {
   private toggleStone(item: EnhanceItem) {
     this.sfx.cue('ECO-08');
     if (this.animating) return;
+    // the first-stone hint has done its job
+    if (!this.core.hasSeen(STONE_HINT_ID)) {
+      this.core.markSeen(STONE_HINT_ID);
+      this.stoneChips.forEach((c) => c.setHighlight(false));
+    }
     this.sfx.click();
     this.core.dispatch({ type: 'TOGGLE_ITEM', item });
     const on = isArmed(this.core.state, item);
