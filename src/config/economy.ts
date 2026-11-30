@@ -90,7 +90,8 @@ export const NIGHT_ARENA = { enabled: false };
  * and one X; O pays the bet × payoutMul (stake back plus the same again), X loses the bet.
  */
 // maxShare (2026-11-27, problem #2): at most half the gold on one card, so the rent is never one coin flip.
-export const CARD_GAME = { unlockDay: 10, payoutMul: 2, maxShare: 0.5 };
+// DAY 7 since 2026-11-30 (was 10)
+export const CARD_GAME = { unlockDay: 7, payoutMul: 2, maxShare: 0.5 };
 
 /**
  * The gambler's help the evening before an unpayable rent (user 2026-11-30, core/systems/gambler.ts):

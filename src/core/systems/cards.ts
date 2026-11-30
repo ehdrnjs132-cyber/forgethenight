@@ -12,7 +12,7 @@ import { daily, withDaily } from './forgeSkills';
 export type CardFace = 'O' | 'X';
 export type CardBlock = 'locked' | 'played' | 'night' | 'bet';
 
-/** Open from DAY 10 of the run. */
+/** Open from DAY CARD_GAME.unlockDay (7) of the run. */
 export function cardUnlocked(state: GameState): boolean {
   return state.day >= CARD_GAME.unlockDay;
 }

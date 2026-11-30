@@ -30,12 +30,12 @@ describe('night dwarf battle (2026-11-26)', () => {
 });
 
 describe('운명의 카드', () => {
-  it('opens on DAY 10', () => {
-    expect(CARD_GAME.unlockDay).toBe(10);
-    expect(cardUnlocked(at(9))).toBe(false);
-    expect(cardUnlocked(at(10))).toBe(true);
-    expect(checkCard(at(9), 100)).toBe('locked');
-    expect(checkCard(at(10), 100)).toBeNull();
+  it('opens on DAY 7 (2026-11-30)', () => {
+    expect(CARD_GAME.unlockDay).toBe(7);
+    expect(cardUnlocked(at(6))).toBe(false);
+    expect(cardUnlocked(at(7))).toBe(true);
+    expect(checkCard(at(6), 100)).toBe('locked');
+    expect(checkCard(at(7), 100)).toBeNull();
   });
 
   it('the bar maps left → right onto 0 → half of the gold (cap since 2026-11-27)', () => {

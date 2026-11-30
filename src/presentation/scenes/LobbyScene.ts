@@ -218,7 +218,8 @@ export class LobbyScene extends Phaser.Scene {
       cancelLabel: '취소',
       returnTo: 'Lobby',
       onConfirm: () => {
-        this.core.dispatch({ type: 'NEW_RUN' });
+        // every line and tip as on the very first run (user 2026-11-30: "모든 대사 처음인것처럼 초기화")
+        this.core.dispatch({ type: 'NEW_RUN', freshStart: true });
         // a fresh start replays the first-time story, then DAY 1 (user 2026-11-27)
         if (needsGoogle()) this.scene.restart();
         else this.scene.start('Story', { next: 'Forge' });

@@ -169,7 +169,7 @@ export class EveningScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** 도박꾼의 카드 내기 (user 2026-11-27): the first evening the cards open (DAY 10), the gambler explains them. */
+  /** 도박꾼의 카드 내기 (user 2026-11-27): the first evening the cards open (DAY 7), the gambler explains them. */
   private gamblerTalk() {
     if (!cardUnlocked(this.core.state) || this.core.hasSeen(GAMBLER_SEEN_ID)) return;
     const data: StoryData = { next: 'Evening', lines: gamblerFirstLines(this.core.state.gamblerRescue?.result === 'won'), overlay: true, seenId: GAMBLER_SEEN_ID };

@@ -32,7 +32,8 @@ export type Action =
   | { type: 'START_NIGHT' }
   | ({ type: 'NIGHT_WON'; xp: number } & NightReport)
   | ({ type: 'NIGHT_LOST'; reason: 'death' | 'abandon' } & NightReport)
-  | { type: 'NEW_RUN'; seed?: number }
+  /** freshStart: the lobby's 처음부터 하기 — every cutscene and tip plays again as on the first run (2026-11-30). */
+  | { type: 'NEW_RUN'; seed?: number; freshStart?: boolean }
   | { type: 'SELL'; weaponId: string }
   | { type: 'BUY_WEAPON' }
   | { type: 'BUY'; item: ItemId }
@@ -502,7 +503,11 @@ export class GameCore {
       }
       case 'NEW_RUN': {
         this.save.clearRun();
-        const fresh = this.startRun(action.seed ?? randomSeed(), this.state.tutorials);
+        if (action.freshStart) {
+          this.records = { ...this.records, seen: [] };
+          this.save.saveRecords(this.records);
+        }
+        const fresh = this.startRun(action.seed ?? randomSeed(), action.freshStart ? {} : this.state.tutorials);
         this.morning(fresh);
         this.emit('changed', this.state);
         return { type: 'ok' };

@@ -127,7 +127,7 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
   ],
 };
 
-// ───────────────────────── 도박꾼의 카드 내기 (user 2026-11-27): the first evening it opens (DAY 10)
+// ───────────────────────── 도박꾼의 카드 내기 (user 2026-11-27): the first evening it opens (DAY 7)
 export const GAMBLER_SEEN_ID = 'gambler-first';
 
 const GAMBLER_FIRST_HELLO: readonly StoryLine[] = [
@@ -147,7 +147,7 @@ const GAMBLER_FIRST_AGAIN: readonly StoryLine[] = [
   { speaker: 'gambler', text: '손님이 요즘 궁해서~ 죽는 것보단 낫지~' },
   { speaker: 'gambler', text: '자, 오늘부터 저녁마다 여기서 판을 열 거야.' },
 ];
-/** The first evening the cards open (DAY 10): a stranger, or the gambler who saved you from the king. */
+/** The first evening the cards open (DAY 7): a stranger, or the gambler who saved you from the king. */
 export function gamblerFirstLines(rescued: boolean): StoryLine[] {
   return [...(rescued ? GAMBLER_FIRST_AGAIN : GAMBLER_FIRST_HELLO), ...GAMBLER_FIRST_RULES];
 }

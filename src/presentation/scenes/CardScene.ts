@@ -1,4 +1,4 @@
-// 운명의 카드 (user request 2026-11-26), opened from the evening screen from DAY 10, once a day.
+// 운명의 카드 (user request 2026-11-26), opened from the evening screen from DAY 7, once a day.
 //   1. two face-down cards: tap one (you may change your mind until you bet)
 //   2. drag the bar from left to right: the bet grows from 0 to all of your gold
 //   3. 베팅 완료: the result is decided and saved, then your card turns — O pays the bet doubled,
