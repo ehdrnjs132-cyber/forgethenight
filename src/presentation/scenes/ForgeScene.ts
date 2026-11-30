@@ -1211,7 +1211,7 @@ export class ForgeScene extends Phaser.Scene {
   private renderCenter() {
     const w = this.selected();
     const none = !w;
-    this.weaponView.setLook(w ? { cls: w.cls, element: w.element, level: w.level } : null);
+    this.weaponView.setLook(w ? { cls: w.cls, element: w.element, level: w.level, special: w.special } : null);
     this.renderHeader(w);
     this.levelText.setScale(1);
     if (none) {
@@ -1672,7 +1672,7 @@ export class ForgeScene extends Phaser.Scene {
           this.firstStrikeToday = false;
           this.renderHeader(r.weaponAfter);
           if (r.weaponAfter) {
-            this.weaponView.setLook({ cls: r.weaponAfter.cls, element: r.weaponAfter.element, level: r.weaponAfter.level });
+            this.weaponView.setLook({ cls: r.weaponAfter.cls, element: r.weaponAfter.element, level: r.weaponAfter.level, special: r.weaponAfter.special });
             if (r.outcome === 'great' || r.outcome === 'success') {
               this.levelText.setScale(r.outcome === 'great' ? 1.5 : 1.22);
               this.tweens.add({ targets: this.levelText, scale: 1, duration: 360, ease: 'Back.easeOut' });

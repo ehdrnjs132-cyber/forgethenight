@@ -349,7 +349,7 @@ export class EveningScene extends Phaser.Scene {
       c.add(img);
     }
     c.add(new LevelBadge(this, cx + tw / 2 - 26, cy - th / 2 + 8, b.level, 15 * BIG));
-    const name = weaponDisplayName({ cls: b.cls, element: b.element, level: b.level } as never);
+    const name = weaponDisplayName({ cls: b.cls, element: b.element, level: b.level, special: (b as { special?: never }).special } as never);
     c.add(label(this, cx, cy + th / 2 + 12 * BIG, name, 13 * BIG, C.text, { weight: 700, origin: [0.5, 0.5] }));
     root.add(c);
   }
