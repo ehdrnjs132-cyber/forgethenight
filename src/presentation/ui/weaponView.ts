@@ -23,6 +23,11 @@ export class WeaponView extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
+  /** The weapon's picture, when it has one (the destruction breaks it into pieces). */
+  picture(): Phaser.GameObjects.Image | null {
+    return this.img && this.img.visible ? this.img : null;
+  }
+
   setLook(look: WeaponLook | null) {
     this.look = look;
     this.tweensOwned.forEach((t) => t.stop());

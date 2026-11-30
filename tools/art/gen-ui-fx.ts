@@ -7,6 +7,21 @@ import { writeFileSync } from 'node:fs';
 const CLI = process.platform === 'win32' ? 'higgsfield.cmd' : 'higgsfield';
 
 const JOBS: Record<string, { prompt: string; aspect: string }> = {
+  spark: {
+    aspect: '1:1',
+    prompt:
+      "ONE single forge spark: a short bright yellow-orange streak of hot metal with a white-hot head and a fading orange tail, lying horizontally, pointing right, thin and sharp. Hand-painted 2D fantasy game VFX, warm storybook style. Centered with empty black margin. Pure solid black background, nothing else, no text.",
+  },
+  ember: {
+    aspect: '1:1',
+    prompt:
+      "ONE single small glowing round ember: a soft orange-gold glowing dot with a gentle halo, like a floating forge cinder. Hand-painted 2D fantasy game VFX, warm storybook style. Centered with empty black margin. Pure solid black background, nothing else, no text.",
+  },
+  dust: {
+    aspect: '1:1',
+    prompt:
+      "ONE soft round puff of grey-brown smoke and soot dust, light and wispy, slightly lit warm at the bottom, semi-transparent edges, not dense. Hand-painted 2D fantasy game VFX, warm storybook style. Centered with empty black margin. Pure solid black background, nothing else, no text.",
+  },
   enh2_great: {
     aspect: '1:1',
     prompt:

@@ -80,6 +80,70 @@ export class EnhancementPresentation {
     else run();
   }
 
+  /**
+   * Sparks off the hammer (Higgsfield-painted streaks, flown as particles and turned along their flight):
+   * `n` of them, `speed` px/s, fanned between `from`..`to` degrees (up is 270), falling with gravity.
+   */
+  private sparks(n: number, o: { speed?: [number, number]; from?: number; to?: number; life?: number; size?: number; tint?: number[] } = {}) {
+    if (!this.scene.textures.exists('fx-spark') || n <= 0) return;
+    const { x, y } = this.p.impact;
+    const tex = this.scene.textures.get('fx-spark').getSourceImage() as { width: number };
+    const k = (o.size ?? 46) / tex.width;
+    const e = this.scene.add.particles(x, y - 4, 'fx-spark', {
+      speed: { min: o.speed?.[0] ?? 260, max: o.speed?.[1] ?? 620 },
+      angle: { min: o.from ?? 200, max: o.to ?? 340 },
+      lifespan: { min: (o.life ?? 520) * 0.55, max: o.life ?? 520 },
+      gravityY: 1100,
+      scale: { start: k, end: k * 0.3 },
+      alpha: { start: 1, end: 0 },
+      rotate: { onEmit: (p?: Phaser.GameObjects.Particles.Particle) => (p ? Phaser.Math.RadToDeg(Math.atan2(p.velocityY, p.velocityX)) : 0), onUpdate: (p: Phaser.GameObjects.Particles.Particle) => Phaser.Math.RadToDeg(Math.atan2(p.velocityY, p.velocityX)) },
+      tint: o.tint ?? [0xffffff, 0xffe2a0, 0xffb04a],
+      blendMode: 'ADD',
+      emitting: false,
+    });
+    e.setDepth(19);
+    e.explode(n);
+    this.scene.time.delayedCall((o.life ?? 520) + 200, () => e.destroy());
+  }
+
+  /** Glowing cinders drifting up from the anvil (great successes, awakenings). */
+  private embers(n: number, o: { tint?: number[]; life?: number; spread?: number } = {}) {
+    if (!this.scene.textures.exists('fx-ember') || n <= 0) return;
+    const { x, y } = this.p.impact;
+    const tex = this.scene.textures.get('fx-ember').getSourceImage() as { width: number };
+    const k = 26 / tex.width;
+    const e = this.scene.add.particles(x, y, 'fx-ember', {
+      x: { min: -(o.spread ?? 120), max: o.spread ?? 120 },
+      speed: { min: 40, max: 160 },
+      angle: { min: 245, max: 295 },
+      lifespan: { min: (o.life ?? 1400) * 0.6, max: o.life ?? 1400 },
+      gravityY: -60,
+      scale: { start: k, end: k * 0.4 },
+      alpha: { start: 0.95, end: 0 },
+      tint: o.tint ?? [0xffd34d, 0xffb04a, 0xffffff],
+      blendMode: 'ADD',
+      emitting: false,
+    });
+    e.setDepth(19);
+    e.explode(n);
+    this.scene.time.delayedCall((o.life ?? 1400) + 200, () => e.destroy());
+  }
+
+  /** A hit-stop: everything holds for a beat, so the great success lands harder. */
+  private hitStop(ms: number) {
+    if (this.reduceMotion) return;
+    const tw = this.scene.tweens;
+    const an = this.scene.anims;
+    const t0 = tw.timeScale;
+    const a0 = an.globalTimeScale;
+    tw.timeScale = t0 * 0.08;
+    an.globalTimeScale = a0 * 0.08;
+    window.setTimeout(() => {
+      tw.timeScale = t0;
+      an.globalTimeScale = a0;
+    }, ms);
+  }
+
   /** Result texts still on screen; the next attempt clears them so two results never overlap. */
   private live: Phaser.GameObjects.Text[] = [];
   /** Weapons that already had their +10 awakening pause (bouncing around +10 only pauses once). */
@@ -128,7 +192,32 @@ export class EnhancementPresentation {
 
   private shatter() {
     const { weapon } = this.p;
+    const art = weapon.picture();
+    if (art) {
+      const m = art.getWorldTransformMatrix();
+      const parts = 5;
+      const fw = art.frame.width;
+      for (let i = 0; i < parts; i++) {
+        const piece = this.scene.add.image(m.tx, m.ty, art.texture.key, art.frame.name).setScale(m.scaleX, m.scaleY).setRotation(m.rotation).setDepth(19);
+        // jagged-ish cuts: uneven widths
+        const cx = Math.round((fw * i) / parts + (i ? Phaser.Math.Between(-6, 6) : 0));
+        const cw = Math.round(fw / parts + 8);
+        piece.setCrop(cx, 0, cw, art.frame.height);
+        const dir = i - (parts - 1) / 2;
+        this.scene.tweens.add({ targets: piece, x: m.tx + dir * Phaser.Math.Between(40, 90), duration: 700, ease: 'Cubic.easeOut' });
+        this.scene.tweens.add({ targets: piece, y: m.ty + Phaser.Math.Between(110, 200), duration: 700, ease: 'Quad.easeIn' });
+        this.scene.tweens.add({ targets: piece, angle: dir * Phaser.Math.Between(25, 70) + Phaser.Math.Between(-20, 20), alpha: 0, delay: 120, duration: 640, onComplete: () => piece.destroy() });
+      }
+    }
     weapon.setVisible(false);
+    // a soft puff of soot where it broke
+    if (this.scene.textures.exists('fx-dust')) {
+      const { x, y } = this.p.impact;
+      const d = this.scene.add.image(x, y - 6, 'fx-dust').setDepth(18).setAlpha(0.85);
+      const k = 300 / d.width;
+      d.setScale(k * 0.4);
+      this.scene.tweens.add({ targets: d, scale: k, y: y - 40, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => d.destroy() });
+    }
     const cam = this.scene.cameras.main;
     const dim = this.scene.add.rectangle(cam.width / 2, cam.height / 2, cam.width, cam.height, 0x000000, 0).setDepth(18);
     this.scene.tweens.add({ targets: dim, fillAlpha: 0.45, duration: 90, yoyo: true, hold: 200, onComplete: () => dim.destroy() });
@@ -165,14 +254,18 @@ export class EnhancementPresentation {
       const beam = this.scene.add.image(x, y + 10, 'fx-enh_pillar').setOrigin(0.5, 0.93).setBlendMode(Phaser.BlendModes.ADD).setDepth(16);
       const k = (cam.height * 1.05) / beam.height;
       beam.setScale(k * 0.2 * s, k).setAlpha(0);
-      this.scene.tweens.add({ targets: beam, alpha: 0.7, scaleX: k * s * 0.8, duration: 160, ease: 'Cubic.easeOut' });
-      this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: k * 0.1, delay: 620, duration: 560, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
+      this.scene.tweens.add({ targets: beam, alpha: 0.6, scaleX: k * s * 1.1, duration: 260, ease: 'Cubic.easeOut' });
+      this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: k * 0.2, delay: 900, duration: 700, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
     }
     // the rune circle, flat on the floor round the anvil, turning
-    this.paint('enh_rune', 300 * s, 1500, { flat: 0.38, spin: 160, dy: 14, from: 0.2, alpha: 0.75 });
-    // golden bursts: the element's colour, then gold
-    this.paint('enh_great', 520 * s, 1300, { tint: glow, spin: 30, alpha: 0.75 });
-    this.paint('enh_great', 420 * s, 1100, { delay: 200, spin: -40, alpha: 0.6 });
+    this.paint('enh_rune', 440 * s, 1900, { flat: 0.38, spin: 200, dy: 14, from: 0.2, alpha: 0.7 });
+    // rings going out one after another: the element's colour, then gold, wider each time
+    this.paint('enh_great', 560 * s, 1500, { tint: glow, spin: 30, alpha: 0.7 });
+    this.paint('enh_great', 720 * s, 1400, { delay: 220, spin: -40, alpha: 0.5, from: 0.5 });
+    this.paint('enh_great', 880 * s, 1300, { delay: 440, alpha: 0.35, from: 0.6 });
+    this.sparks(Math.round(40 * s), { speed: [300, 820], from: 180, to: 360, life: 900, size: 52, tint: [0xffffff, glow, 0xffd34d] });
+    this.embers(Math.round(36 * s), { life: 2000, spread: 200, tint: [glow, 0xffd34d, 0xffffff] });
+    this.scene.time.delayedCall(500, () => this.embers(Math.round(20 * s), { life: 1800, spread: 160 }));
     this.shake(420, 0.012 + Math.min(5, tier) * 0.002);
     this.punch(0.06, 260);
   }
@@ -267,7 +360,7 @@ export class EnhancementPresentation {
     // 3–7: ONE frame — metal sound, shake, sparks, the new number and the result banner all land together
     sfx.strike(tier);
     this.shake(120 + tier * 30, 0.004 + tier * 0.0016);
-    this.paint('enh_success', 180 + tier * 20, 260, { alpha: 0.5 });
+    this.sparks(10 + tier * 3, { speed: [220, 480], life: 420, size: 36 });
     this.punch(0.02 + tier * 0.006);
     swing.recover();
     hooks.onImpact();
@@ -286,9 +379,13 @@ export class EnhancementPresentation {
         if (result.divine) sfx.either('ENH-10', () => sfx.great());
         else if (result.miracle) sfx.either('ENH-11', () => sfx.great());
         else sfx.great();
-        this.punch(0.06, 160);
-        this.shake(200, 0.012 + tier * 0.002);
-        this.paint('enh_great', (result.divine ? 520 : 440) * density ** 0.3, result.divine ? 1200 : 900, { spin: 25, alpha: 0.85 });
+        this.hitStop(result.divine ? 140 : 90);
+        this.punch(0.07, 220);
+        this.shake(260, 0.012 + tier * 0.002);
+        this.paint('enh_great', (result.divine ? 560 : 470) * density ** 0.3, result.divine ? 1300 : 1000, { spin: 25, alpha: 0.9 });
+        this.paint('enh_great', (result.divine ? 760 : 640) * density ** 0.3, 1100, { delay: 140, spin: -30, alpha: 0.5, from: 0.6 });
+        this.sparks(Math.round(46 * density), { speed: [380, 900], from: 190, to: 350, life: 760, size: 54, tint: [0xffffff, 0xffe27a, 0xffd34d] });
+        this.embers(Math.round(18 * density), { life: 1500 });
         weapon.flare(0xffd34d, 1.4);
         this.pop(1.45, 520);
         // skill-made great successes say where they came from
@@ -313,19 +410,20 @@ export class EnhancementPresentation {
         // short: one ping, a quick burst, the number
         sfx.success();
         this.pop(1.22);
-        this.paint('enh_success', 330 * density ** 0.3, 460, { alpha: 0.8 });
-        weapon.flare(0xff9a3c, 0.7);
-        if (tier >= 1) this.paint('enh_great', 360, 560, { tint: 0xff9a3c, alpha: 0.35 });
+        this.paint('enh_success', 330 * density ** 0.3, 480, { alpha: 0.8 });
+        this.sparks(Math.round(18 * density), { speed: [260, 560], life: 520, size: 42 });
+        weapon.flare(0xff9a3c, 0.6);
         this.banner(info.name, `+${before} → +${after}${renamed}`, info.color, 50, 0, 520);
         break;
       case 'keep':
         sfx.keep();
-        this.paint('enh_success', 200, 320, { tint: 0x9a8d7a, alpha: 0.35 });
+        this.paint('enh_success', 220, 360, { tint: 0x9a8d7a, alpha: 0.3 });
         this.banner(info.name, `+${before} 그대로`, info.color, 42, 0, 480);
         break;
       case 'down':
         sfx.down();
-        this.paint('enh_down', 320, 560, { alpha: 0.8 });
+        this.paint('enh_down', 320, 600, { alpha: 0.8 });
+        this.sparks(6, { speed: [120, 260], life: 480, size: 30, tint: [0xff6a4a, 0x8a2a1a] });
         // at +0 there is nothing lower: say so instead of "+0 → +0" (QA 2026-11-20)
         this.banner(info.name, before === after ? `+${before} · 최저 단계로 유지` : `+${before} → +${after}${renamed}`, info.color, 48, 0, 560);
         break;
@@ -335,7 +433,6 @@ export class EnhancementPresentation {
         sfx.silence(260);
         this.shake(200, 0.008);
         this.shatter();
-        this.paint('enh_destroy', 400, 760, { spin: 12, alpha: 0.85 });
         this.punch(0.07, 200);
         this.banner(
           info.name,

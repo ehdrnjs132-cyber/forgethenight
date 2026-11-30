@@ -79,8 +79,12 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fx-hit', 'assets/fx/hit.png');
     // the selected rack slot's fire frame (Higgsfield, 2026-11-30), drawn on black for an ADD blend
     this.load.image('fx-rack_select', 'assets/fx/rack_select.png');
+    // the hammer's sparks and embers (ADD on black) and the soot puff of a destruction (transparent)
+    this.load.image('fx-spark', 'assets/fx/spark.png');
+    this.load.image('fx-ember', 'assets/fx/ember.png');
+    this.load.image('fx-dust', 'assets/fx/dust.png');
     // the enhancement's light, all painted (Higgsfield, 2026-11-30): bursts per result, the awakening pillar and rune
-    for (const k of ['great', 'success', 'down', 'destroy', 'rune', 'pillar']) this.load.image(`fx-enh_${k}`, `assets/fx/enh_${k}.jpg`);
+    for (const k of ['great', 'success', 'down', 'rune', 'pillar']) this.load.image(`fx-enh_${k}`, `assets/fx/enh_${k}.jpg`);
     this.load.image('art-duel_floor', 'assets/fx/duel_floor.jpg');
     // the forge with its door broken in and the king's guards outside (2026-11-30)
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');
@@ -146,11 +150,30 @@ export class BootScene extends Phaser.Scene {
     g.generateTexture('ring', 128, 128);
     g.clear();
 
-    this.makeAnims();
     this.makeNightTextures(g);
     if (!this.textures.exists('weapon-hammer') || this.textures.get('weapon-hammer').key === '__MISSING') this.makeHammerTexture(g);
     g.destroy();
 
+    // The sheets are queued from the manifest's own filecomplete; when the manifest happened to be the last file
+    // of the preload they were never fetched and the smith fell back to the old still picture (found 2026-11-30).
+    // Fetch whatever is missing before going on.
+    const manifest = this.cache.json.get('anim-manifest') as AnimSheet[] | undefined;
+    const missing = Array.isArray(manifest) ? manifest.filter((a) => !this.textures.exists(`anim-${a.key}`)) : [];
+    if (missing.length) {
+      for (const a of missing) this.load.spritesheet(`anim-${a.key}`, `assets/anim/${a.key}.png`, { frameWidth: a.frameW, frameHeight: a.frameH });
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+        this.makeAnims();
+        this.goOn();
+      });
+      this.load.start();
+      return;
+    }
+    this.makeAnims();
+    this.goOn();
+  }
+
+  /** On to the lobby (or the game-over screen of a run that ended while the game was closed). */
+  private goOn() {
     const core = this.registry.get('core') as GameCore | undefined;
     if (core?.notice?.kind === 'gameOver') {
       const summary = core.notice.summary;
