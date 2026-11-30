@@ -76,8 +76,9 @@ export class LobbyScene extends Phaser.Scene {
       }
       new LevelBadge(this, colX + heroW / 2 - 40, heroY - 70, best.level, 30);
       label(this, colX, heroY + (PORTRAIT ? 110 : 100), `${weaponDisplayName(best)} +${best.level}`, PORTRAIT ? 24 : 22, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6);
-    } else if (this.textures.exists('art-hero_sword')) {
-      const img = this.add.image(colX, heroY, 'art-hero_sword');
+    } else if (this.textures.exists('art-hero_fist') || this.textures.exists('art-hero_sword')) {
+      // no weapon yet: the hero herself (the apprentice girl since 2026-11-30)
+      const img = this.add.image(colX, heroY, this.textures.exists('art-hero_fist') ? 'art-hero_fist' : 'art-hero_sword');
       img.setScale(Math.min(heroW / img.width, 240 / img.height));
     }
 

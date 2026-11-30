@@ -58,11 +58,13 @@ export const ANIMS: AnimSpec[] = [
     fps: 30,
     chroma: '00b050',
     cellH: 440,
-    slamAt: 9 / 14,
+    // the girl clips (2026-11-30): first contact at frame 7 of 28 / 17 of 26
+    slamAt: 7 / 28,
     boxGroup: 'smith',
     resolution: '720p',
     action:
-      'the blacksmith swings the raised hammer forward and down in one heavy arc onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
+      // the hero is the little apprentice girl since 2026-11-30 (user: "치이카와처럼 귀엽고 정감가는", picked sample D)
+      'the little blacksmith girl swings the raised hammer forward and down in one strong arc onto the middle of the anvil top, her whole small body leaning into the blow, her messy hair and apron bouncing with it, the hammer head stops on the anvil face and stays resting there, she gives a tiny satisfied nod; the anvil itself never moves, her feet stay planted',
   },
   // 2026-11-30 (user: "대장장이 움직임이 너무 재미없어, 랜덤으로, 프레임도 적어"): more strike variants, more frames
   {
@@ -90,7 +92,7 @@ export const ANIMS: AnimSpec[] = [
     slamAt: 17 / 26,
     boxGroup: 'smith',
     action:
-      'the blacksmith crouches, hops up a little with the hammer raised high in both hands and comes down with a huge overhead slam onto the middle of the anvil top, landing on his feet, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves',
+      'the little blacksmith girl crouches, springs up in a joyful little jump with the hammer raised high in both hands, hair flying, and comes down with a huge overhead slam onto the middle of the anvil top, landing on her feet with a bright excited grin, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves',
   },
   {
     key: 'forge_strike_double',
@@ -118,7 +120,7 @@ export const ANIMS: AnimSpec[] = [
     resolution: '720p',
     boxGroup: 'smith',
     action:
-      'the blacksmith slowly lowers the raised hammer, rests its head on the floor beside his feet and leans on the handle with both hands, relaxing, then breathes calmly and stays in that relaxed resting pose; the anvil itself never moves',
+      'the little blacksmith girl slowly lowers the raised hammer, rests its head on the floor beside her feet and leans on the handle with both hands, wipes her brow once with the back of her glove and smiles contentedly, then breathes calmly and stays in that relaxed resting pose, swaying gently; the anvil itself never moves',
   },
   {
     key: 'forge_tired',
@@ -131,7 +133,7 @@ export const ANIMS: AnimSpec[] = [
     resolution: '720p',
     boxGroup: 'smith',
     action:
-      'the blacksmith, completely exhausted, lets the hammer drop to the floor and slumps down to sit on the floor next to the anvil, shoulders sagging, head hanging, panting heavily and staying slumped there; the anvil itself never moves',
+      'the little blacksmith girl, completely worn out, lets the hammer slip down to the floor and plops down to sit on the floor next to the anvil with her legs out, shoulders sagging, head drooping, dizzy swirly tired eyes, panting and staying sitting there; the anvil itself never moves',
   },
   ...hero('sword', 'performs one single fast horizontal sword slash to the right, strong wind-up, sharp swing, short follow-through, then stops', 12),
   ...hero('spear', 'performs one single fast forward spear thrust to the right, the spear stabs out and pulls back once', 12),

@@ -85,7 +85,9 @@ const RIVAL_TINT = 0xc9b2ff;
  * The weaponless fighter (art-hero_fist, 2026-11-30): the forged weapon sits in his front fist, at this share
  * of the image (tools/art/process-fighter.ts). Body and blade move in code, every frame.
  */
-const FIST = { fx: 0.402, fy: 0.543 };
+// the apprentice girl since 2026-11-30, the weapon in her FRONT fist (the back one put the blade across her big
+// head and face). The dwarf was 0.402, 0.543.
+const FIST = { fx: 0.9, fy: 0.5 };
 /** Blade angle at rest in the fist (radians, facing right): tip up and forward. */
 const HOLD_ANGLE = -0.95;
 /**

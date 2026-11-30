@@ -1,7 +1,7 @@
 // Day-time forge (§3 DAY, §6, §7): inventory, the anvil, enhancement odds and the enhance button.
 import Phaser from 'phaser';
 import type { SpecialLine } from '../../config/specialWeapons';
-import { bindMusic } from '../audio/bank';
+import { bindMusic, setMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { Weapon } from '../../core/state/types';
 import { collectEnhanceMods, effectiveRow, type EnhanceResult } from '../../core/systems/enhancement';
@@ -155,7 +155,8 @@ const STAGE_ZOOM: Record<string, number> = { 'anim-forge_strike_side': 401 / 337
  * bubble and the resting poses by these, so a new variant that widens the shared box needs no re-tuning.
  * frame0H: the smith's height with the hammer raised (frame 0), kept at its old on-screen size.
  */
-const SMITH_VIDEO = { anvilX0: 0.506, faceX: 0.643, faceY: 0.613, headX: 0.405, headY: 0.47, smithX: 0.284, frame0H: 0.577, frame0Screen: 401 / 440 };
+// re-measured 2026-11-30 for the apprentice girl (anvil and its face landed in the same place as before)
+const SMITH_VIDEO = { anvilX0: 0.51, faceX: 0.643, faceY: 0.613, headX: 0.4, headY: 0.42, smithX: 0.31, frame0H: 0.57, frame0Screen: 401 / 440 };
 /** Toast line position. */
 const TOAST = PORTRAIT ? { x: 360, y: 730 + EXTRA - LIFT } : { x: 640, y: 676 };
 
@@ -272,7 +273,9 @@ export class ForgeScene extends Phaser.Scene {
     kb.on('keydown-M', () => this.openShop());
     kb.on('keydown-K', () => this.openSkills());
 
-    bindMusic(this, () => (rentDueDay(this.core.state) - this.core.state.day <= 1 ? 'BGM-03' : 'BGM-02'), 'AMB-01');
+    // the king's theme holds through his whole visit (rent → 하사품 → cursed weapon); the forge briefly resumes
+    // between those screens and used to cut it each time (user 2026-11-30: "3번씩 음악이 끊겨")
+    bindMusic(this, () => (this.kingVisit ? 'BGM-05' : rentDueDay(this.core.state) - this.core.state.day <= 1 ? 'BGM-03' : 'BGM-02'), 'AMB-01');
     this.leaving = false;
     this.refresh();
     const notice = this.core.notice;
@@ -699,7 +702,8 @@ export class ForgeScene extends Phaser.Scene {
       // colour and anvil as the strikes. The painted stills stay as the fallback.
       // The tired clip's first frames raise the hammer overhead and leap (user 2026-11-30: "강화하려 하고
       // 부자연스러워"): it starts at the slump instead, cross-faded from whatever pose he is in.
-      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 0, tired: 7 };
+      // (the girl's tired clip: frame 9 is where she starts to put the hammer down)
+      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 0, tired: 9 };
       const clip = (m: 'rest' | 'tired') => {
         const k2 = `anim-forge_${m}`;
         if (!this.textures.exists(k2) || this.textures.get(k2).get(0).width !== cellW) return null;
@@ -1952,6 +1956,15 @@ export class ForgeScene extends Phaser.Scene {
 
   /** The cursed weapon the last rent brought, told after the 하사품 pick. */
   private cursedGift: { line: SpecialLine; waits: boolean } | null = null;
+  /** The king is here (his rent notice, the 하사품 and the cursed weapon): his music keeps playing. */
+  private kingVisit = false;
+
+  /** The king has left: the forge's own music again. */
+  private kingGone() {
+    if (!this.kingVisit) return;
+    this.kingVisit = false;
+    setMusic(rentDueDay(this.core.state) - this.core.state.day <= 1 ? 'BGM-03' : 'BGM-02');
+  }
 
   private announceRent() {
     const n = this.core.lastRentNotice;
@@ -1959,6 +1972,10 @@ export class ForgeScene extends Phaser.Scene {
     if (!n.mercy && !n.lifeLost) this.sfx.cue('KNG-03');
     this.core.lastRentNotice = null;
     this.cursedGift = n.cursed ? { line: n.cursed, waits: !!n.cursedWaits } : null;
+    if (!n.lifeLost) {
+      this.kingVisit = true;
+      setMusic('BGM-05');
+    }
     this.openModal({
       kind: 'confirm',
       danger: !!n.mercy,
@@ -2000,11 +2017,14 @@ export class ForgeScene extends Phaser.Scene {
   private kingCursedTalk() {
     const gift = this.cursedGift;
     this.cursedGift = null;
-    if (!gift || this.leaving) return;
+    if (!gift || this.leaving) return this.kingGone();
     const first = !this.core.hasSeen(KING_CURSED_SEEN_ID);
     if (first) this.core.markSeen(KING_CURSED_SEEN_ID);
     const waits = (this.core.state.cursedPending ?? []).length > 0;
-    const data: StoryData = { next: 'Forge', lines: kingCursedLines(gift.line, first, waits), overlay: true, morning: true, onDone: () => this.refresh() };
+    const data: StoryData = { next: 'Forge', lines: kingCursedLines(gift.line, first, waits), overlay: true, morning: true, onDone: () => {
+      this.refresh();
+      this.kingGone();
+    } };
     this.scene.launch('Story', data);
     this.scene.bringToTop('Story');
     this.scene.pause();

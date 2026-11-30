@@ -76,6 +76,22 @@ if (process.argv[2] === 'key') {
   process.exit(0);
 }
 
+// The duel fighter in her look: the same weaponless stance as the old hero_fist (the forged weapon is put in
+// the front fist in code), transparent background → process-fighter.ts.
+if (process.argv[2] === 'fighter') {
+  const prompt =
+    'Redraw the first reference image (a weaponless fighter in a 3/4 side view facing right, knees bent in a ready fighting stance, ' +
+    'the front fist forward at chest height and the back fist raised, both hands EMPTY and clenched) with exactly the same pose, ' +
+    `but as ${KEY_LOOK.D}. Determined but cute fighting face. Full body, nothing cut off. ` +
+    'Hand-drawn game art with thick dark ink outlines and cel shading, warm colours. Flat solid pure green #00b050 background everywhere, no glow, no shadow, no weapon, no text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'public/assets/world/hero_fist.png', '--image-references', 'art-samples/cute_smith_D.png', '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync('art-samples/fighter_D.png', Buffer.from(await res.arrayBuffer()));
+  console.log('done fighter');
+  process.exit(0);
+}
+
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SAMPLES);
 await Promise.all(
   keys.map(async (k) => {
