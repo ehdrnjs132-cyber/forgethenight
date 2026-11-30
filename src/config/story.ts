@@ -130,12 +130,28 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
 // ───────────────────────── 도박꾼의 카드 내기 (user 2026-11-27): the first evening it opens (DAY 10)
 export const GAMBLER_SEEN_ID = 'gambler-first';
 
-export const GAMBLER_FIRST: readonly StoryLine[] = [
+const GAMBLER_FIRST_HELLO: readonly StoryLine[] = [
   { speaker: 'narration', text: '해가 지자, 대장간 문 앞에 낯선 그림자가 앉아 있다.' },
   { speaker: 'gambler', text: '이봐, 대장장이 양반.' },
   { speaker: 'gambler', text: '망치질만으로 세금 대기 빠듯하지?' },
   { speaker: 'me', text: '…누구시오?' },
   { speaker: 'gambler', text: '떠돌이 도박꾼이지. 오늘부터 저녁마다 여기서 판을 열 거야.' },
+];
+/** When he already saved the smith from the king (user 2026-11-30). */
+const GAMBLER_FIRST_AGAIN: readonly StoryLine[] = [
+  { speaker: 'narration', text: '해가 지자, 대장간 문 앞에 낯익은 그림자가 앉아 있다.' },
+  { speaker: 'gambler', text: '또 보는군, 대장장이.' },
+  { speaker: 'gambler', text: '내가 왜 구해줬냐고..?' },
+  { speaker: 'gambler', text: '사실… 내가 너의 아버지다..' },
+  { speaker: 'gambler', text: 'ㅋㅋ 뻥이고.' },
+  { speaker: 'gambler', text: '손님이 요즘 궁해서~ 죽는 것보단 낫지~' },
+  { speaker: 'gambler', text: '자, 오늘부터 저녁마다 여기서 판을 열 거야.' },
+];
+/** The first evening the cards open (DAY 10): a stranger, or the gambler who saved you from the king. */
+export function gamblerFirstLines(rescued: boolean): StoryLine[] {
+  return [...(rescued ? GAMBLER_FIRST_AGAIN : GAMBLER_FIRST_HELLO), ...GAMBLER_FIRST_RULES];
+}
+const GAMBLER_FIRST_RULES: readonly StoryLine[] = [
   { speaker: 'gambler', topic: '운명의 카드', text: '카드는 두 장. 하나는 O, 하나는 X.', beat: 'cards' },
   { speaker: 'gambler', topic: '운명의 카드', text: '둘 중 하나를 고르고, 골드를 걸어.' },
   { speaker: 'gambler', topic: '운명의 카드', text: 'O가 나오면 건 돈의 두 배를 돌려주지.', beat: 'cardsFlip' },

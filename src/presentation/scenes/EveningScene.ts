@@ -28,7 +28,7 @@ import { Sfx } from '../audio/sfx';
 import { glowStrength, weaponLookTexture } from '../weaponArt';
 import type { NightData } from './NightScene';
 import type { StoryData } from './StoryScene';
-import { GAMBLER_FIRST, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
+import { gamblerFirstLines, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
 import { gamblerOffer, rentShortTomorrow } from '../../core/systems/gambler';
 import { GAMBLER } from '../../config/economy';
 import type { ModalData } from './ModalScene';
@@ -172,7 +172,7 @@ export class EveningScene extends Phaser.Scene {
   /** 도박꾼의 카드 내기 (user 2026-11-27): the first evening the cards open (DAY 10), the gambler explains them. */
   private gamblerTalk() {
     if (!cardUnlocked(this.core.state) || this.core.hasSeen(GAMBLER_SEEN_ID)) return;
-    const data: StoryData = { next: 'Evening', lines: GAMBLER_FIRST, overlay: true, seenId: GAMBLER_SEEN_ID };
+    const data: StoryData = { next: 'Evening', lines: gamblerFirstLines(this.core.state.gamblerRescue?.result === 'won'), overlay: true, seenId: GAMBLER_SEEN_ID };
     this.scene.launch('Story', data);
     this.scene.bringToTop('Story');
     this.scene.pause();
