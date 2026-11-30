@@ -697,16 +697,25 @@ export class ForgeScene extends Phaser.Scene {
       // The poses as clips of the same video crop as the strikes (2026-11-30): the smith lowers his hammer and
       // leans on it, or drops it and slumps down; then the last frames breathe back and forth. Same size,
       // colour and anvil as the strikes. The painted stills stay as the fallback.
+      // The tired clip's first frames raise the hammer overhead and leap (user 2026-11-30: "강화하려 하고
+      // 부자연스러워"): it starts at the slump instead, cross-faded from whatever pose he is in.
+      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 0, tired: 7 };
       const clip = (m: 'rest' | 'tired') => {
         const k2 = `anim-forge_${m}`;
         if (!this.textures.exists(k2) || this.textures.get(k2).get(0).width !== cellW) return null;
         const n = info(k2)?.frames ?? this.textures.get(k2).frameTotal - 1;
+        const from = Math.min(CLIP_FROM[m], n - 1);
         if (!this.anims.exists(`enter-${m}`)) {
-          this.anims.create({ key: `enter-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: 0, end: n - 1 }), frameRate: 20 });
-          this.anims.create({ key: `idle-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: Math.max(0, n - 6), end: n - 1 }), frameRate: 6, yoyo: true, repeat: -1 });
-          this.anims.create({ key: `leave-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: n - 1, end: 0 }), frameRate: 60 });
+          this.anims.create({ key: `enter-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: from, end: n - 1 }), frameRate: m === 'tired' ? 12 : 20 });
+          this.anims.create({ key: `idle-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: Math.max(from, n - 6), end: n - 1 }), frameRate: 6, yoyo: true, repeat: -1 });
+          this.anims.create({ key: `leave-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: n - 1, end: from }), frameRate: 60 });
         }
         return k2;
+      };
+      /** A fading copy of the current frame over the sprite, so a pose change blends instead of popping. */
+      const crossFade = (ms: number) => {
+        const gh = this.add.image(sp.x, sp.y, sp.texture.key, sp.frame.name).setOrigin(sp.originX, sp.originY).setScale(sp.scaleX, sp.scaleY).setDepth(sp.depth + 0.01);
+        this.tweens.add({ targets: gh, alpha: 0, duration: ms, ease: 'Sine.easeIn', onComplete: () => gh.destroy() });
       };
       const clips = { rest: clip('rest'), tired: clip('tired') };
       /** Getting up from a pose before the strike: the clip backwards, quickly. */
@@ -715,7 +724,11 @@ export class ForgeScene extends Phaser.Scene {
         const from = mode;
         mode = 'work';
         return new Promise((resolve) => {
-          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => resolve());
+          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            // the clip no longer runs back to the strike pose: blend the last of it into the wind-up
+            crossFade(180);
+            resolve();
+          });
           sp.play(`leave-${from}`);
         });
       };
@@ -731,6 +744,7 @@ export class ForgeScene extends Phaser.Scene {
             return;
           }
           breathe.pause();
+          if (m === 'tired') crossFade(420);
           sp.setScale(k);
           sp.play(`enter-${m}`);
           sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => mode === m && sp.play(`idle-${m}`));
@@ -757,7 +771,9 @@ export class ForgeScene extends Phaser.Scene {
         delay: 500,
         loop: true,
         callback: () => {
-          if (this.animating) return;
+          // also wait while the hammer is still on the anvil or lifting back: a pose change there used to
+          // be undone by the lift (the smith rose as if to strike again)
+          if (this.animating || lifting) return;
           const empty = this.core.state.phase === 'day' && this.staminaNow() <= 0;
           if (empty) setMode('tired');
           else if (mode === 'tired') setMode('work');
@@ -768,6 +784,7 @@ export class ForgeScene extends Phaser.Scene {
 
       let back: Phaser.Time.TimerEvent | null = null;
       let liftDone: (() => void) | null = null;
+      let lifting = false;
       this.swing = {
         raise: async (great?: boolean) => {
           lastWork = this.time.now;
@@ -778,6 +795,7 @@ export class ForgeScene extends Phaser.Scene {
           // a strike during the lift back: drop the lift's ending so it cannot fire after this wind-up
           if (liftDone) sp.off(Phaser.Animations.Events.ANIMATION_COMPLETE, liftDone);
           liftDone = null;
+          lifting = false;
           // the jump-slam only for a great success (user 2026-11-30), the plain strike for everything else
           const jump = variants.find((v) => v.endsWith('_jump'));
           cur = great && jump ? jump : key;
@@ -788,10 +806,19 @@ export class ForgeScene extends Phaser.Scene {
         strike: () => play(`slam-${cur}`, 110),
         recover: () => {
           lastWork = this.time.now;
+          lifting = true;
           // hold the blow on the anvil for a beat, then lift back to the ready pose
           back = this.time.delayedCall(650, () => {
+            // that blow used the last of the stamina: no lift back to the ready pose (it read as another
+            // strike coming), he slumps straight from the hammer on the anvil (user 2026-11-30)
+            if (this.core.state.phase === 'day' && this.staminaNow() <= 0) {
+              lifting = false;
+              setMode('tired');
+              return;
+            }
             liftDone = () => {
               liftDone = null;
+              lifting = false;
               sp.setTexture(key, 0).setScale(k * 1.02, k * 0.97);
               this.tweens.add({ targets: sp, scaleX: k, scaleY: k, duration: 220, ease: 'Back.easeOut', onComplete: () => breathe.resume() });
             };
@@ -1781,9 +1808,12 @@ export class ForgeScene extends Phaser.Scene {
     this.enhanceBtn.setEnabled(false);
     this.sellBtn.setEnabled(false);
     this.renderItems();
+    // stamina drains from the moment the hammer lands, not while he gets up and raises it (user 2026-11-30)
+    this.drainHold = true;
     void this.fx
       .play(r, {
         onImpact: () => {
+          this.drainHold = false;
           this.staminaHit(r, this.firstStrikeToday);
           this.firstStrikeToday = false;
           this.renderHeader(r.weaponAfter);
