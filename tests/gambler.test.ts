@@ -12,6 +12,9 @@ function eve(gold: number, extra: Partial<GameState> = {}): GameState {
   return { ...s, day: 12, rentDueDay: 13, gold, ...extra };
 }
 
+/** The same evening early in the run, when the free rescue is still on offer. */
+const EARLY = { day: 9, rentDueDay: 10 };
+
 /** Play rescue cards until one wins or the tries run out, always picking the left card. */
 function playUntilDone(s: GameState) {
   let st = s;
@@ -35,12 +38,12 @@ describe('gambler', () => {
   it('first time: a rescue bet; a win pays exactly what is missing', () => {
     // find a seed whose first card is O at the left
     for (let seed = 1; seed < 50; seed++) {
-      const s = eve(10, { rng: seed });
+      const s = eve(10, { rng: seed, ...EARLY });
       const r = playRescue(s, 0);
       if (!r.ok || !r.win) continue;
-      expect(r.state.gold).toBe(rentFor(s, 13));
+      expect(r.state.gold).toBe(rentFor(s, 10));
       expect(r.state.gamblerRescue?.result).toBe('won');
-      expect(collectRent({ ...r.state, day: 13 }).notice?.lifeLost).toBe(false);
+      expect(collectRent({ ...r.state, day: 10 }).notice?.lifeLost).toBe(false);
       return;
     }
     throw new Error('no winning seed');
@@ -48,15 +51,20 @@ describe('gambler', () => {
 
   it('up to three tries; three X in a row and the run ends at the rent', () => {
     for (let seed = 1; seed < 400; seed++) {
-      const r = playUntilDone(eve(10, { rng: seed }));
+      const r = playUntilDone(eve(10, { rng: seed, ...EARLY }));
       if (r.win) continue;
       expect(r.losses).toBe(GAMBLER.rescueTries);
       expect(r.state.gamblerRescue?.result).toBe('lost');
       expect(gamblerOffer(r.state)).not.toBe('rescue');
-      expect(collectRent({ ...r.state, day: 13 }).notice?.lifeLost).toBe(true);
+      expect(collectRent({ ...r.state, day: 10 }).notice?.lifeLost).toBe(true);
       return;
     }
     throw new Error('no losing seed');
+  });
+
+  it('the free rescue only up to day ' + GAMBLER.rescueUntilDay + '; later the cards or a loan', () => {
+    expect(gamblerOffer(eve(10, { day: GAMBLER.rescueUntilDay, rentDueDay: GAMBLER.rescueUntilDay + 1 }))).toBe('rescue');
+    expect(gamblerOffer(eve(10, { day: GAMBLER.rescueUntilDay + 1, rentDueDay: GAMBLER.rescueUntilDay + 2 }))).toBe('loan');
   });
 
   it('after the rescue: points to the cards when they can save you, else lends once', () => {

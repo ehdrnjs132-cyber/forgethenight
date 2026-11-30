@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { betFromShare } from '../../core/systems/cards';
-import { CARD_GAME, GAMBLER, WEAPON_CARD } from '../../config/economy';
+import { CARD_GAME, WEAPON_CARD } from '../../config/economy';
 import { weaponDisplayName } from '../../config/swordNames';
 import { MAX_LEVEL } from '../../config/weapons';
 import type { Weapon } from '../../core/state/types';
@@ -126,8 +126,7 @@ export class CardScene extends Phaser.Scene {
       { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 },
     );
     const best = Math.max(0, ...s0.weapons.map((w) => w.level));
-    const triesLeft = GAMBLER.rescueTries - (s0.gamblerRescue?.day === s0.day ? s0.gamblerRescue.losses : 0);
-    label(this, W / 2, PORTRAIT ? 152 : 120, weapons ? `무기걸이 ${s0.weapons.length}자루 · 최고 +${best} · 하루 한 번` : rescue ? `남은 기회 ${triesLeft}번` : `가진 골드 ${s0.gold.toLocaleString()}G · 하루 한 번`, 13 * big, rescue ? 0xffb0a0 : C.mute, {
+    label(this, W / 2, PORTRAIT ? 152 : 120, weapons ? `무기걸이 ${s0.weapons.length}자루 · 최고 +${best} · 하루 한 번` : rescue ? '' : `가진 골드 ${s0.gold.toLocaleString()}G · 하루 한 번`, 13 * big, rescue ? 0xffb0a0 : C.mute, {
       weight: 700,
       origin: [0.5, 0.5],
     });
@@ -389,7 +388,7 @@ export class CardScene extends Phaser.Scene {
         return;
       }
       faces = r.faces;
-      show = () => this.showRescueResult(r.win, r.gift, r.losses, r.over);
+      show = () => this.showRescueResult(r.win, r.gift, r.over);
     } else if (this.mode === 'weapons') {
       const stakedWeapon = this.core.state.weapons.find((w) => this.staked.has(w.id)) ?? null;
       const r = this.core.dispatch({ type: 'WEAPON_CARD', pick, weaponIds: [...this.staked] });
@@ -607,12 +606,11 @@ export class CardScene extends Phaser.Scene {
   }
 
   /** The rescue card turned: he pays, you try again, or it is over. */
-  private showRescueResult(win: boolean, gift: number, losses: number, over: boolean) {
+  private showRescueResult(win: boolean, gift: number, over: boolean) {
     const big = PORTRAIT ? 1.15 : 1;
     const y = PORTRAIT ? H * 0.58 : H * 0.63;
-    const left = GAMBLER.rescueTries - losses;
     const head = this.add
-      .text(W / 2, y, win ? 'O!  세금을 내 준다' : over ? 'X…  기회가 끝났다' : `X…  남은 기회 ${left}번`, {
+      .text(W / 2, y, win ? 'O!  세금을 내 준다' : over ? 'X…  기회가 끝났다' : 'X…', {
         fontFamily: FONT,
         fontSize: `${Math.round(42 * big)}px`,
         fontStyle: '900',
@@ -626,7 +624,7 @@ export class CardScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
     this.tweens.add({ targets: head, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '세 번 모두 X였다' : '도박꾼이 한 번 더 봐준다';
+    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '세 번 모두 X였다' : '도박꾼이 씩 웃는다. "…한 판 더 하지."';
     const subText = label(this, W / 2, y + 48 * big, sub, 16 * big, C.text, { weight: 700, origin: [0.5, 0.5] }).setStroke('#000000', 5).setAlpha(0).setDepth(10);
     this.tweens.add({ targets: subText, alpha: 1, duration: 300, delay: 200 });
     this.time.delayedCall(250, () => (win ? this.sfx.either('CRD-04-win', () => this.sfx.coin()) : this.sfx.cue('CRD-04-lose')));

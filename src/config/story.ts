@@ -150,7 +150,7 @@ export const GAMBLER_FIRST: readonly StoryLine[] = [
 export const GAMBLER_RESCUE_INTRO: readonly StoryLine[] = [
   { speaker: 'gambler', text: '내일 아침이 수금인데… 주머니가 가볍군.' },
   { speaker: 'gambler', topic: '구원의 카드', text: '한 판 하지. 이기면 세금은 내가 내 주지.', beat: 'cards' },
-  { speaker: 'gambler', topic: '구원의 카드', text: '판돈은 필요 없어. 세 번까지는 봐주지.' },
+  { speaker: 'gambler', topic: '구원의 카드', text: '판돈은 필요 없어. 딱 한 판이다.' },
 ];
 export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
   { speaker: 'gambler', text: '흥, 운이 좋군. 약속은 지키지.' },

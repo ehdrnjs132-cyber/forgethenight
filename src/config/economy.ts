@@ -96,7 +96,8 @@ export const CARD_GAME = { unlockDay: 10, payoutMul: 2, maxShare: 0.5 };
  * The gambler's help the evening before an unpayable rent (user 2026-11-30, core/systems/gambler.ts):
  * the first time a free card bet, up to rescueTries tries; later a loan once a run, due loanDays days later.
  */
-export const GAMBLER = { rescueTries: 3, loanDays: 3 };
+// rescueUntilDay: the free rescue bet only up to this day (user 2026-11-30); later only the cards / the loan
+export const GAMBLER = { rescueTries: 3, rescueUntilDay: 10, loanDays: 3 };
 
 /**
  * 운명의 무기 카드 (user request 2026-11-26): from DAY unlockDay, once a day. Same two cards, but the

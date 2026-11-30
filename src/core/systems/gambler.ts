@@ -1,6 +1,6 @@
 // The gambler's help when the rent cannot be paid (user 2026-11-30). On the evening before the king's
 // visit, with the purse short:
-//   1. the first time in a run: a free card bet. O → he pays what is missing. X → he lets you try again,
+//   1. the first time in a run, up to day GAMBLER.rescueUntilDay: a free card bet. O → he pays what is missing. X → he lets you try again,
 //      up to GAMBLER.rescueTries; the last X ends it ("죽는 게 운명이구나") and the king takes the forge.
 //   2. after that: if tonight's card game can still win enough, he says so; if it cannot, he offers to lend
 //      the missing gold (once a run), to be paid back GAMBLER.loanDays days later. Unpaid, the run ends.
@@ -31,7 +31,8 @@ export function gamblerOffer(state: GameState): GamblerOffer | null {
   const short = rentShortTomorrow(state);
   if (!short) return null;
   const r = state.gamblerRescue;
-  if (!r || (r.day === state.day && !r.result)) return 'rescue';
+  // the free rescue: once a run, and only up to day GAMBLER.rescueUntilDay (user 2026-11-30)
+  if ((!r && state.day <= GAMBLER.rescueUntilDay) || (r && r.day === state.day && !r.result)) return 'rescue';
   if (cardsCanSave(state, short.need)) return 'tryCards';
   if (!state.loanUsed) return 'loan';
   return null;
