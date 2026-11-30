@@ -1,5 +1,6 @@
 // Sound catalog (user 2026-11-27: "사운드 작업 목록" → dummy files hooked into the game). One entry per ID of
-// docs/sound-list.md. Each one has a file at public/assets/audio/<file>; the files shipped now are DUMMIES.
+// docs/sound-list.md. Each one has a file at public/assets/audio/<file>. Since 2026-11-30 every file is an
+// ElevenLabs first pass (tools/audio/elevenlabs-gen.cjs + elevenlabs-prompts.json → install-generated.cjs).
 //
 // How a sound gets into the game:
 //   1. overwrite public/assets/audio/<file> with the real sound (same name, mp3)
