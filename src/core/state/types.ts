@@ -1,4 +1,5 @@
 import type { Element, WeaponClass } from '../../config/weapons';
+import type { SpecialLine } from '../../config/specialWeapons';
 import type { Outcome } from '../../config/enhancement';
 import type { EnhanceItem, ItemId } from '../../config/economy';
 
@@ -25,6 +26,8 @@ export interface Weapon {
   streak?: number;
   /** 황금 무기 (skill tree): sells for GOLDEN_SELL_MUL × the price. */
   golden?: boolean;
+  /** 왕의 저주받은 무기 (config/specialWeapons.ts): its own art line, sells for SPECIAL_SELL_MUL × the price. */
+  special?: SpecialLine;
 }
 
 /** One possible enhancement result, already including the skill conversions (운명 분열 shows two). */
@@ -118,6 +121,10 @@ export interface GodHammerState {
 
 /** The king's last rent visit, for the morning notice. */
 export interface RentNotice {
+  /** A cursed weapon the king handed over with this visit (odd-numbered paid rents). */
+  cursed?: SpecialLine;
+  /** It did not fit on the rack and waits for the next morning. */
+  cursedWaits?: boolean;
   day: number;
   amount: number;
   paid: number;
@@ -194,6 +201,8 @@ export interface GameState {
   playSeconds?: number;
   /** 왕의 하사품 owned: perk id → level (config/rentPerks.ts). */
   perks?: Record<string, number>;
+  /** Cursed weapons the king gave that did not fit on the rack yet (handed in with the next delivery). */
+  cursedPending?: SpecialLine[];
   /** Cards waiting for the pick after a paid rent. */
   perkOffer?: PerkOffer | null;
   /** The last strike was a great success (대성공의 여운). */

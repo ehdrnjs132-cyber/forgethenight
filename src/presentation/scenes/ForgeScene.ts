@@ -1,5 +1,6 @@
 // Day-time forge (§3 DAY, §6, §7): inventory, the anvil, enhancement odds and the enhance button.
 import Phaser from 'phaser';
+import type { SpecialLine } from '../../config/specialWeapons';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { Weapon } from '../../core/state/types';
@@ -37,7 +38,7 @@ import { StoneChip } from '../ui/stoneChip';
 import { formatDamage, weaponDamage } from '../../combat/rules';
 import { merchantGreeting, merchantTalkDue } from '../../core/systems/merchantTalk';
 import { goldRecovery, goldRecoveryText } from '../../core/systems/recovery';
-import { KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS } from '../../config/story';
+import { KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import type { PerkData } from './PerkScene';
 
@@ -71,6 +72,8 @@ const CARD = PORTRAIT ? { x: 40, y: 762 + EXTRA - LIFT, w: 640, h: 160 } : { x: 
 /** Portrait top bar height (two rows of thumb-sized buttons). */
 const TOP_BAR_H = 152;
 // (a little smaller than before the dock moved up, so the smith stays clear of the rack strip)
+/** Strike sheets the forge picks from at random (tools/art/anims.ts, box group 'smith'). */
+const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_spin', 'forge_strike_jump', 'forge_strike_double'];
 const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
 /**
  * Portrait dock, measured up from the bottom edge: odds, stones / skills, the action row
@@ -107,7 +110,8 @@ function rackSlot(i: number): { x: number; y: number; w: number; h: number } {
   };
 }
 const ANVIL_FACE: Record<string, { fx: number; fy: number }> = {
-  'anim-forge_strike_side': { fx: 0.72, fy: 0.58 },
+  // shared 'smith' crop box since 2026-11-30 (the spin variant made it taller): anvil top at 281/440, x 296..496 of 502
+  'anim-forge_strike_side': { fx: 0.75, fy: 0.639 },
   'art-smith_anvil': { fx: 0.62, fy: 0.585 },
   'anim-forge_strike': { fx: 0.5, fy: 0.625 },
 };
@@ -126,9 +130,14 @@ const SMITH_BUBBLE = PORTRAIT ? { x: 450, y: 520 + EXTRA * 0.8 - LIFT } : { x: 7
  * his head (user request 2026-11-19). The box is shifted right so it never covers the raised hammer.
  */
 const SMITH_HEAD: Record<string, { fx: number; fy: number }> = {
-  'anim-forge_strike_side': { fx: 0.375, fy: 0.3 },
+  'anim-forge_strike_side': { fx: 0.472, fy: 0.448 },
 };
 const BUBBLE_SHIFT = PORTRAIT ? 90 : 80;
+/**
+ * The shared crop box also holds the spin variant's hammer ring above his head, so the smith fills less of the
+ * cell: zoom the sheet back to the size he had (frame 0 content 401 px tall before, 337 px now).
+ */
+const STAGE_ZOOM: Record<string, number> = { 'anim-forge_strike_side': 401 / 337 };
 /** Toast line position. */
 const TOAST = PORTRAIT ? { x: 360, y: 730 + EXTRA - LIFT } : { x: 640, y: 676 };
 
@@ -579,10 +588,9 @@ export class ForgeScene extends Phaser.Scene {
     // Real frame count from the sheet manifest: the grid has empty trailing cells (14 frames in 4×4),
     // and playing those made the blacksmith vanish at the end of the strike.
     const manifest = (this.cache.json.get('anim-manifest') as { key: string; frames: number }[] | undefined) ?? [];
-    const frames = isAnim ? (manifest.find((m) => `anim-${m.key}` === key)?.frames ?? this.textures.get(key).frameTotal - 1) : 1;
     // idle: hammer raised and ready (frame 0), so the weapon on the anvil is fully visible
     if (isAnim) (s as Phaser.GameObjects.Sprite).setFrame(0);
-    const k = STAGE.height / s.height;
+    const k = (STAGE.height / s.height) * (STAGE_ZOOM[key] ?? 1);
     s.setScale(k);
     const f = ANVIL_FACE[key] ?? { fx: 0.6, fy: 0.58 };
     this.face = { x: STAGE.x + (f.fx - 0.5) * s.width * k, y: STAGE.bottom - (1 - f.fy) * s.height * k };
@@ -596,34 +604,113 @@ export class ForgeScene extends Phaser.Scene {
 
     if (isAnim) {
       const sp = s as Phaser.GameObjects.Sprite;
-      // The Higgsfield clip: frames 0–8 swing the hammer back over his head, 9+ bring it down.
-      const SLAM = Math.min(9, frames - 2);
-      const mk = (name: string, from: number, to: number) => {
-        if (!this.anims.exists(name)) this.anims.create({ key: name, frames: this.anims.generateFrameNumbers(key, { start: from, end: to }), frameRate: 24 });
-      };
-      mk('forge-windup', 0, SLAM - 1);
-      mk('forge-slam', SLAM, frames - 1);
+      const cellW = sp.width;
+      const cellH = sp.height;
+      // Strike variants (2026-11-30: "랜덤으로"): every sheet of the smith box group that is loaded. They share
+      // one crop box (tools/art/process-anims.ts), so the anvil sits on the same spot in each.
+      const variants = STRIKE_VARIANTS.map((v) => `anim-${v}`).filter((v) => v === key || (this.textures.exists(v) && this.textures.get(v).get(0).width === cellW));
+      const info = (v: string) => manifest.find((m) => `anim-${m.key}` === v) as { frames: number; slamAt?: number } | undefined;
+      for (const v of variants) {
+        const n = info(v)?.frames ?? this.textures.get(v).frameTotal - 1;
+        const slam = Math.max(1, Math.min(n - 2, Math.round(n * (info(v)?.slamAt ?? 9 / 14))));
+        const mk = (name: string, from: number, to: number) => {
+          if (!this.anims.exists(name)) this.anims.create({ key: name, frames: this.anims.generateFrameNumbers(v, { start: from, end: to }), frameRate: 30 });
+        };
+        mk(`windup-${v}`, 0, slam - 1);
+        mk(`slam-${v}`, slam, n - 1);
+        // back to the ready pose: the clip backwards (it used to snap to frame 0)
+        mk(`lift-${v}`, n - 1, 0);
+      }
+      let cur = key;
       const play = (name: string, ms: number) =>
         new Promise<void>((resolve) => {
           sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => resolve());
           const n = this.anims.get(name).frames.length;
           sp.play({ key: name, frameRate: Math.max(8, (n * 1000) / ms) });
         });
+
+      // ── resting (no strike for a while) and exhausted (no stamina): the smith steps away from the anvil
+      const ANVIL_FROM = 0.585; // the anvil's left edge in the sheet cell (frame 0 has nothing else right of it)
+      const tex = this.textures.get(key);
+      if (!tex.has('anvil-only')) tex.add('anvil-only', 0, Math.round(cellW * ANVIL_FROM), 0, cellW - Math.round(cellW * ANVIL_FROM), cellH);
+      const anvilOnly = this.add.image(STAGE.x + (ANVIL_FROM - 0.5) * cellW * k, STAGE.bottom, key, 'anvil-only').setOrigin(0, 1).setScale(k).setVisible(false);
+      anvilOnly.setDepth(sp.depth);
+      const pose = (art: string, h: number) => {
+        if (!this.textures.exists(art)) return null;
+        const img = this.add.image(STAGE.x + (0.33 - 0.5) * cellW * k, STAGE.bottom, art).setOrigin(0.5, 1).setVisible(false);
+        img.setScale((cellH * k * h) / img.height);
+        return img;
+      };
+      const restImg = pose('art-smith_rest', 0.74);
+      const tiredImg = pose('art-smith_tired', 0.66);
+      let mode: 'work' | 'rest' | 'tired' = 'work';
+      let lastWork = this.time.now;
+      let idleTween: Phaser.Tweens.Tween | null = null;
+      const setMode = (m: 'work' | 'rest' | 'tired') => {
+        if (m === mode) return;
+        mode = m;
+        idleTween?.stop();
+        idleTween = null;
+        for (const o of [restImg, tiredImg]) o?.setVisible(false).setAngle(0);
+        const img = m === 'rest' ? restImg : m === 'tired' ? tiredImg : null;
+        sp.setVisible(!img);
+        anvilOnly.setVisible(!!img);
+        if (!img) return;
+        const base = img.scaleY;
+        img.setVisible(true).setAlpha(0);
+        this.tweens.add({ targets: img, alpha: 1, duration: 260 });
+        idleTween =
+          m === 'rest'
+            ? this.tweens.add({ targets: img, scaleY: base * 1.015, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onStop: () => img.setScale(img.scaleX, base) })
+            : this.tweens.add({ targets: img, angle: { from: -2.5, to: 2.5 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      };
+      // check twice a second: worn out → exhausted; 7 s without a strike → a seat and a mug
+      this.time.addEvent({
+        delay: 500,
+        loop: true,
+        callback: () => {
+          if (this.animating) return;
+          const empty = this.core.state.phase === 'day' && this.staminaNow() <= 0;
+          if (empty) setMode('tired');
+          else if (mode === 'tired') setMode('work');
+          // before the day's first strike he sits with his mug ("강화 시작 전 쉬고 있는 대장장이"); later, after 7 s idle
+          else if (mode === 'work' && !sp.anims.isPlaying && (!staminaStarted(this.core.state) || this.time.now - lastWork > 7000)) setMode('rest');
+        },
+      });
+
       let back: Phaser.Time.TimerEvent | null = null;
+      let liftDone: (() => void) | null = null;
       this.swing = {
         raise: () => {
+          lastWork = this.time.now;
+          setMode('work');
           breathe.pause();
           back?.remove();
-          sp.setScale(k).setFrame(0);
-          return play('forge-windup', 200);
+          // a strike during the lift back: drop the lift's ending so it cannot fire after this wind-up
+          if (liftDone) sp.off(Phaser.Animations.Events.ANIMATION_COMPLETE, liftDone);
+          liftDone = null;
+          // a different swing each time, never the same one twice in a row when there is a choice
+          const pool = variants.length > 1 ? variants.filter((v) => v !== cur) : variants;
+          cur = pool[Math.floor(Math.random() * pool.length)];
+          sp.setTexture(cur, 0).setScale(k);
+          // the showy variants take a little longer to wind up
+          return play(`windup-${cur}`, cur === key ? 200 : 380);
         },
-        strike: () => play('forge-slam', 110),
+        strike: () => play(`slam-${cur}`, 110),
         recover: () => {
+          lastWork = this.time.now;
           // hold the blow on the anvil for a beat, then lift back to the ready pose
           back = this.time.delayedCall(650, () => {
-            sp.setFrame(0);
-            sp.setScale(k * 1.02, k * 0.97);
-            this.tweens.add({ targets: sp, scaleX: k, scaleY: k, duration: 220, ease: 'Back.easeOut', onComplete: () => breathe.resume() });
+            liftDone = () => {
+              liftDone = null;
+              sp.setTexture(key, 0).setScale(k * 1.02, k * 0.97);
+              this.tweens.add({ targets: sp, scaleX: k, scaleY: k, duration: 220, ease: 'Back.easeOut', onComplete: () => breathe.resume() });
+            };
+            sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, liftDone);
+            // every variant ends with the hammer on the anvil: lift back with the plain swing reversed
+            // (a reversed twirl or jump looks wrong)
+            const n = this.anims.get(`lift-${key}`).frames.length;
+            sp.play({ key: `lift-${key}`, frameRate: Math.max(12, (n * 1000) / 320) });
           });
         },
       };
@@ -1178,7 +1265,7 @@ export class ForgeScene extends Phaser.Scene {
       w && w.level >= MAX_LEVEL ? `+${MAX_LEVEL} 도달` : !w ? (PORTRAIT ? '' : 'Space') : cost === 0 ? `무료${key('Space')}` : `${cost.toLocaleString()}G${this.core.state.gold < cost ? ' · 골드 부족' : ''}${key('Space')}`,
     );
     this.sellBtn.setEnabled(!!w && !this.animating);
-    this.sellBtn.setLabel('판매', w ? `${sellPrice(this.core.state, w.level, w.golden).toLocaleString()}G${key('S')}` : PORTRAIT ? '' : 'S');
+    this.sellBtn.setLabel('판매', w ? `${sellPrice(this.core.state, w.level, w.golden, !!w.special).toLocaleString()}G${key('S')}` : PORTRAIT ? '' : 'S');
     this.renderItems();
     const st0 = this.core.state;
     this.sleepBtn.setEnabled(!this.animating && !st0.pendingSplit);
@@ -1328,7 +1415,7 @@ export class ForgeScene extends Phaser.Scene {
       this.say(SMITH_LINES.sellPrologue, true);
       return;
     }
-    const price = sellPrice(this.core.state, w.level, w.golden);
+    const price = sellPrice(this.core.state, w.level, w.golden, !!w.special);
     const name = `${weaponName(w)} +${w.level}`;
     if (!isTutorialDone(this.core.state, 'firstSale')) {
       // §8.5 첫 무기 판매: one short explanation, then it never asks just for being a sale again.
@@ -1704,11 +1791,15 @@ export class ForgeScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  /** The cursed weapon the last rent brought, told before the 하사품 talk. */
+  private cursedGift: { line: SpecialLine; waits: boolean } | null = null;
+
   private announceRent() {
     const n = this.core.lastRentNotice;
     if (!n) return;
     if (!n.mercy && !n.lifeLost) this.sfx.cue('KNG-03');
     this.core.lastRentNotice = null;
+    this.cursedGift = n.cursed ? { line: n.cursed, waits: !!n.cursedWaits } : null;
     this.openModal({
       kind: 'confirm',
       danger: !!n.mercy,
@@ -1731,9 +1822,16 @@ export class ForgeScene extends Phaser.Scene {
     const o = this.core.state.perkOffer;
     if (!o || this.leaving) return;
     const first = !this.core.hasSeen(KING_PERK_SEEN_ID);
+    // 왕의 저주받은 무기 (odd-numbered rents) comes first; its long version is marked seen with the 하사품 one
+    const gift = this.cursedGift;
+    this.cursedGift = null;
+    const giftFirst = !!gift && !this.core.hasSeen(KING_CURSED_SEEN_ID);
+    if (giftFirst) this.core.markSeen(KING_CURSED_SEEN_ID);
+    const cursed = gift ? kingCursedLines(gift.line, giftFirst, gift.waits) : [];
+    if (gift) this.refresh();
     const data: StoryData = {
       next: 'Forge',
-      lines: first ? KING_PERK_FIRST : KING_PERK_SHORT[o.rentNo % KING_PERK_SHORT.length],
+      lines: [...cursed, ...(first ? KING_PERK_FIRST : KING_PERK_SHORT[o.rentNo % KING_PERK_SHORT.length])],
       overlay: true,
       morning: true,
       seenId: first ? KING_PERK_SEEN_ID : undefined,

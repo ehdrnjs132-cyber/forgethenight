@@ -1,6 +1,7 @@
 // First-time dialogue cutscene (user request 2026-11-27, script approved: docs/story-script.md).
 // Why the king collects rent, then the merchant Morr explains enhancing, selling, the skill tree at
 // night and the rent D-day. Plays once, the first time the player enters the forge.
+import { SPECIAL_INFO, type SpecialLine } from './specialWeapons';
 
 export type Speaker = 'narration' | 'king' | 'me' | 'morr' | 'gambler';
 
@@ -162,6 +163,42 @@ export const KING_PERK_FIRST: readonly StoryLine[] = [
   { speaker: 'king', topic: '다시 뽑기', text: '마음에 안 들면 금화를 더 바쳐라. 다시 보여 주마.' },
   { speaker: 'king', text: '다음 월세도… 기대하지.', beat: 'kingGrins' },
 ];
+
+// ───────────────────────── 왕의 저주받은 무기 (user 2026-11-30): odd-numbered paid rents, before the 하사품 talk
+export const KING_CURSED_SEEN_ID = 'king-cursed-first';
+
+const CURSED_WORD: Record<SpecialLine, { thing: string; noise: string }> = {
+  dog: { thing: '강아지 모양을 한 검', noise: '밤마다 낑낑대고 짖어 대서' },
+  snake: { thing: '뱀이 똬리를 튼 검', noise: '밤마다 쉭쉭거려서' },
+};
+
+/** The king hands over a cursed weapon: the whole story the first time, two lines after that. */
+export function kingCursedLines(line: SpecialLine, first: boolean, waits: boolean): StoryLine[] {
+  const w = CURSED_WORD[line];
+  const name = SPECIAL_INFO[line].name;
+  const rack: StoryLine[] = waits ? [{ speaker: 'king', text: '선반이 꽉 찼군. 자리가 나면 내일 아침에 들여보내 주마.' }] : [];
+  if (!first)
+    return [
+      { speaker: 'king', text: `덤이다. 「${name}」.`, beat: 'kingEnters' },
+      { speaker: 'king', topic: '저주받은 무기', text: '두드려서 비싸게 팔아라. 그래야 월세를 내지.' },
+      ...rack,
+    ];
+  return [
+    { speaker: 'narration', text: '왕이 낡은 천에 싼 무언가를 모루 위에 내던진다.', beat: 'kingEnters' },
+    { speaker: 'king', text: '그리고 이건… 덤이다.' },
+    { speaker: 'king', text: `내 보물고 구석에서 굴러다니던 ${w.thing}이지.` },
+    { speaker: 'king', text: `${w.noise} 잠을 못 자겠더군.` },
+    { speaker: 'me', text: '저주받은 무기를… 왜 저한테 주십니까?' },
+    { speaker: 'king', topic: '저주받은 무기', text: '두드려 봐라. 강화할수록 저주가 힘으로 바뀐다.' },
+    { speaker: 'king', topic: '저주받은 무기', text: '단계가 오를 때마다 모습이 기괴하게 커지지. 끝까지 가면… 나도 본 적이 없다.' },
+    { speaker: 'king', topic: '비싸게 팔린다', text: '귀족 놈들은 저주받은 물건에 환장하거든.' },
+    { speaker: 'king', topic: '비싸게 팔린다', text: '같은 단계라도 보통 무기보다 1.5배는 받을 거다.', beat: 'kingGrins' },
+    { speaker: 'me', text: '…강화해서 팔면 월세가 한결 수월하겠군요.' },
+    { speaker: 'king', text: '팔든 키우든 네 마음. 단, 월세는 꼬박꼬박이다.' },
+    { speaker: 'narration', text: '홀수 번째 월세를 낼 때마다 왕이 저주받은 무기를 하나씩 내려 준다.' },
+    ...rack,
+  ];
+}
 
 /** A short talk for every later visit, picked by the rent's number. */
 export const KING_PERK_SHORT: readonly (readonly StoryLine[])[] = [

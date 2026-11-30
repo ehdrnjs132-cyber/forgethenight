@@ -7,6 +7,7 @@
 //   water = flowing curves, sea creatures · ice = translucent, faceted, spiky crystal.
 import { CLASS_INFO, ELEMENT_INFO, ELEMENTS, type Element, type WeaponClass } from './weapons';
 import { APPEARANCE_STAGES } from './appearance';
+import { specialForm, type SpecialLine } from './specialWeapons';
 
 export interface SwordForm {
   name: string;
@@ -327,6 +328,7 @@ export function swordForm(element: Element, level: number): SwordForm {
 }
 
 /** Name shown in the game, without the "+N": swords use their form name, spears and axes stay "불 창". */
-export function weaponDisplayName(w: { cls: WeaponClass; element: Element; level: number }): string {
+export function weaponDisplayName(w: { cls: WeaponClass; element: Element; level: number; special?: SpecialLine }): string {
+  if (w.special) return specialForm(w.special, w.level).name;
   return w.cls === 'sword' ? swordForm(w.element, w.level).name : `${ELEMENT_INFO[w.element].name} ${CLASS_INFO[w.cls].name}`;
 }

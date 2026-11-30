@@ -21,6 +21,7 @@ export interface SheetInfo {
   frames: number;
   fps: number;
   loop: boolean;
+  slamAt?: number;
 }
 
 function extract(a: AnimSpec): string[] {
@@ -128,8 +129,8 @@ function box(frames: PNG[]) {
   return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: Math.min(w - 1, x1 + pad), y1: Math.min(h - 1, y1 + pad) };
 }
 
-function sheet(a: AnimSpec, frames: PNG[]): SheetInfo {
-  const b = box(frames);
+function sheet(a: AnimSpec, frames: PNG[], shared?: ReturnType<typeof box>): SheetInfo {
+  const b = shared ?? box(frames);
   const bw = b.x1 - b.x0 + 1;
   const bh = b.y1 - b.y0 + 1;
   const k = Math.min(1, a.cellH / bh);
@@ -165,22 +166,35 @@ function sheet(a: AnimSpec, frames: PNG[]): SheetInfo {
     }
   });
   writeFileSync(`${OUT}/${a.key}.png`, PNG.sync.write(out, { colorType: 6 }));
-  return { key: a.key, frameW: cw, frameH: ch, frames: frames.length, fps: a.fps, loop: a.loop };
+  return { key: a.key, frameW: cw, frameH: ch, frames: frames.length, fps: a.fps, loop: a.loop, ...(a.slamAt !== undefined ? { slamAt: a.slamAt } : {}) };
 }
 
 mkdirSync(OUT, { recursive: true });
 const want = process.argv.slice(2);
 const manifest: SheetInfo[] = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : [];
-for (const a of ANIMS) {
-  if (want.length && !want.includes(a.key)) continue;
-  if (!existsSync(`${SRC}/${a.key}.mp4`)) continue;
-  const files = pick(extract(a), a);
-  const frames = files.map((f) => {
+const load = (a: AnimSpec) =>
+  pick(extract(a), a).map((f) => {
     const p = PNG.sync.read(readFileSync(f));
     matte(p);
     return p;
   });
-  const info = sheet(a, frames);
+/** One crop box for every clip of a group (the union of all their frames). */
+const groupBox = new Map<string, ReturnType<typeof box>>();
+function sharedBox(a: AnimSpec): ReturnType<typeof box> | undefined {
+  if (!a.boxGroup) return undefined;
+  if (!groupBox.has(a.boxGroup)) {
+    const all = ANIMS.filter((x) => x.boxGroup === a.boxGroup && existsSync(`${SRC}/${x.key}.mp4`)).flatMap((x) => load(x));
+    groupBox.set(a.boxGroup, box(all));
+  }
+  return groupBox.get(a.boxGroup);
+}
+for (const a of ANIMS) {
+  if (want.length && !want.includes(a.key)) continue;
+  if (!existsSync(`${SRC}/${a.key}.mp4`)) continue;
+  const shared = sharedBox(a);
+  const frames = load(a);
+  const files = frames;
+  const info = sheet(a, frames, shared);
   const i = manifest.findIndex((m) => m.key === a.key);
   if (i >= 0) manifest[i] = info;
   else manifest.push(info);

@@ -7,6 +7,7 @@ import { findWeapon, removeWeapon } from './weapons';
 import { skillTotals } from './skills';
 import { treeEffects } from './skillTree';
 import { GOLDEN_SELL_MUL } from '../../config/skillTree';
+import { SPECIAL_SELL_MUL } from '../../config/specialWeapons';
 import { dayLog, logSale } from './dayLog';
 import { daily } from './forgeSkills';
 
@@ -40,7 +41,7 @@ export function sell(prev: GameState, weaponId: string): SellAttempt {
   if (prev.phase !== 'day') return { ok: false, reason: 'night' };
   const w = findWeapon(prev, weaponId);
   if (!w) return { ok: false, reason: 'no-weapon' };
-  let price = sellPrice(prev, w.level, w.golden);
+  let price = sellPrice(prev, w.level, w.golden, !!w.special);
   const e = treeEffects(prev);
   // 첫 손님: the day's first sale pays more
   if (price > 0 && e.firstSale > 0 && dayLog(prev).sold === 0) price = roundPrice(price * (1 + e.firstSale));
@@ -72,8 +73,8 @@ export function sell(prev: GameState, weaponId: string): SellAttempt {
   };
 }
 
-/** Sale price including 상인의 눈, the tree's sale bonuses and 황금 무기. */
-export function sellPrice(state: GameState, level: number, golden = false): number {
+/** Sale price including 상인의 눈, the tree's sale bonuses, 황금 무기 and the king's cursed weapons. */
+export function sellPrice(state: GameState, level: number, golden = false, cursed = false): number {
   // fresh weapons are free at the forge, so an untouched +0 one is worth nothing (no free-gold loop)
   if (level <= 0) return 0;
   const bonus = skillTotals(state, null).sellBonus + treeEffects(state).sell;
@@ -81,7 +82,7 @@ export function sellPrice(state: GameState, level: number, golden = false): numb
   const awake = level >= SALE_AWAKEN.level;
   const awakened = awake ? SALE_AWAKEN.mul : 1;
   const extra = awake ? e.awakenSell : 0; // 각성 손질 / 각성의 값 / 각성의 불꽃
-  return roundPrice(salePrice(level) * SALE_MULTIPLIER * awakened * (1 + bonus + extra) * e.saleMul * (golden ? GOLDEN_SELL_MUL : 1));
+  return roundPrice(salePrice(level) * SALE_MULTIPLIER * awakened * (1 + bonus + extra) * e.saleMul * (golden ? GOLDEN_SELL_MUL : 1) * (cursed ? SPECIAL_SELL_MUL : 1));
 }
 
 /** What Morr asks today, after 단골 discounts. */

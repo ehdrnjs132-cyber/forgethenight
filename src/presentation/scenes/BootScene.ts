@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { specialTexture, type SpecialLine } from '../../config/specialWeapons';
 import { loadSounds } from '../audio/bank';
 import { ELEMENTS, WEAPON_CLASSES, type Element } from '../../config/weapons';
 import { swordFormTexture, weaponImagePath, weaponTexture } from '../weaponArt';
@@ -10,7 +11,7 @@ import { H, W } from '../theme';
 export const WORLD_ART = [
   'forge_bg', 'night_ground', 'anvil', 'smith_raise', 'smith_strike', 'skeleton', 'slime', 'player_top', 'morr',
   'prop_0', 'prop_1', 'prop_2', 'prop_3', 'prop_4', 'prop_5',
-  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer',
+  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired',
 ] as const;
 export const PROP_COUNT = 6;
 
@@ -57,6 +58,15 @@ export class BootScene extends Phaser.Scene {
       for (const k of keys) {
         const [el, nn] = k.split('_');
         this.load.image(swordFormTexture(el as Element, Number(nn)), `assets/swords/${k}.webp`);
+      }
+    });
+    // 왕의 저주받은 무기 (config/specialWeapons.ts): 50 forms per line; the manifest lists the ones that exist
+    this.load.json('special-manifest', 'assets/specials/manifest.json');
+    this.load.once('filecomplete-json-special-manifest', (_k: string, _t: string, keys: string[]) => {
+      if (!Array.isArray(keys)) return;
+      for (const k of keys) {
+        const [line, nn] = k.split('_');
+        this.load.image(specialTexture(line as SpecialLine, Number(nn)), `assets/specials/${k}.webp`);
       }
     });
     // Higgsfield world art (tools/art/assets.ts). Missing files fall back to the drawn placeholders.

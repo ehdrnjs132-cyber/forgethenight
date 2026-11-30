@@ -10,7 +10,7 @@ import { freeWeaponsLeft } from './weapons';
 export type GoldRecovery = 'sell' | 'fill-rack' | 'next-day';
 
 export function goldRecovery(state: GameState): GoldRecovery {
-  if (state.weapons.some((w) => sellPrice(state, w.level, w.golden) > 0)) return 'sell';
+  if (state.weapons.some((w) => sellPrice(state, w.level, w.golden, !!w.special) > 0)) return 'sell';
   if (state.weapons.length < state.inventoryCap && freeWeaponsLeft(state) > 0) return 'fill-rack';
   return 'next-day';
 }

@@ -89,10 +89,20 @@
   },
   {
     "key": "forge_strike_side",
-    "frameW": 604,
-    "frameH": 486,
-    "frames": 14,
-    "fps": 24,
-    "loop": false
+    "frameW": 502,
+    "frameH": 440,
+    "frames": 28,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.6428571428571429
+  },
+  {
+    "key": "forge_strike_spin",
+    "frameW": 502,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.8076923076923077
   }
 ]

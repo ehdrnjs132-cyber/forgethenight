@@ -14,6 +14,13 @@ export interface AnimSpec {
   /** Sheet cell height in px (width follows the union box). */
   cellH: number;
   action: string;
+  /** Strikes: where the hammer meets the anvil, as a share of the frames (0..1). The forge splits wind-up and slam there. */
+  slamAt?: number;
+  /**
+   * Clips of one group share one crop box, so the same thing (the anvil) sits at the same place in every
+   * sheet and the forge can swap between them (the random strike variants, 2026-11-30).
+   */
+  boxGroup?: string;
   /** Video resolution (default 1080p); 720p costs fewer credits and is plenty for a sprite sheet. */
   resolution?: '720p' | '1080p';
 }
@@ -46,13 +53,57 @@ export const ANIMS: AnimSpec[] = [
     key: 'forge_strike_side',
     subject: 'smith_side',
     loop: false,
-    frames: 14,
-    fps: 24,
+    // 28 frames since 2026-11-30 (was 14: "프레임이 너무 적어")
+    frames: 28,
+    fps: 30,
     chroma: '00b050',
-    cellH: 560,
+    cellH: 440,
+    slamAt: 9 / 14,
+    boxGroup: 'smith',
     resolution: '720p',
     action:
       'the blacksmith swings the raised hammer forward and down in one heavy arc onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
+  },
+  // 2026-11-30 (user: "대장장이 움직임이 너무 재미없어, 랜덤으로, 프레임도 적어"): more strike variants, more frames
+  {
+    key: 'forge_strike_spin',
+    subject: 'smith_side',
+    loop: false,
+    frames: 26,
+    fps: 30,
+    chroma: '00b050',
+    cellH: 440,
+    resolution: '720p',
+    slamAt: 21 / 26,
+    boxGroup: 'smith',
+    action:
+      'the blacksmith twirls the hammer once in a full fast circle over his head with a showy flourish, then brings it down in one heavy slam onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
+  },
+  {
+    key: 'forge_strike_jump',
+    subject: 'smith_side',
+    loop: false,
+    frames: 26,
+    fps: 30,
+    chroma: '00b050',
+    cellH: 440,
+    resolution: '720p',
+    boxGroup: 'smith',
+    action:
+      'the blacksmith crouches, hops up a little with the hammer raised high in both hands and comes down with a huge overhead slam onto the middle of the anvil top, landing on his feet, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves',
+  },
+  {
+    key: 'forge_strike_double',
+    subject: 'smith_side',
+    loop: false,
+    frames: 26,
+    fps: 30,
+    chroma: '00b050',
+    cellH: 440,
+    resolution: '720p',
+    boxGroup: 'smith',
+    action:
+      'the blacksmith taps the anvil top twice quickly with small strikes, then winds up high and delivers one big heavy blow onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
   },
   ...hero('sword', 'performs one single fast horizontal sword slash to the right, strong wind-up, sharp swing, short follow-through, then stops', 12),
   ...hero('spear', 'performs one single fast forward spear thrust to the right, the spear stabs out and pulls back once', 12),

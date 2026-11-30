@@ -5,6 +5,7 @@ import { daily, withDaily } from './forgeSkills';
 import { treeEffects } from './skillTree';
 import { Rng } from '../rng';
 import type { GameState, Weapon } from '../state/types';
+import type { SpecialLine } from '../../config/specialWeapons';
 
 export function findWeapon(state: GameState, id: string): Weapon | undefined {
   return state.weapons.find((w) => w.id === id);
@@ -36,6 +37,32 @@ function makeWeapon(state: GameState, cls: WeaponClass, element: Element, rng?: 
   return w;
 }
 
+/**
+ * Put the king's waiting cursed weapons on the rack while there is room (a +0 sword of a random element with
+ * the line's own art). Returns the weapons that went on.
+ */
+export function deliverCursed(prev: GameState): { state: GameState; given: Weapon[] } {
+  const waiting = prev.cursedPending ?? [];
+  if (!waiting.length || prev.weapons.length >= prev.inventoryCap) return { state: prev, given: [] };
+  const state: GameState = { ...prev, weapons: [...prev.weapons] };
+  const rng = new Rng(state.rng);
+  const given: Weapon[] = [];
+  const left: SpecialLine[] = [];
+  for (const line of waiting) {
+    if (state.weapons.length >= state.inventoryCap) {
+      left.push(line);
+      continue;
+    }
+    state.weaponSeq += 1;
+    const w: Weapon = { id: `w${state.weaponSeq}`, cls: 'sword', element: rng.pick(ELEMENTS), level: 0, bornDay: state.day, special: line };
+    state.weapons.push(w);
+    given.push(w);
+  }
+  state.rng = rng.state;
+  state.cursedPending = left;
+  return { state, given };
+}
+
 export interface GrantResult {
   state: GameState;
   granted: Weapon[];
@@ -50,9 +77,11 @@ export interface GrantResult {
  */
 export function grantDaily(prev: GameState): GrantResult {
   if (prev.grantedDays.includes(prev.day)) return { state: prev, granted: [], overflow: 0, overflowGold: 0 };
-  const state: GameState = { ...prev, weapons: [...prev.weapons], grantedDays: [...prev.grantedDays, prev.day] };
+  // the king's cursed weapon that did not fit last time comes in first
+  const cursed = deliverCursed(prev);
+  const state: GameState = { ...cursed.state, weapons: [...cursed.state.weapons], grantedDays: [...prev.grantedDays, prev.day] };
   const rng = new Rng(state.rng);
-  const granted: Weapon[] = [];
+  const granted: Weapon[] = [...cursed.given];
   let overflow = 0;
   for (const cls of DAILY_GRANT) {
     const element = rng.pick(ELEMENTS);

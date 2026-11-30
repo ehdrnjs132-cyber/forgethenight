@@ -79,6 +79,13 @@ const ARENA = PORTRAIT ? { width: 1400, height: 2300 } : DOPPEL_AI.arena;
 const TITLE_Y = PORTRAIT ? 112 : 0;
 /** Other-world tint so rivals never read as the player. */
 const RIVAL_TINT = 0xc9b2ff;
+/**
+ * The weaponless fighter (art-hero_fist, 2026-11-30): the forged weapon sits in his front fist, at this share
+ * of the image (tools/art/process-fighter.ts). Body and blade move in code, every frame.
+ */
+const FIST = { fx: 0.402, fy: 0.543 };
+/** Blade angle at rest in the fist (radians, facing right): tip up and forward. */
+const HOLD_ANGLE = -0.95;
 
 export class NightScene extends Phaser.Scene {
   private core!: GameCore;
@@ -104,6 +111,8 @@ export class NightScene extends Phaser.Scene {
   /** The player's real weapon (user 2026-11-20: show each fighter's own weapon in battle). */
   private myBlade: Phaser.GameObjects.Image | null = null;
   private bladeBusy = new Set<Phaser.GameObjects.Image>();
+  /** Weaponless fighters with the real blade in the fist (art-hero_fist loaded). */
+  private rig = false;
 
   private player!: Phaser.Physics.Arcade.Sprite;
   private heroAnim: string | null = null;
@@ -206,9 +215,10 @@ export class NightScene extends Phaser.Scene {
     }
     this.chargeRing = this.add.graphics().setDepth(11);
 
-    this.heroAnim = this.textures.exists(`anim-hero_${this.cls}_walk`) ? `hero_${this.cls}` : null;
+    this.rig = this.textures.exists('art-hero_fist');
+    this.heroAnim = !this.rig && this.textures.exists(`anim-hero_${this.cls}_walk`) ? `hero_${this.cls}` : null;
     const start = this.online ? this.online.sides[this.online.you] : { x: F.width / 2, y: F.height / 2 + 120 };
-    this.player = this.physics.add.sprite(start.x, start.y, this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
+    this.player = this.physics.add.sprite(start.x, start.y, this.rig ? 'art-hero_fist' : this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
     this.fitBody(this.player, 96, PLAYER_COMBAT.radius);
     this.player.setCollideWorldBounds(true);
     const nw = this.nd.weapon;
@@ -268,6 +278,7 @@ export class NightScene extends Phaser.Scene {
     const key = weaponLookTexture(this, look);
     if (!this.textures.exists(key)) return null;
     const img = this.add.image(0, 0, key).setOrigin(0.12, 0.5);
+    img.setData('glow', ELEMENT_INFO[look.element].glow);
     img.setScale((96 + Math.min(50, look.level) * 1.1) / img.width);
     const st = glowStrength(look.level);
     if (st > 0) img.preFX?.addGlow(ELEMENT_INFO[look.element].glow, Math.min(5, st * 0.7), 0, false, 0.1, 10);
@@ -276,14 +287,58 @@ export class NightScene extends Phaser.Scene {
 
   /** Slung on the back, tip up behind the shoulder; it turns with the fighter. */
   private placeBlade(img: Phaser.GameObjects.Image | null, sp: Phaser.GameObjects.Sprite, faceLeft: boolean) {
+    if (this.rig) {
+      this.bob(sp);
+      if (!img) return;
+      if (!this.bladeBusy.has(img)) img.setRotation(faceLeft ? Math.PI - HOLD_ANGLE : HOLD_ANGLE);
+      this.toFist(img, sp);
+      return;
+    }
     if (!img || this.bladeBusy.has(img)) return;
     img.setPosition(sp.x + (faceLeft ? 12 : -12), sp.y - 26);
     img.setRotation(faceLeft ? -Math.PI * 0.32 : -Math.PI * 0.68);
     img.setDepth(sp.depth - 0.5).setAlpha(sp.alpha);
   }
 
+  /** Where the fighter's front fist is right now (follows flip, lean and bob). */
+  private fist(sp: Phaser.GameObjects.Sprite): { x: number; y: number } {
+    const dx = (FIST.fx - 0.5) * sp.displayWidth * (sp.flipX ? -1 : 1);
+    const dy = (FIST.fy - 0.5) * sp.displayHeight;
+    const c = Math.cos(sp.rotation);
+    const s = Math.sin(sp.rotation);
+    return { x: sp.x + dx * c - dy * s, y: sp.y + dx * s + dy * c };
+  }
+
+  private toFist(img: Phaser.GameObjects.Image, sp: Phaser.GameObjects.Sprite) {
+    const p = this.fist(sp);
+    img.setPosition(p.x, p.y).setDepth(sp.depth + 0.5).setAlpha(sp.alpha);
+  }
+
+  /**
+   * The body moves in code at full frame rate: a stepping sway and bounce while walking, slow breathing
+   * at rest, a lean into a swing. Movement is read from the position change (remote fighters have no velocity).
+   */
+  private bob(sp: Phaser.GameObjects.Sprite) {
+    const k = (sp.getData('k') as number) ?? sp.scaleX;
+    const last = (sp.getData('last') as { x: number; y: number }) ?? { x: sp.x, y: sp.y };
+    const moved = Math.hypot(sp.x - last.x, sp.y - last.y);
+    sp.setData('last', { x: sp.x, y: sp.y });
+    const run = Phaser.Math.Linear((sp.getData('run') as number) ?? 0, moved > 0.8 ? 1 : 0, 0.18);
+    sp.setData('run', run);
+    const t = this.time.now / 1000;
+    const lean = (sp.getData('lean') as number) ?? 0;
+    const step = Math.sin(t * 15);
+    sp.setRotation(lean + run * step * 0.07);
+    const sy = 1 + run * Math.abs(step) * 0.05 + (1 - run) * Math.sin(t * 3.2) * 0.015;
+    sp.setScale(k * (2 - sy) ** 0.5, k * sy);
+  }
+
   /** The real blade sweeps through the attack. */
   private swingBlade(img: Phaser.GameObjects.Image | null, sp: Phaser.GameObjects.Sprite, ang: number, arcDeg: number, ms: number) {
+    if (this.rig) {
+      this.rigSwing(img, sp, ang, arcDeg, ms);
+      return;
+    }
     if (!img) return;
     const half = (arcDeg * Math.PI) / 360;
     this.bladeBusy.add(img);
@@ -296,6 +351,66 @@ export class NightScene extends Phaser.Scene {
       ease: 'Cubic.easeOut',
       onUpdate: () => img.setPosition(sp.x, sp.y - 10),
       onComplete: () => this.time.delayedCall(90, () => this.bladeBusy.delete(img)),
+    });
+  }
+
+  /** The wind-up before a blow: the blade pulls back behind the shoulder and the body leans away. */
+  private rigWindup(img: Phaser.GameObjects.Image | null, sp: Phaser.GameObjects.Sprite, ang: number, arcDeg: number, ms: number) {
+    if (!img) return;
+    const half = (arcDeg * Math.PI) / 360;
+    const side = Math.cos(ang) < 0 ? -1 : 1;
+    this.bladeBusy.add(img);
+    this.tweens.killTweensOf(img);
+    sp.setData('lean', -0.16 * side);
+    this.tweens.add({ targets: img, rotation: ang - half * side - 0.55 * side, duration: ms, ease: 'Sine.easeOut', onUpdate: () => this.toFist(img, sp) });
+  }
+
+  /**
+   * One blow (2026-11-30): a short pull-back, a fast sweep through the arc with a glowing trail, and an
+   * overshoot that settles back into the hold. The body leans into it.
+   */
+  private rigSwing(img: Phaser.GameObjects.Image | null, sp: Phaser.GameObjects.Sprite, ang: number, arcDeg: number, ms: number) {
+    const side = Math.cos(ang) < 0 ? -1 : 1;
+    const half = (Math.min(340, arcDeg) * Math.PI) / 360;
+    const from = ang - half * side;
+    const to = ang + half * side;
+    sp.setData('lean', 0.2 * side);
+    this.time.delayedCall(Math.max(140, ms * 0.9), () => sp.setData('lean', 0));
+    if (!img) return;
+    this.bladeBusy.add(img);
+    this.tweens.killTweensOf(img);
+    if (Math.abs(Phaser.Math.Angle.Wrap(img.rotation - from)) > 0.9) img.setRotation(from - 0.4 * side);
+    const trail = this.add.graphics().setDepth(sp.depth + 0.4).setBlendMode(Phaser.BlendModes.ADD);
+    const reach = img.displayWidth * 0.95;
+    const col = (img.getData('glow') as number) ?? 0xffffff;
+    let prev = img.rotation;
+    const sweep = Math.max(90, ms * 0.45);
+    this.tweens.add({
+      targets: img,
+      rotation: to,
+      duration: sweep,
+      ease: 'Expo.easeOut',
+      onUpdate: () => {
+        this.toFist(img, sp);
+        const p = this.fist(sp);
+        // a ribbon from the last blade angle to this one
+        trail.fillStyle(col, 0.5);
+        trail.slice(p.x, p.y, reach, Math.min(prev, img.rotation), Math.max(prev, img.rotation), false);
+        trail.fillPath();
+        prev = img.rotation;
+      },
+      onComplete: () => {
+        this.tweens.add({ targets: trail, alpha: 0, duration: 160, onComplete: () => trail.destroy() });
+        const hold = Math.cos(ang) < 0 ? Math.PI - HOLD_ANGLE : HOLD_ANGLE;
+        this.tweens.add({
+          targets: img,
+          rotation: hold,
+          duration: Math.max(160, ms * 0.8),
+          ease: 'Back.easeOut',
+          onUpdate: () => this.toFist(img, sp),
+          onComplete: () => this.bladeBusy.delete(img),
+        });
+      },
     });
   }
 
@@ -444,6 +559,7 @@ export class NightScene extends Phaser.Scene {
   private fitBody(s: Phaser.Physics.Arcade.Sprite, height: number, radius: number) {
     const k = height / s.height;
     s.setScale(k);
+    s.setData('k', k);
     const r = radius / k;
     s.setCircle(r, s.width / 2 - r, s.height - r * 2.3);
   }
@@ -523,8 +639,8 @@ export class NightScene extends Phaser.Scene {
     this.tweens.add({ targets: rift, scale: 1.6, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => rift.destroy() });
     this.sfx.boom();
 
-    const anim = this.textures.exists(`anim-hero_${d.weapon.cls}_walk`) ? `hero_${d.weapon.cls}` : '';
-    const s = this.physics.add.sprite(x, y, anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9).setTint(RIVAL_TINT);
+    const anim = !this.rig && this.textures.exists(`anim-hero_${d.weapon.cls}_walk`) ? `hero_${d.weapon.cls}` : '';
+    const s = this.physics.add.sprite(x, y, this.rig ? 'art-hero_fist' : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9).setTint(RIVAL_TINT);
     this.fitBody(s, 96, 17);
     s.setCollideWorldBounds(true);
     if (anim) s.play({ key: `anim-${anim}_walk`, startFrame: Phaser.Math.Between(0, 8) });
@@ -939,6 +1055,7 @@ export class NightScene extends Phaser.Scene {
   private swing(shape: AttackShape, mul: number, time: number, lunge: number, finisher: boolean) {
     this.swingT = time;
     const ang = this.aim;
+    if (this.rig) this.rigWindup(this.myBlade, this.player, ang, shape.arcDeg ?? 60, time * 400);
     if (this.heroAnim) {
       const key = `anim-${this.heroAnim}_attack`;
       const natural = this.anims.get(key)?.duration ?? 400;

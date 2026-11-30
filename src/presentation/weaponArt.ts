@@ -5,12 +5,15 @@ import Phaser from 'phaser';
 import { ELEMENT_INFO, type Element, type WeaponClass } from '../config/weapons';
 import { milestoneTier, visualStage } from '../config/appearance';
 import { swordFormIndex } from '../config/swordNames';
+import { SPECIAL_FORMS, specialTexture, type SpecialLine } from '../config/specialWeapons';
 import { mix } from './theme';
 
 export interface WeaponLook {
   cls: WeaponClass;
   element: Element;
   level: number;
+  /** The king's cursed weapon line: drawn from its own 50 images. */
+  special?: SpecialLine;
 }
 
 /** Texture key of the Higgsfield base image for a class/element pair (public/assets/weapons). */
@@ -32,6 +35,12 @@ export function swordFormTexture(element: Element, form: number): string {
  * Returns the key even if neither is loaded; callers check `textures.exists` and fall back to drawWeapon.
  */
 export function weaponLookTexture(scene: Phaser.Scene, look: WeaponLook): string {
+  if (look.special) {
+    for (let i = Math.min(SPECIAL_FORMS[look.special].length - 1, Math.floor(look.level)); i >= 0; i--) {
+      const key = specialTexture(look.special, i);
+      if (scene.textures.exists(key)) return key;
+    }
+  }
   if (look.cls === 'sword') {
     // forms added for +60..+100 may not have their image yet: use the newest form image that exists
     for (let i = swordFormIndex(look.level); i >= 0; i--) {

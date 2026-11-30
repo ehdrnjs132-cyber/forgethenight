@@ -24,7 +24,8 @@ export function visualStage(level: number): number {
  */
 // max 1.7: at +50 the blade tip just stops short of the right-hand panel in the forge, so above +50 the
 // size holds and the form, glow and badge carry the growth.
-export const WEAPON_SIZE = { min: 0.7, max: 1.7, curve: 0.8 } as const;
+// 2026-11-30 ("업그레이드 될 때마다 무기 다이나믹도 좀 더 커야"): 0.6 → 2.0 (was 0.7 → 1.7)
+export const WEAPON_SIZE = { min: 0.6, max: 2.0, curve: 0.8 } as const;
 
 export function weaponSizeScale(level: number): number {
   const t = Math.max(0, Math.min(1, level / 50));

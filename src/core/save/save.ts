@@ -21,7 +21,7 @@ export function fitRack(x: GameState): GameState {
       .map((w) => w.id),
   );
   const sold = x.weapons.filter((w) => !keep.has(w.id));
-  const gold = sold.reduce((sum, w) => sum + sellPrice(x, w.level, w.golden), 0);
+  const gold = sold.reduce((sum, w) => sum + sellPrice(x, w.level, w.golden, !!w.special), 0);
   return { ...x, inventoryCap: cap, weapons: x.weapons.filter((w) => keep.has(w.id)), gold: x.gold + gold };
 }
 

@@ -7,6 +7,9 @@ import type { GameState, RentNotice } from '../state/types';
 import { treeEffects } from './skillTree';
 import { countRentPaid } from './godHammer';
 import { offerPerks } from './rentPerks';
+import { godHammer } from './godHammer';
+import { SPECIAL_LINES, specialGrantDue } from '../../config/specialWeapons';
+import { deliverCursed } from './weapons';
 
 /**
  * A visit was paid: 신의 망치 counts it, then the 왕의 하사품 — the kickback, the stones, and the three
@@ -14,6 +17,15 @@ import { offerPerks } from './rentPerks';
  */
 function rentPaid(state: GameState, day: number, paid: number): GameState {
   let s = countRentPaid(state, day);
+  // 왕의 저주받은 무기 (user 2026-11-30): every odd-numbered paid visit, a dog or a snake one at random
+  if (specialGrantDue(godHammer(s).rentsPaid)) {
+    const rng = new Rng(s.rng);
+    const line = rng.pick(SPECIAL_LINES);
+    s = { ...s, rng: rng.state, cursedPending: [...(s.cursedPending ?? []), line] };
+    const d = deliverCursed(s);
+    s = d.state;
+    if (s.lastRent) s = { ...s, lastRent: { ...s.lastRent, cursed: line, ...(d.given.length ? {} : { cursedWaits: true }) } };
+  }
   const e = treeEffects(s);
   const back = Math.round(paid * e.rentKickback);
   if (back > 0) s = { ...s, gold: s.gold + back };
@@ -68,11 +80,13 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
     };
     const { rentPrepaidAmount: _a, rentPrepaidDay: _d, ...rest } = prev;
     // a paid visit counts toward 신의 망치 (once per visit day, in the same state as the payment)
-    return { state: rentPaid({ ...rest, rng: rng.state, rentDueDay: next, lastRent: notice, rentPrepaid: false }, prev.day, notice.paid), notice };
+    const st = rentPaid({ ...rest, rng: rng.state, rentDueDay: next, lastRent: notice, rentPrepaid: false }, prev.day, notice.paid);
+    return { state: st, notice: st.lastRent ?? notice };
   }
   if (prev.gold >= amount) {
     const notice: RentNotice = { day: prev.day, amount, paid: amount, lifeLost: false };
-    return { state: rentPaid({ ...prev, gold: prev.gold - amount, rng: rng.state, rentDueDay: next, lastRent: notice }, prev.day, amount), notice };
+    const st = rentPaid({ ...prev, gold: prev.gold - amount, rng: rng.state, rentDueDay: next, lastRent: notice }, prev.day, amount);
+    return { state: st, notice: st.lastRent ?? notice };
   }
   if (mercyLeft(prev)) {
     const notice: RentNotice = { day: prev.day, amount, paid: 0, lifeLost: false, mercy: true };

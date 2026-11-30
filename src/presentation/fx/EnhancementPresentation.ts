@@ -285,6 +285,14 @@ export class EnhancementPresentation {
     this.vignette(0xffd34d, 0.6, 1100);
   }
 
+  /** The weapon jumps up in size and settles (bigger for bigger results), with a little twist. */
+  private pop(scale: number, ms = 380) {
+    const w = this.p.weapon;
+    this.scene.tweens.killTweensOf(w);
+    w.setScale(scale).setAngle(scale > 1.3 ? -4 : -2);
+    this.scene.tweens.add({ targets: w, scale: 1, angle: 0, duration: ms, ease: 'Back.easeOut' });
+  }
+
   /** "N연속!" - successes in a row on this weapon, hotter as the run goes on. */
   private combo(n: number) {
     this.p.sfx.cue('ENH-08');
@@ -381,6 +389,7 @@ export class EnhancementPresentation {
         this.ring(0xffffff, 1.8, 260);
         this.burst(Math.round(70 * density), [0xffd34d, 0xffe9a8, 0xffffff], { speed: [220, 700], life: 700 });
         weapon.flare(0xffd34d, 1.4);
+        this.pop(1.45, 520);
         // skill-made great successes say where they came from
         this.banner(
           result.divine ? '신의 망치!' : result.miracle ? '기적의 불꽃!' : `${info.name}!`,
@@ -402,6 +411,7 @@ export class EnhancementPresentation {
       case 'success':
         // short: one ping, a quick burst, the number
         sfx.success();
+        this.pop(1.22);
         this.ring(0xff9a3c, 2.0, 300);
         this.burst(Math.round(30 * density), [0xff9a3c, 0xffc46b, 0xff6a1f], { life: 420 });
         weapon.flare(0xff9a3c, 0.7);
@@ -468,6 +478,7 @@ export class EnhancementPresentation {
       sfx.awaken(m.tier);
       this.awakening(glow, m.tier);
       weapon.flare(glow, 2.2);
+      this.pop(1.7, 900);
       if (firstAwakening) {
         // the first awakening: room to see the new form and its name
         this.banner(m.name, `+${m.level} 도달${renamed}`, 0xffe2a0, 54, 104, 1700);
