@@ -50,7 +50,9 @@ const RIGHT = { x: 940, y: 84, w: 316, h: 612 };
 const ODDS_ROW = 36;
 /** Weapon rack: 2 × 4 planks on the left wall (landscape) or a 4 × 2 strip under the top bar (portrait). */
 // portrait: below the taller top bar (2026-11-20, bigger buttons for phones)
-const RACK = PORTRAIT ? { x: 14, y: 210, cols: 4, slotW: 165, slotH: 70, gapX: 9, gapY: 10 } : { x: 24, y: 96, cols: 2, slotW: 236, slotH: 74, gapX: 12, gapY: 8 };
+/** Short phones (16:9-ish, canvas under 1400 tall): rack, card and odds are slimmer so the forge picture gets the room (2026-11-30). */
+const SHORT = PORTRAIT && EXTRA < 120;
+const RACK = PORTRAIT ? { x: 14, y: SHORT ? 202 : 210, cols: 4, slotW: 165, slotH: SHORT ? 56 : 70, gapX: 9, gapY: 10 } : { x: 24, y: 96, cols: 2, slotW: 236, slotH: 74, gapX: 12, gapY: 8 };
 /** Selected-weapon card (name, level badge, next milestone, damage). */
 // landscape: the rack has only its top two painted rows now (4 slots, 2026-11-27), so the card sits on a
 // plaque over the two lower painted shelves
@@ -63,7 +65,7 @@ const LIFT = PORTRAIT ? 118 : 0;
 /** Clear space under the dock (iPhone home indicator, Android gesture bar). */
 const SAFE_BOTTOM = 44;
 // phones: 30 px lower since 2026-11-30, so the forge picture above has more room
-const CARD = PORTRAIT ? { x: 40, y: 792 + EXTRA - LIFT, w: 640, h: 160 } : { x: 48, y: 300, w: 500, h: 226 };
+const CARD = PORTRAIT ? (SHORT ? { x: 40, y: 756 + EXTRA, w: 640, h: 134 } : { x: 40, y: 792 + EXTRA - LIFT, w: 640, h: 160 }) : { x: 48, y: 300, w: 500, h: 226 };
 /**
  * The blacksmith behind the anvil (one Higgsfield image or sprite sheet). `fx/fy` locate the anvil face
  * inside each texture (fractions of its width/height), so the weapon lies exactly where the hammer lands.
@@ -80,7 +82,7 @@ const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_jump'];
 /** How long each variant's wind-up plays (ms): the twirl, the crouch-and-jump and the two taps need longer. */
 const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
 // phones: bigger since 2026-11-30 ("그림이 너무 작아") — the smith stands right on the weapon card
-const STAGE = PORTRAIT ? { x: 350, bottom: 788 + EXTRA - LIFT, height: 440 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
+const STAGE = PORTRAIT ? { x: 350, bottom: CARD.y - 4, height: SHORT ? 470 : 440 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
 /**
  * Portrait dock, measured up from the bottom edge: odds, stones / skills, the action row
  * (판매 · 강화) and 다음 날 on its own row so a fast run of 강화 taps never ends the day by mistake.
@@ -88,12 +90,14 @@ const STAGE = PORTRAIT ? { x: 350, bottom: 788 + EXTRA - LIFT, height: 440 + EXT
 // 2026-11-30: the 다음 날 row is gone (a small one sits in the top bar, a big one appears when worn out);
 // its room went to a taller odds panel and bigger 판매 · 강화
 const PB = {
-  oddsY: H - SAFE_BOTTOM - 340,
+  oddsY: H - SAFE_BOTTOM - (SHORT ? 300 : 340),
   stonesY: H - SAFE_BOTTOM - 162,
   enhanceY: H - SAFE_BOTTOM - 74,
 };
 /** Portrait action row: side buttons and the gap between them and 강화. */
 const ACT = { side: 200, gap: 12, h: 132 };
+/** Portrait odds rows, measured down from PB.oddsY: names, percentages, bars, the speed line. */
+const OD = SHORT ? { name: 28, pct: 60, bar: 80, stats: 98, nameSize: 19, pctSize: 28 } : { name: 38, pct: 80, bar: 108, stats: 136, nameSize: 21, pctSize: 32 };
 
 /**
  * Shelf centres and sizes measured on the painted rack in forge_rack_bg (1280×720 screen space),
@@ -376,12 +380,12 @@ export class ForgeScene extends Phaser.Scene {
       const band = this.add.graphics();
       // the rack strip and the stamina bar right under it
       band.fillStyle(0x000000, 0.42).fillRect(0, TOP_BAR_H, W, RACK.y + RACK.slotH + 52 - TOP_BAR_H);
-      band.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.85, 0.85).fillRect(0, 752 + EXTRA - LIFT, W, 50);
-      band.fillStyle(0x000000, 0.85).fillRect(0, 802 + EXTRA - LIFT, W, H - 802 - EXTRA + LIFT);
+      band.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.85, 0.85).fillRect(0, CARD.y - 40, W, 50);
+      band.fillStyle(0x000000, 0.85).fillRect(0, CARD.y + 10, W, H - CARD.y - 10);
       // the control dock (2026-11-30 redesign): the odds sit on a carved wood panel with gold corners; the
       // drawn panel stays as the fallback without the skin art
       const dockTop = PB.oddsY - 30;
-      const oddsH = PB.stonesY - 34 - dockTop;
+      const oddsH = PB.stonesY - (SHORT ? 22 : 34) - dockTop;
       const odds = skinBox(this, 'panel', W / 2, dockTop + oddsH / 2, W - 16, oddsH, 40);
       if (odds) odds.setTint(0x6a4c38);
       else {
@@ -850,20 +854,20 @@ export class ForgeScene extends Phaser.Scene {
     // With the staged smith the readout lives in the card under the rack; otherwise above the anvil.
     const staged = this.stageKey() !== null;
     const cx = staged ? CARD.x + CARD.w / 2 : 640;
-    const y0 = staged ? CARD.y + 26 : 104;
+    const y0 = staged ? CARD.y + (SHORT ? 18 : 26) : 104;
     const gap = PORTRAIT
-      ? { lv: 54, next: 100, dmg: 134, undo: 54 }
+      ? SHORT ? { lv: 44, next: 86, dmg: 112, undo: 44 } : { lv: 54, next: 100, dmg: 134, undo: 54 }
       : staged
         ? { lv: 50, next: 98, dmg: 130, undo: 176 }
         : { lv: 64, next: 118, dmg: 152, undo: 196 };
     this.nameText = label(this, cx, y0, '', PORTRAIT ? 27 : 22, C.text, { weight: 900, origin: [0.5, 0.5] });
     this.nameText.setStroke('#140a05', 6);
-    this.levelText = new LevelBadge(this, cx, y0 + gap.lv, 0, PORTRAIT ? 50 : staged ? 46 : 54);
+    this.levelText = new LevelBadge(this, cx, y0 + gap.lv, 0, PORTRAIT ? (SHORT ? 40 : 50) : staged ? 46 : 54);
     this.nextText = label(this, cx, y0 + gap.next, '', PORTRAIT ? 17 : 14, C.text, { weight: 700, origin: [0.5, 0.5] });
     this.nextText.setStroke('#140a05', 5);
     // How hard this weapon hits: the direct, readable payoff of every enhancement.
     this.damageText = this.add
-      .text(cx, y0 + gap.dmg, '', { fontFamily: DISPLAY, fontSize: PORTRAIT ? '32px' : '26px', fontStyle: '900', color: '#ffe9a8', stroke: '#140a05', strokeThickness: 7, resolution: 2 })
+      .text(cx, y0 + gap.dmg, '', { fontFamily: DISPLAY, fontSize: PORTRAIT ? (SHORT ? '28px' : '32px') : '26px', fontStyle: '900', color: '#ffe9a8', stroke: '#140a05', strokeThickness: 7, resolution: 2 })
       .setOrigin(0.5);
     this.starterHammer = this.add.image(staged ? this.face.x : ANVIL_X, staged ? this.face.y - 10 : 410, 'weapon-hammer').setScale(PORTRAIT ? 0.46 : staged ? 0.62 : 0.9).setVisible(false);
     this.emptyText = label(this, cx, y0 + gap.dmg, '', 14, C.text, { weight: 700, align: 'center', origin: [0.5, 0.5], wrap: CARD.w - 30, lineSpacing: 6 });
@@ -888,11 +892,11 @@ export class ForgeScene extends Phaser.Scene {
     OUTCOMES.forEach((o, i) => {
       const cx = 20 + colW * i + colW / 2;
       const dot = this.add.graphics();
-      dot.fillStyle(OUTCOME_INFO[o].color, 1).fillCircle(cx - 36, PB.oddsY + 38, 8);
-      label(this, cx - 25, PB.oddsY + 38, OUTCOME_INFO[o].name, 21, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
-      this.oddsTexts[o] = label(this, cx, PB.oddsY + 80, '', 32, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0.5, 0.5] });
+      dot.fillStyle(OUTCOME_INFO[o].color, 1).fillCircle(cx - 36, PB.oddsY + OD.name, 8);
+      label(this, cx - 25, PB.oddsY + OD.name, OUTCOME_INFO[o].name, OD.nameSize, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
+      this.oddsTexts[o] = label(this, cx, PB.oddsY + OD.pct, '', OD.pctSize, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0.5, 0.5] });
     });
-    this.statsText = label(this, W / 2, PB.oddsY + 136, '', 13, C.dim, { origin: [0.5, 0.5], wrap: W - 40, align: 'center' });
+    this.statsText = label(this, W / 2, PB.oddsY + OD.stats, '', 13, C.dim, { origin: [0.5, 0.5], wrap: W - 40, align: 'center' });
     this.stoneTitle = label(this, 20, PB.stonesY, '사용', 13, C.mute, { weight: 700, origin: [0, 0.5] });
     ENHANCE_ITEMS.forEach((item, i) => {
       const chip = new StoneChip(this, 64 + i * 100, PB.stonesY - 16, 94, 32, item, () => this.toggleStone(item));
@@ -1348,7 +1352,7 @@ export class ForgeScene extends Phaser.Scene {
       // landscape: one long bar per row; portrait: a short bar under each column
       const colW = (W - 40) / OUTCOMES.length;
       const bx = PORTRAIT ? 20 + colW * i + 10 : RIGHT.x + 20;
-      const by = PORTRAIT ? PB.oddsY + 108 : y;
+      const by = PORTRAIT ? PB.oddsY + OD.bar : y;
       const bw = PORTRAIT ? colW - 20 : RIGHT.w - 40;
       const bh = PORTRAIT ? 9 : 6;
       g.fillStyle(0x0a0807, 1);
