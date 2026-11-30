@@ -289,9 +289,40 @@ export class EnhancementPresentation {
   /** The weapon jumps up in size and settles (bigger for bigger results), with a little twist. */
   private pop(scale: number, ms = 380) {
     const w = this.p.weapon;
-    this.scene.tweens.killTweensOf(w);
+    this.popTween?.stop();
     w.setScale(scale).setAngle(scale > 1.3 ? -4 : -2);
-    this.scene.tweens.add({ targets: w, scale: 1, angle: 0, duration: ms, ease: 'Back.easeOut' });
+    this.popTween = this.scene.tweens.add({ targets: w, scale: 1, angle: 0, duration: ms, ease: 'Back.easeOut' });
+  }
+
+  private popTween: Phaser.Tweens.Tween | null = null;
+  private joltTween: Phaser.Tweens.TweenChain | null = null;
+  /** Where the weapon rests on the anvil (a jolt always returns it exactly there). */
+  private rest: { x: number; y: number } | null = null;
+
+  /**
+   * The hammer lands: the weapon bounces on the anvil and rattles with it (user 2026-11-30: "모루 흔들리듯이
+   * 무기도 흔들리는 연출"). Harder for heavier blows.
+   */
+  private jolt(tier: number) {
+    const w = this.p.weapon;
+    if (!this.rest) this.rest = { x: w.x, y: w.y };
+    const { x, y } = this.rest;
+    this.joltTween?.stop();
+    w.setPosition(x, y);
+    if (this.reduceMotion) return;
+    const hop = 10 + tier * 3;
+    const shake = 5 + tier * 1.5;
+    this.joltTween = this.scene.tweens.chain({
+      targets: w,
+      tweens: [
+        { y: y - hop, angle: -3, duration: 70, ease: 'Quad.easeOut' },
+        { y, angle: 0, duration: 110, ease: 'Bounce.easeOut' },
+        { x: { from: x - shake, to: x + shake }, duration: 40, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' },
+        { x, duration: 40 },
+      ],
+      onComplete: () => w.setPosition(x, y),
+      onStop: () => w.setPosition(x, y),
+    });
   }
 
   /** "N연속!" - successes in a row on this weapon, hotter as the run goes on. */
@@ -368,6 +399,7 @@ export class EnhancementPresentation {
     this.punch(0.02 + tier * 0.006);
     swing.recover();
     hooks.onImpact();
+    this.jolt(tier);
 
     const density = 1 + tier * 0.35;
     // a +10 awakening the player has not seen on this weapon: the new look and name get a moment

@@ -650,7 +650,10 @@ export class ForgeScene extends Phaser.Scene {
       const tex = this.textures.get(key);
       if (!tex.has('anvil-only')) tex.add('anvil-only', 0, Math.round(cellW * ANVIL_FROM), 0, cellW - Math.round(cellW * ANVIL_FROM), cellH);
       const anvilOnly = this.add.image(STAGE.x + (ANVIL_FROM - 0.5) * cellW * k, STAGE.bottom, key, 'anvil-only').setOrigin(0, 1).setScale(k).setVisible(false);
+      // The anvil-only picture was made after the weapon, so it drew OVER it while the smith rested or lay
+      // exhausted: the blade hid behind the anvil (user 2026-11-30). It goes right under the weapon instead.
       anvilOnly.setDepth(sp.depth);
+      this.children.moveBelow(anvilOnly as never, this.weaponView as never);
       const pose = (art: string, h: number) => {
         if (!this.textures.exists(art)) return null;
         const img = this.add.image(STAGE.x + ((inCell(SMITH_VIDEO.smithX, 0)?.fx ?? 0.33) - 0.5) * cellW * k, STAGE.bottom, art).setOrigin(0.5, 1).setVisible(false);
