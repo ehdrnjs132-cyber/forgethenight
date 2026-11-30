@@ -28,7 +28,7 @@ import { Sfx } from '../audio/sfx';
 import { glowStrength, weaponLookTexture } from '../weaponArt';
 import type { NightData } from './NightScene';
 import type { StoryData } from './StoryScene';
-import { GAMBLER_FIRST, GAMBLER_RESCUE_INTRO, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
+import { GAMBLER_FIRST, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
 import { gamblerOffer, rentShortTomorrow } from '../../core/systems/gambler';
 import { GAMBLER } from '../../config/economy';
 import type { ModalData } from './ModalScene';
@@ -95,7 +95,12 @@ export class EveningScene extends Phaser.Scene {
       this.tweens.add({ targets: [t1, t2, sun], alpha: 0, duration: 450 });
       this.toNight();
       this.time.delayedCall(500, () => this.buildSummary());
-      this.time.delayedCall(1100, () => (gamblerOffer(this.core.state) ? this.gamblerHelp() : this.gamblerTalk()));
+      // the first-rent rescue waits for the collection itself (after 잠자기), so the evening says nothing yet
+      this.time.delayedCall(1100, () => {
+        const o = gamblerOffer(this.core.state);
+        if (o && o !== 'rescue') this.gamblerHelp();
+        else if (!o) this.gamblerTalk();
+      });
     });
   }
 
@@ -118,8 +123,7 @@ export class EveningScene extends Phaser.Scene {
   private gamblerHelp() {
     const s = this.core.state;
     const offer = gamblerOffer(s);
-    if (offer === 'rescue') this.talk(GAMBLER_RESCUE_INTRO, () => this.time.delayedCall(150, () => this.openRescue()));
-    else if (offer === 'tryCards') {
+    if (offer === 'tryCards') {
       if (EveningScene.nudged.has(s.day)) return;
       EveningScene.nudged.add(s.day);
       this.talk(GAMBLER_TRY_CARDS);
@@ -156,7 +160,8 @@ export class EveningScene extends Phaser.Scene {
       onClose: () => {
         this.scene.resume();
         const r = this.core.state.gamblerRescue;
-        if (r?.result === 'won') this.talk(GAMBLER_RESCUE_WON);
+        // either way the morning comes straight after: paid by the gambler, or the king's wrath
+        if (r?.result === 'won') this.talk(GAMBLER_RESCUE_WON, () => this.time.delayedCall(200, () => this.sleep('…도박꾼이 세금을 치렀다')));
         else if (r?.result === 'lost') this.talk(GAMBLER_RESCUE_LOST, () => this.time.delayedCall(200, () => this.sleep()));
       },
     });
@@ -494,8 +499,14 @@ export class EveningScene extends Phaser.Scene {
   }
 
   /** The night passes over the kingdom: deep night and the moon, then dawn breaks gold over the halls. */
-  private sleep() {
+  private sleep(passing = '…밤이 지나간다') {
     if (this.busy) return;
+    // 도박꾼의 구원 (user 2026-11-30): the first unpayable rent (up to day 10) plays the collection first —
+    // the king about to take the smith's life, the gambler cutting in with his cards
+    if (gamblerOffer(this.core.state) === 'rescue') {
+      this.talk(GAMBLER_KING_RESCUE, () => this.time.delayedCall(150, () => this.openRescue()));
+      return;
+    }
     this.busy = true;
     const r = this.core.dispatch({ type: 'SLEEP' }); // saved before the animation
     if (r.type !== 'slept') {
@@ -512,7 +523,7 @@ export class EveningScene extends Phaser.Scene {
       moon.fillStyle(0xf2f4ff, 1).fillCircle(0, 0, PORTRAIT ? 40 : 32);
       moon.fillStyle(0xd8dcf0, 1).fillCircle(-8, -6, 6).fillCircle(9, 8, 4);
     }
-    const txt = label(this, W / 2, H * 0.5, '…밤이 지나간다', 28 * BIG, 0xd6deff, { weight: 900, origin: [0.5, 0.5] }).setAlpha(0);
+    const txt = label(this, W / 2, H * 0.5, passing, 28 * BIG, 0xd6deff, { weight: 900, origin: [0.5, 0.5] }).setAlpha(0);
     txt.setStroke('#05030a', 6);
     this.tweens.add({ targets: [moon, txt], alpha: 1, duration: 600, delay: 250 });
     this.tweens.add({ targets: moon, x: W * 0.8, y: H * 0.16, duration: 1700, delay: 250, ease: 'Sine.easeInOut' });

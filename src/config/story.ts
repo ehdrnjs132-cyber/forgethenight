@@ -14,7 +14,8 @@ export type Beat =
   | 'stamp' // a big "세금 D-5" stamp hits the screen
   | 'cards' // the gambler lays two face-down cards on the table
   | 'cardsFlip' // they turn: one O, one X
-  | 'perkCards'; // three glowing reward cards rise behind the king
+  | 'perkCards' // three glowing reward cards rise behind the king
+  | 'gamblerEnters'; // a card flies in and stops the king's blow; he steps back
 
 export interface StoryLine {
   speaker: Speaker;
@@ -146,20 +147,34 @@ export const GAMBLER_FIRST: readonly StoryLine[] = [
   { speaker: 'gambler', text: '세금 낼 돈까지 걸진 말라고.' },
 ];
 
-// ───────────────────────── 도박꾼의 구원 (user 2026-11-30): the evening before an unpayable rent
-export const GAMBLER_RESCUE_INTRO: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '내일 아침이 수금인데… 주머니가 가볍군.' },
-  { speaker: 'gambler', topic: '구원의 카드', text: '한 판 하지. 이기면 세금은 내가 내 주지.', beat: 'cards' },
-  { speaker: 'gambler', topic: '구원의 카드', text: '판돈은 필요 없어. 딱 한 판이다.' },
+// ───────────────────────── 도박꾼의 구원 (user 2026-11-30)
+// The first rent the player cannot pay (up to day 10): at the collection the king is about to take the
+// smith's life when the gambler cuts in and stakes the rent on a card ("죽기 직전에 도박꾼이 데려오는 느낌").
+export const GAMBLER_KING_RESCUE: readonly StoryLine[] = [
+  { speaker: 'narration', text: '…수금의 아침. 문이 부서지는 소리가 났다.' },
+  { speaker: 'king', text: '세금을 받으러 왔다.', beat: 'kingEnters' },
+  { speaker: 'me', text: '폐하, 조금만… 조금만 시간을…' },
+  { speaker: 'king', text: '감히 세금을 못 내?', beat: 'kingGrins' },
+  { speaker: 'king', text: '대장간도, 네 목숨도 이제 내 것이다.' },
+  { speaker: 'narration', text: '왕의 손이 높이 들렸다—' },
+  { speaker: 'gambler', text: '잠깐, 잠깐! 폐하, 그 목숨 제가 좀 걸어도 되겠습니까?', beat: 'gamblerEnters' },
+  { speaker: 'king', text: '…도박꾼 놈이 감히.' },
+  { speaker: 'gambler', topic: '구원의 카드', text: '이 친구 세금, 카드 한 판에 걸지요. O가 나오면 제가 대신 냅니다.', beat: 'cards' },
+  { speaker: 'king', text: '…재미있군. 단, X가 나오면 그 자리에서 끝이다.' },
+  { speaker: 'gambler', topic: '구원의 카드', text: '자, 대장장이. 한 장 골라. 판돈은 필요 없어.' },
 ];
 export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '흥, 운이 좋군. 약속은 지키지.' },
-  { speaker: 'gambler', text: '다음엔 이렇게 안 봐준다.' },
+  { speaker: 'gambler', text: '보셨습니까, 폐하? O입니다.', beat: 'kingEnters' },
+  { speaker: 'king', text: '…운 좋은 놈들.' },
+  { speaker: 'gambler', text: '약속대로 이 친구 세금은 제가 치르지요.' },
+  { speaker: 'king', text: '다음 수금 땐 도박꾼도 없을 것이다.', beat: 'kingLeaves' },
+  { speaker: 'gambler', text: '흥, 운이 좋았어. 다음엔 이렇게 안 봐준다.' },
 ];
 export const GAMBLER_RESCUE_LOST: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '세 번 연속이라니…' },
+  { speaker: 'gambler', text: '세 번 연속이라니…', beat: 'kingEnters' },
   { speaker: 'gambler', text: '죽는 게 운명이구나.' },
-  { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다. 이제 아침을 기다릴 수밖에 없다.' },
+  { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다.' },
+  { speaker: 'king', text: '…이제 방해꾼은 없다.', beat: 'kingGrins' },
 ];
 export const GAMBLER_TRY_CARDS: readonly StoryLine[] = [
   { speaker: 'gambler', text: '내일 세금이 모자라 보이는군.' },

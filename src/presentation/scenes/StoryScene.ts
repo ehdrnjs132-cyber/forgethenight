@@ -261,6 +261,35 @@ export class StoryScene extends Phaser.Scene {
       case 'perkCards':
         this.perkCards();
         break;
+      case 'gamblerEnters': {
+        // a card whirls in from the side and stops the blow; the king recoils, his glow dims
+        this.sfx.slam();
+        this.cameras.main.flash(220, 180, 140, 255);
+        this.cameras.main.shake(260, 0.01);
+        this.tweens.killTweensOf(king);
+        this.tweens.add({ targets: king, scale: k * 0.94, y: king.y - 18 * k, duration: 380, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: this.glow, alpha: 0.55, duration: 400 });
+        this.tweens.add({ targets: mouth, alpha: 0, duration: 200 });
+        const cw = PORTRAIT ? 110 : 90;
+        const card = this.textures.exists('art-card_back')
+          ? this.add.image(-cw, H * 0.3, 'art-card_back').setDisplaySize(cw, cw * 1.45)
+          : this.add.rectangle(-cw, H * 0.3, cw, cw * 1.45, 0x2a1640).setStrokeStyle(4, 0xb48cff);
+        card.setDepth(16);
+        this.tweens.add({
+          targets: card,
+          x: W / 2,
+          y: PORTRAIT ? H * 0.4 : H * 0.42,
+          angle: 720 + 14,
+          duration: 420,
+          ease: 'Cubic.easeOut',
+          onComplete: () => {
+            this.sfx.click();
+            // it sticks for a moment between the king and you, then fades as the gambler takes the table
+            this.tweens.add({ targets: card, alpha: 0, duration: 400, delay: 900, onComplete: () => card.destroy() });
+          },
+        });
+        break;
+      }
       case 'kingLeaves':
         this.tweens.add({ targets: [king, this.glow, ...(this.kingBg ? [this.kingBg] : [])], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
         break;
@@ -313,7 +342,8 @@ export class StoryScene extends Phaser.Scene {
 
   /** Two face-down cards for the gambler (O and X once they turn). */
   private layCards() {
-    const cy = H * 0.36;
+    // with the king standing there, the cards go on the floor in front of him, not over his face
+    const cy = this.king.king.alpha > 0.5 ? H * (PORTRAIT ? 0.66 : 0.7) : H * 0.36;
     const cw = PORTRAIT ? 150 : 130;
     const ch = cw * 1.45;
     [-1, 1].forEach((side, i) => {
