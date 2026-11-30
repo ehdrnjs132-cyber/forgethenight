@@ -153,7 +153,7 @@ export class GameOverScene extends Phaser.Scene {
       items.push(label(this, W / 2 - 220, y, k, 17, C.mute, { weight: 700, origin: [0, 0.5] }));
       items.push(label(this, W / 2 + 220, y, v, 22, C.text, { weight: 900, origin: [1, 0.5] }));
     });
-    const btn = new Button(this, W / 2, H - 92, 320, 60, 'BEGIN A NEW FORGE', { variant: 'gold', size: 20, sub: 'Enter · DAY 1부터', onClick: () => this.begin() });
+    const btn = new Button(this, W / 2, H - 92, 320, 60, '로비로 돌아가기', { variant: 'gold', size: 22, sub: 'Enter · 새 대장간은 DAY 1부터', onClick: () => this.begin() });
     items.push(btn);
     items.forEach((o, i) => {
       (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
@@ -164,6 +164,6 @@ export class GameOverScene extends Phaser.Scene {
 
   private begin() {
     this.cameras.main.fadeOut(400, 0, 0, 0);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Forge'));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Lobby'));
   }
 }

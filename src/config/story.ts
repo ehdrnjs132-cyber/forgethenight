@@ -206,6 +206,16 @@ export function gamblerLoanLines(amount: number, days: number): StoryLine[] {
   ];
 }
 
+/** The morning the loan comes due and the purse can pay it (user 2026-11-30: "빌린 돈은 가져가겠다!"). */
+export function gamblerLoanPaidLines(amount: number): StoryLine[] {
+  return [
+    { speaker: 'gambler', text: '약속한 날이다, 대장장이.' },
+    { speaker: 'gambler', topic: '도박꾼의 빚', text: '빌린 돈은 가져가겠다!' },
+    { speaker: 'narration', text: `빌린 ${amount.toLocaleString()}G를 도박꾼에게 갚았다.` },
+    { speaker: 'gambler', text: '흐흐, 다음에도 급하면 찾아오라고.', beat: 'gamblerLeaves' },
+  ];
+}
+
 // ───────────────────────── 왕의 하사품 (user 2026-11-27): after a paid rent, before the three cards
 export const KING_PERK_SEEN_ID = 'king-perk-first';
 

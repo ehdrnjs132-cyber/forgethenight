@@ -41,7 +41,7 @@ import { StoneChip } from '../ui/stoneChip';
 import { formatDamage, weaponDamage } from '../../combat/rules';
 import { merchantGreeting, merchantTalkDue } from '../../core/systems/merchantTalk';
 import { goldRecovery, goldRecoveryText } from '../../core/systems/recovery';
-import { KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS } from '../../config/story';
+import { gamblerLoanPaidLines, KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import type { PerkData } from './PerkScene';
 
@@ -306,8 +306,21 @@ export class ForgeScene extends Phaser.Scene {
       if (this.core.lastRentNotice || this.core.state.perkOffer) later();
       else this.time.delayedCall(450, () => this.merchantTalk());
     }
-    if (this.core.lastRentNotice) this.time.delayedCall(400, () => this.announceRent());
-    else if (this.core.state.perkOffer) this.time.delayedCall(400, () => this.openPerks()); // a pick left waiting (reload)
+    const kingNext = () => {
+      if (this.core.lastRentNotice) this.time.delayedCall(400, () => this.announceRent());
+      else if (this.core.state.perkOffer) this.time.delayedCall(400, () => this.openPerks()); // a pick left waiting (reload)
+    };
+    // the gambler collects his loan first, then the king (2026-11-30)
+    const loan = this.core.lastLoanNotice;
+    this.core.lastLoanNotice = null;
+    if (loan?.paid) {
+      this.time.delayedCall(400, () => {
+        const data: StoryData = { next: 'Forge', lines: gamblerLoanPaidLines(loan.amount), overlay: true, morning: true, onDone: () => { this.refresh(); kingNext(); } };
+        this.scene.launch('Story', data);
+        this.scene.bringToTop('Story');
+        this.scene.pause();
+      });
+    } else kingNext();
     if (this.core.state.pendingSplit) this.time.delayedCall(300, () => this.showSplitChoice());
     this.core.notice = null;
     this.core.recoveredFromCorruption = false;
@@ -659,6 +672,8 @@ export class ForgeScene extends Phaser.Scene {
     // bigger since 2026-11-30 (user: "모루 위 칼이 너무 작아, 핸드폰은 더"): phones 215 → 300; landscape keeps 260
     // so a +50 (×2.0) still stops short of the odds panel, and grows at the low end through WEAPON_SIZE.min
     this.weaponView = new WeaponView(this, this.face.x - 6, this.face.y - 4, PORTRAIT ? 300 : 260);
+    // above the stage and the enhancement paintings (depth 16–17), so nothing covers the weapon
+    this.weaponView.setDepth(18);
     const breathe = this.tweens.add({ targets: s, scaleY: k * 1.008, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     if (isAnim) {

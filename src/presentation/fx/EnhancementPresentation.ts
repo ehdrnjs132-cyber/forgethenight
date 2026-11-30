@@ -54,11 +54,7 @@ export class EnhancementPresentation {
     if (!this.reduceMotion) this.scene.cameras.main.shake(ms, intensity);
   }
 
-  private flash(ms: number, color: number) {
-    if (this.reduceMotion) return;
-    const c = Phaser.Display.Color.IntegerToColor(color);
-    this.scene.cameras.main.flash(ms, c.red, c.green, c.blue, false);
-  }
+  // (no camera flashes since 2026-11-30: they hurt the eyes)
 
   /**
    * A Higgsfield painting (public/assets/fx/enh_*.jpg, drawn on black) added over the anvil: it blooms from
@@ -69,10 +65,12 @@ export class EnhancementPresentation {
     if (!this.scene.textures.exists(tex)) return;
     const { x, y } = this.p.impact;
     const run = () => {
-      const img = this.scene.add.image(x, y + (o.dy ?? 0), tex).setBlendMode(Phaser.BlendModes.ADD).setDepth(19);
+      // behind the weapon, so it always stays in sight (user 2026-11-30: "연출에 가려서 무기가 안 보여")
+      const img = this.scene.add.image(x, y + (o.dy ?? 0), tex).setBlendMode(Phaser.BlendModes.ADD).setDepth(17);
       if (o.tint !== undefined) img.setTint(o.tint);
       const k = size / img.width;
-      const flat = o.flat ?? 1;
+      // the rings lie round the weapon on the anvil: flattened like the anvil face (the rune sets its own)
+      const flat = o.flat ?? 0.6;
       img.setScale(k * (o.from ?? 0.35), k * (o.from ?? 0.35) * flat).setAlpha(o.alpha ?? 1).setAngle(Phaser.Math.Between(-12, 12));
       this.scene.tweens.add({ targets: img, scaleX: k, scaleY: k * flat, duration: Math.min(220, ms * 0.35), ease: 'Cubic.easeOut' });
       if (o.spin) this.scene.tweens.add({ targets: img, angle: img.angle + o.spin, duration: ms, ease: 'Sine.easeOut' });
@@ -164,20 +162,17 @@ export class EnhancementPresentation {
     // the pillar of light, its glowing foot on the anvil
     if (this.scene.textures.exists('fx-enh_pillar')) {
       // its glowing pool (93% down the picture) sits on the anvil face
-      const beam = this.scene.add.image(x, y + 10, 'fx-enh_pillar').setOrigin(0.5, 0.93).setBlendMode(Phaser.BlendModes.ADD).setDepth(19);
+      const beam = this.scene.add.image(x, y + 10, 'fx-enh_pillar').setOrigin(0.5, 0.93).setBlendMode(Phaser.BlendModes.ADD).setDepth(16);
       const k = (cam.height * 1.05) / beam.height;
       beam.setScale(k * 0.2 * s, k).setAlpha(0);
-      this.scene.tweens.add({ targets: beam, alpha: 1, scaleX: k * s, duration: 160, ease: 'Cubic.easeOut' });
+      this.scene.tweens.add({ targets: beam, alpha: 0.7, scaleX: k * s * 0.8, duration: 160, ease: 'Cubic.easeOut' });
       this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: k * 0.1, delay: 620, duration: 560, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
     }
     // the rune circle, flat on the floor round the anvil, turning
-    this.paint('enh_rune', 300 * s, 1500, { flat: 0.38, spin: 160, dy: 14, from: 0.2 });
+    this.paint('enh_rune', 300 * s, 1500, { flat: 0.38, spin: 160, dy: 14, from: 0.2, alpha: 0.75 });
     // golden bursts: the element's colour, then gold
-    this.paint('enh_great', 760 * s, 1300, { tint: glow, spin: 30 });
-    this.paint('enh_great', 560 * s, 1100, { delay: 160, spin: -40 });
-    this.paint('enh_great', 420 * s, 900, { delay: 320, alpha: 0.8 });
-
-    this.flash(220, 0xffffff); // neutral, not the element colour
+    this.paint('enh_great', 520 * s, 1300, { tint: glow, spin: 30, alpha: 0.75 });
+    this.paint('enh_great', 420 * s, 1100, { delay: 200, spin: -40, alpha: 0.6 });
     this.shake(420, 0.012 + Math.min(5, tier) * 0.002);
     this.punch(0.06, 260);
   }
@@ -272,7 +267,7 @@ export class EnhancementPresentation {
     // 3–7: ONE frame — metal sound, shake, sparks, the new number and the result banner all land together
     sfx.strike(tier);
     this.shake(120 + tier * 30, 0.004 + tier * 0.0016);
-    this.paint('enh_success', 200 + tier * 30, 260, { alpha: 0.85 });
+    this.paint('enh_success', 180 + tier * 20, 260, { alpha: 0.5 });
     this.punch(0.02 + tier * 0.006);
     swing.recover();
     hooks.onImpact();
@@ -291,11 +286,9 @@ export class EnhancementPresentation {
         if (result.divine) sfx.either('ENH-10', () => sfx.great());
         else if (result.miracle) sfx.either('ENH-11', () => sfx.great());
         else sfx.great();
-        this.flash(120, 0xffd34d);
         this.punch(0.06, 160);
         this.shake(200, 0.012 + tier * 0.002);
-        this.paint('enh_great', (result.divine ? 860 : 680) * density ** 0.3, result.divine ? 1300 : 900, { spin: 25 });
-        this.paint('enh_success', 380, 420, { delay: 60 });
+        this.paint('enh_great', (result.divine ? 520 : 440) * density ** 0.3, result.divine ? 1200 : 900, { spin: 25, alpha: 0.85 });
         weapon.flare(0xffd34d, 1.4);
         this.pop(1.45, 520);
         // skill-made great successes say where they came from
@@ -310,7 +303,7 @@ export class EnhancementPresentation {
         // 기적의 불꽃 / 과열 단조 actually fired (QA 2026-11-27): its own tag and colour above the result,
         // so it never reads like a plain great success from the table
         if (result.miracle && !result.divine) {
-          this.paint('enh_great', 460, 700, { tint: 0xff7ad9, delay: 120 });
+          this.paint('enh_great', 380, 700, { tint: 0xff7ad9, delay: 120, alpha: 0.7 });
           // under the result; further down when a milestone banner takes that spot
           this.banner('✦ 기적의 불꽃 발동', '성공이 대성공으로 바뀌었다', 0xff8ae0, 30, result.milestone ? 178 : 92, 1100);
         }
@@ -320,19 +313,19 @@ export class EnhancementPresentation {
         // short: one ping, a quick burst, the number
         sfx.success();
         this.pop(1.22);
-        this.paint('enh_success', 400 * density ** 0.3, 460);
+        this.paint('enh_success', 330 * density ** 0.3, 460, { alpha: 0.8 });
         weapon.flare(0xff9a3c, 0.7);
-        if (tier >= 1) this.paint('enh_great', 420, 560, { tint: 0xff9a3c, alpha: 0.5 });
+        if (tier >= 1) this.paint('enh_great', 360, 560, { tint: 0xff9a3c, alpha: 0.35 });
         this.banner(info.name, `+${before} → +${after}${renamed}`, info.color, 50, 0, 520);
         break;
       case 'keep':
         sfx.keep();
-        this.paint('enh_success', 200, 320, { tint: 0x9a8d7a, alpha: 0.5 });
+        this.paint('enh_success', 200, 320, { tint: 0x9a8d7a, alpha: 0.35 });
         this.banner(info.name, `+${before} 그대로`, info.color, 42, 0, 480);
         break;
       case 'down':
         sfx.down();
-        this.paint('enh_down', 420, 560);
+        this.paint('enh_down', 320, 560, { alpha: 0.8 });
         // at +0 there is nothing lower: say so instead of "+0 → +0" (QA 2026-11-20)
         this.banner(info.name, before === after ? `+${before} · 최저 단계로 유지` : `+${before} → +${after}${renamed}`, info.color, 48, 0, 560);
         break;
@@ -340,10 +333,9 @@ export class EnhancementPresentation {
         // short and dry: crack, shards, a beat of silence
         sfx.shatter();
         sfx.silence(260);
-        this.flash(160, C.danger);
-        this.shake(240, 0.016);
+        this.shake(200, 0.008);
         this.shatter();
-        this.paint('enh_destroy', 820, 820, { spin: 12 });
+        this.paint('enh_destroy', 400, 760, { spin: 12, alpha: 0.85 });
         this.punch(0.07, 200);
         this.banner(
           info.name,
@@ -363,7 +355,7 @@ export class EnhancementPresentation {
             weapon.setVisible(true).setAlpha(0);
             this.scene.tweens.add({ targets: weapon, alpha: 1, duration: 360 });
             weapon.flare(0xff4fa0, 1.2);
-            this.paint('enh_great', 460, 700, { tint: 0xff4fa0 });
+            this.paint('enh_great', 380, 700, { tint: 0xff4fa0, alpha: 0.7 });
           });
         }
         break;

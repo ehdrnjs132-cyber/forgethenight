@@ -7,6 +7,26 @@ import { writeFileSync } from 'node:fs';
 const CLI = process.platform === 'win32' ? 'higgsfield.cmd' : 'higgsfield';
 
 const JOBS: Record<string, { prompt: string; aspect: string }> = {
+  enh2_great: {
+    aspect: '1:1',
+    prompt:
+      "A celebratory golden halo for a great success: a wide soft golden ring of light around an empty centre, short golden rays pointing outward from the ring, a few gold sparkles and tiny stars drifting outward. Hand-painted 2D fantasy game VFX in a warm storybook style, soft and moderate brightness, no blinding white core, THE CENTRE IS EMPTY AND DARK (a weapon lies there and must stay fully visible), all the effect lives in a ring around the middle. Fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.",
+  },
+  enh2_success: {
+    aspect: '1:1',
+    prompt:
+      "A warm orange spark ring for a successful hammer strike: a thin glowing orange ring around an empty centre with small forge sparks flying outward from it. Hand-painted 2D fantasy game VFX in a warm storybook style, soft and moderate brightness, no blinding white core, THE CENTRE IS EMPTY AND DARK (a weapon lies there and must stay fully visible), all the effect lives in a ring around the middle. Fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.",
+  },
+  enh2_down: {
+    aspect: '1:1',
+    prompt:
+      "A gloomy dim red ring for a failure: a thin dull crimson ring around an empty centre with a few short dark-red cracks and falling dim embers outside it. Hand-painted 2D fantasy game VFX in a warm storybook style, soft and moderate brightness, no blinding white core, THE CENTRE IS EMPTY AND DARK (a weapon lies there and must stay fully visible), all the effect lives in a ring around the middle. Fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.",
+  },
+  enh2_destroy: {
+    aspect: '1:1',
+    prompt:
+      "A modest breaking effect for a destroyed sword: a ring of small grey-silver metal shards and a few red embers scattering outward from an empty centre, faint grey smoke wisps at the edge, restrained and not explosive. Hand-painted 2D fantasy game VFX in a warm storybook style, soft and moderate brightness, no blinding white core, THE CENTRE IS EMPTY AND DARK (a weapon lies there and must stay fully visible), all the effect lives in a ring around the middle. Fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.",
+  },
   enh_great: {
     aspect: '1:1',
     prompt:
