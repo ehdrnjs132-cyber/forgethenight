@@ -170,7 +170,7 @@ export class GameCore {
   }
 
   /** Morning: today's free weapons (once per day), Morr's shelf on visiting days, the king's rent. */
-  private beginDay(state: GameState): GrantResult & { rent: RentNotice | null } {
+  private beginDay(state: GameState): GrantResult & { rent: RentNotice | null; loan: LoanNotice | null } {
     const newDay = !state.grantedDays.includes(state.day);
     const grant = grantDaily(state);
     // 아침 보호석 (skill tree): stones every new morning
@@ -183,7 +183,7 @@ export class GameCore {
     // the gambler's loan comes due (2026-11-30)
     const loan = collectLoan(rent.state);
     this.lastLoanNotice = loan.notice;
-    return { ...grant, state: loan.state, rent: rent.notice };
+    return { ...grant, state: loan.state, rent: rent.notice, loan: loan.notice };
   }
 
   /** The gambler took his loan back this morning (for the forge to tell once). */
@@ -196,6 +196,8 @@ export class GameCore {
    * lastRentNotice, which is cleared so the new run starts clean (bug 2026-11-26: the wrath never played).
    */
   gameOverRent: RentNotice | null = null;
+  /** The gambler's loan that went unpaid and ended the run (its own game-over screen, 2026-11-30), else null. */
+  gameOverLoan: LoanNotice | null = null;
 
   /**
    * Start a morning and save it. Unpaid rent can take the last life: then the run ends here and a fresh
@@ -207,8 +209,11 @@ export class GameCore {
     this.lastOverflow = { count: g.overflow, gold: g.overflowGold };
     this.lastRentNotice = g.rent;
     this.gameOverRent = null;
+    this.gameOverLoan = null;
     if (g.state.lives <= 0) {
       this.gameOverRent = g.rent?.lifeLost ? g.rent : null;
+      // the king first: an unpaid rent the same morning is his scene
+      this.gameOverLoan = !this.gameOverRent && g.loan && !g.loan.paid ? g.loan : null;
       const s = g.state.stats;
       const summary: GameOverSummary = {
         day: g.state.day,

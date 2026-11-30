@@ -1626,7 +1626,11 @@ export class NightScene extends Phaser.Scene {
     // the run ended at the next morning's rent visit: the king comes first (2026-11-26)
     const rent = this.core.gameOverRent;
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
-      rent ? this.scene.start('KingWrath', { summary, rent }) : this.scene.start('GameOver', { summary, reason: 'died' }),
+      rent
+        ? this.scene.start('KingWrath', { summary, rent })
+        : this.core.gameOverLoan
+          ? this.scene.start('GameOver', { summary, reason: 'debt', loan: this.core.gameOverLoan })
+          : this.scene.start('GameOver', { summary, reason: 'died' }),
     );
   }
 

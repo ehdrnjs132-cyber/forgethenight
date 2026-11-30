@@ -534,6 +534,7 @@ export class EveningScene extends Phaser.Scene {
         this.time.delayedCall(350, () => {
           this.scene.stop('Forge');
           if (r.rent?.lifeLost) this.scene.start('KingWrath', { summary: r.gameOver!, rent: r.rent });
+          else if (this.core.gameOverLoan) this.scene.start('GameOver', { summary: r.gameOver!, reason: 'debt', loan: this.core.gameOverLoan });
           else this.scene.start('GameOver', { summary: r.gameOver!, reason: 'died' });
         });
         return;
