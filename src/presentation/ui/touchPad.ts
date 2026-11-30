@@ -1,6 +1,6 @@
 // On-screen controls for phones (user request 2026-11-18: landscape play on a phone).
 // Left half: a floating joystick that appears where the thumb lands. Right side: attack (hold to keep
-// the combo going), heavy (hold to charge, release to strike), dash and the element skill.
+// the combo going), throw (press, drag the way to throw, release; 2026-11-30) and dash.
 import Phaser from 'phaser';
 import { DISPLAY, H, W } from '../theme';
 
@@ -11,9 +11,10 @@ export function isTouchDevice(): boolean {
 
 export interface TouchHandlers {
   dash(): void;
-  skill(): void;
-  heavyStart(): void;
-  heavyEnd(): void;
+  /** The throw button is held: the drag so far (screen px from where it was pressed). */
+  throwAim(dx: number, dy: number): void;
+  /** Released: throw along the drag (a short drag throws at the auto-aim). */
+  throwRelease(dx: number, dy: number): void;
 }
 
 const JOY = { radius: 78, knob: 34, zoneRight: W * 0.48 };
@@ -63,9 +64,29 @@ export class TouchPad {
       this.attackHeld = true;
       this.tapped = true;
     }, () => (this.attackHeld = false));
-    btn(W - 285, H - 90, 54, '강공격', 0x7a2a8a, () => h.heavyStart(), () => h.heavyEnd());
-    btn(W - 255, H - 235, 50, '대시', 0x2a6a9a, () => h.dash());
-    btn(W - 115, H - 295, 50, '속성', 0x9a7a2a, () => h.skill());
+    // throw: press on the button, drag toward where it should fly, let go
+    let throwId: number | null = null;
+    const throwFrom = new Phaser.Math.Vector2();
+    const throwBtn = btn(W - 290, H - 110, 62, '던지기', 0xb07a1a, () => {
+      const p = scene.input.activePointer;
+      throwId = p.id;
+      throwFrom.set(p.x, p.y);
+      h.throwAim(0, 0);
+    });
+    throwBtn.off('pointerout');
+    throwBtn.off('pointerup');
+    scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (p.id === throwId) h.throwAim(p.x - throwFrom.x, p.y - throwFrom.y);
+    });
+    const throwEnd = (p: Phaser.Input.Pointer) => {
+      if (p.id !== throwId) return;
+      throwId = null;
+      throwBtn.setFillStyle(0xb07a1a, 0.55);
+      h.throwRelease(p.x - throwFrom.x, p.y - throwFrom.y);
+    };
+    scene.input.on('pointerup', throwEnd);
+    scene.input.on('pointerupoutside', throwEnd);
+    btn(W - 250, H - 265, 50, '대시', 0x2a6a9a, () => h.dash());
 
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.joyId !== null || over.length > 0 || p.x > JOY.zoneRight || p.y < 110) return;

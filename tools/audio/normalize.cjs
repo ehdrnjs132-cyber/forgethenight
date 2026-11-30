@@ -18,6 +18,7 @@ const TARGETS = [
   [/^ENH-(0[89]|1\d)$/, -15],
   [/^SKL-/, -16],
   [/^UI-0[12]$/, -22],
+  [/^DUL-0[6-9]/, -22], // duel stings and throw sounds: present but never blaring (2026-11-30)
   [/^BGM-04$/, -26], // quiet night bed
   [/^AMB-02$/, -32],
 ];

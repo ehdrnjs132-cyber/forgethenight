@@ -86,7 +86,8 @@ export class DuelLobbyScene extends Phaser.Scene {
   }
 
   create() {
-    bindMusic(this, 'BGM-08', null);
+    // the lobby's own music carries on into the duel room (user 2026-11-30)
+    bindMusic(this, 'BGM-01', 'AMB-03');
     this.core = this.registry.get('core') as GameCore;
     this.pending = null;
     this.popup = null;

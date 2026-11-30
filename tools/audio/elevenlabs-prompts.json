@@ -529,19 +529,43 @@
   "DUL-06-start": {
     "slug": "duel_start",
     "kind": "sfx",
-    "seconds": 2,
-    "prompt": "Duel begins: a war horn blast and two swords crossing with a ringing clash"
+    "seconds": 1.6,
+    "influence": 0.75,
+    "prompt": "Elegant short duel start cue: a sword drawn from its sheath with a clean ringing metallic shing, then one soft deep taiko drum hit. Subtle, stylish, no horn, no crowd, no voice"
   },
   "DUL-06-win": {
     "slug": "duel_win",
     "kind": "sfx",
-    "seconds": 2.5,
-    "prompt": "Victory in a sword duel: triumphant short brass fanfare and a crowd cheer"
+    "seconds": 2,
+    "influence": 0.75,
+    "prompt": "Short tasteful victory sting: a quick bright plucked lute and harp arpeggio rising and resolving on a warm major chord with a soft shimmer. Gentle and classy, not loud, no brass, no crowd, no voice"
   },
   "DUL-06-lose": {
     "slug": "duel_lose",
     "kind": "sfx",
-    "seconds": 2.5,
-    "prompt": "Defeat in a sword duel: a sword dropping on stone and a short sad low brass phrase"
+    "seconds": 2,
+    "influence": 0.75,
+    "prompt": "Short tasteful defeat sting: a soft low cello note sliding down and a sword gently dropped on stone with a light clink. Quiet and melancholic, no brass, no crowd, no voice"
+  },
+  "DUL-07-throw": {
+    "slug": "weapon_throw",
+    "kind": "sfx",
+    "seconds": 0.8,
+    "influence": 0.75,
+    "prompt": "A sword thrown spinning through the air: fast rhythmic whirring whoosh passing by, short, no impact"
+  },
+  "DUL-08-stick": {
+    "slug": "weapon_stick",
+    "kind": "sfx",
+    "seconds": 0.6,
+    "influence": 0.75,
+    "prompt": "A thrown sword sticking into the ground: a solid thunk into earth with a short metallic vibrating twang"
+  },
+  "DUL-09-pickup": {
+    "slug": "weapon_pickup",
+    "kind": "sfx",
+    "seconds": 0.6,
+    "influence": 0.75,
+    "prompt": "Picking up a sword from the ground: a quick metal scrape and a confident grip with a light ring"
   }
 }

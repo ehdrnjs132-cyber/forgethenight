@@ -120,6 +120,9 @@ export const SOUNDS: readonly SoundDef[] = [
   S('DUL-06-start', 'duel_start', '결투 시작'),
   S('DUL-06-win', 'duel_win', '결투 승리'),
   S('DUL-06-lose', 'duel_lose', '결투 패배'),
+  S('DUL-07-throw', 'weapon_throw', '무기 던지기'),
+  S('DUL-08-stick', 'weapon_stick', '던진 무기가 땅에 박힘'),
+  S('DUL-09-pickup', 'weapon_pickup', '무기 줍기'),
 ];
 
 export const SOUND_BY_ID: Readonly<Record<string, SoundDef>> = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));

@@ -74,6 +74,10 @@ export class BootScene extends Phaser.Scene {
     for (const key of WORLD_ART) this.load.image(`art-${key}`, `assets/world/${key}.png`);
     this.load.image('weapon-hammer', 'assets/world/hammer.png');
     loadSkin(this);
+    // duel effects and arena (2026-11-30)
+    this.load.image('fx-slash', 'assets/fx/slash.png');
+    this.load.image('fx-hit', 'assets/fx/hit.png');
+    this.load.image('art-duel_floor', 'assets/fx/duel_floor.jpg');
     // the forge with its door broken in and the king's guards outside (2026-11-30)
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');
     // the gambler's tavern behind the card games (2026-11-30)

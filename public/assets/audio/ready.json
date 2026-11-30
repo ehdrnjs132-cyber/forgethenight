@@ -83,5 +83,8 @@
   "DUL-05",
   "DUL-06-start",
   "DUL-06-win",
-  "DUL-06-lose"
+  "DUL-06-lose",
+  "DUL-07-throw",
+  "DUL-08-stick",
+  "DUL-09-pickup"
 ]

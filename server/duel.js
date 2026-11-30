@@ -18,9 +18,11 @@ export const DUEL = {
    * Damage of one hit, the night rule (DOPPEL_COMBAT.damage): base × growth^(how far the attacker's
    * weapon is above the defender's) × the attack's multiplier (combo step, heavy charge, element skill).
    */
-  damage: (attLv, defLv, mul) => Math.max(1, Math.round(12 * clamp(mul, 0.5, 3.5) * Math.pow(1.12, Math.max(0, attLv - defLv)))),
+  damage: (attLv, defLv, mul) => Math.max(1, Math.round(10 * clamp(mul, 0.3, 2) * levelEdge(attLv - defLv))),
   /** Longest reach of any attack (spear finisher + lunge, element skill) plus lag slack. */
   reach: 330,
+  /** A thrown weapon flies this far (src/presentation/scenes/NightScene.ts THROW.range). */
+  throwReach: 560,
   slack: 160,
   /** Fastest two hits may follow each other (combo steps are ≥ 0.26 s). */
   hitGapMs: 150,
@@ -37,6 +39,16 @@ export const DUEL = {
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/**
+ * How much a weapon-level gap changes a hit (2026-11-30 rebalance; it was ×1.12 per level, so +20 one-shot):
+ * +3.5% per level above the other fighter, at most ×2.6; the same factor divides when below.
+ * Even: 12 hits to win · +10: 9 · +20: 8 · +30: 6 · +46 and up: 5. Must match src/online/duelRules.ts.
+ */
+export function levelEdge(gap) {
+  const k = Math.min(2.6, 1 + 0.035 * Math.abs(gap));
+  return gap >= 0 ? k : 1 / k;
+}
 
 /**
  * @param {import('node:http').Server} server
@@ -256,7 +268,7 @@ export function attachDuels(server, { auth, store }) {
           const s = m.sides[i];
           s.x = clamp(Number(msg.x) || 0, 0, DUEL.arena.w);
           s.y = clamp(Number(msg.y) || 0, 0, DUEL.arena.h);
-          toUid(m.sides[1 - i].uid, { t: 'opp', x: s.x, y: s.y, aim: Number(msg.aim) || 0, act: String(msg.act || 'idle').slice(0, 8) });
+          toUid(m.sides[1 - i].uid, { t: 'opp', x: s.x, y: s.y, aim: Number(msg.aim) || 0, act: String(msg.act || 'idle').slice(0, 8), held: msg.held !== false });
           break;
         }
         case 'fx': {
@@ -276,7 +288,8 @@ export function attachDuels(server, { auth, store }) {
           const d = m.sides[1 - i];
           const now = Date.now();
           if (now - a.lastSwing < DUEL.hitGapMs) return; // faster than any attack allows
-          if (Math.hypot(a.x - d.x, a.y - d.y) > DUEL.reach + DUEL.slack) return; // out of reach
+          const reach = msg.kind === 'throw' ? DUEL.throwReach : DUEL.reach;
+          if (Math.hypot(a.x - d.x, a.y - d.y) > reach + DUEL.slack) return; // out of reach
           a.lastSwing = now;
           const dmg = DUEL.damage(a.level, d.level, Number(msg.mul) || 1);
           m.hp[1 - i] = Math.max(0, m.hp[1 - i] - dmg);

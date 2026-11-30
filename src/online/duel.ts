@@ -14,13 +14,16 @@ export const DUEL_RULES = {
 
 /** One attack's look, sent so the other screen can draw it. */
 export interface DuelFx {
-  kind: 'arc' | 'line' | 'circle' | 'heavy' | 'element';
+  kind: 'arc' | 'line' | 'circle' | 'heavy' | 'element' | 'throw' | 'punch';
   ang: number;
   range: number;
   arcDeg?: number;
   width?: number;
   power: number;
   el?: string;
+  /** throw: where the weapon left the hand */
+  x?: number;
+  y?: number;
 }
 
 export interface LobbyPlayer {
@@ -78,7 +81,7 @@ export type DuelMsg =
   | { t: 'challengeGone'; id: string }
   | { t: 'declined'; id: string; reason: 'no' | 'busy' | 'timeout' | 'left' }
   | { t: 'start'; match: MatchInfo }
-  | { t: 'opp'; x: number; y: number; aim: number; act: string }
+  | { t: 'opp'; x: number; y: number; aim: number; act: string; held?: boolean }
   | { t: 'oppFx'; fx: DuelFx }
   | { t: 'hp'; hp: [number, number]; by: 0 | 1; dmg: number }
   | { t: 'end'; winner: 0 | 1 | null; reason: 'ko' | 'time' | 'leave'; bet: number; hp: [number, number] }

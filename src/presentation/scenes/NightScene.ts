@@ -13,7 +13,7 @@ import { HAMMER, type AttackShape } from '../../config/combat';
 import { ELEMENT_INFO, type Element } from '../../config/weapons';
 import { weaponDisplayName } from '../../config/swordNames';
 import { DOPPEL_COMBAT, REVEAL, TEMPERAMENTS } from '../../config/doppelganger';
-import { COMBOS, COMBO_COUNTER_WINDOW, DASH, DOPPEL_AI, ELEMENT_SKILL, HEAVY, HITSTOP, PLAYER_COMBAT, type MoveClass } from '../../config/hackslash';
+import { COMBOS, COMBO_COUNTER_WINDOW, DASH, DOPPEL_AI, HEAVY, HITSTOP, PLAYER_COMBAT, type MoveClass } from '../../config/hackslash';
 import { ITEMS, REVIVE } from '../../config/economy';
 import { ARMOR_CAP, CRIT_BASE, LAST_STAND_HP, type SkillEffects } from '../../config/skills';
 import { milestoneTier } from '../../config/appearance';
@@ -71,6 +71,8 @@ interface Rival {
   anim: string;
   /** The rival's own forged weapon, slung on its back and swung on attacks. */
   blade: Phaser.GameObjects.Image | null;
+  /** The remote fighter's weapon was thrown: flying or stuck in the ground until they pick it up. */
+  bladeOut?: boolean;
 }
 
 /** Portrait: a taller field, so the tall phone screen never runs past its bottom edge. */
@@ -86,6 +88,13 @@ const RIVAL_TINT = 0xc9b2ff;
 const FIST = { fx: 0.402, fy: 0.543 };
 /** Blade angle at rest in the fist (radians, facing right): tip up and forward. */
 const HOLD_ANGLE = -0.95;
+/**
+ * The thrown weapon (user 2026-11-30, like Olaf's axe): it flies to its full range, hurts whoever it passes,
+ * sticks in the ground there and must be walked over to pick it up. Until then only punches.
+ */
+const THROW = { range: 520, speed: 1300, mul: 1.6, radius: 42, pickup: 64, spin: 24 };
+/** Bare fists while the weapon is on the ground. */
+const PUNCH = { range: 78, arcDeg: 100, mul: 0.35 };
 
 export class NightScene extends Phaser.Scene {
   private core!: GameCore;
@@ -101,7 +110,7 @@ export class NightScene extends Phaser.Scene {
   private prologue = false;
   /** Online duel: the match, where the other player is according to the network, and the clock. */
   private online: MatchInfo | null = null;
-  private remote = { x: 0, y: 0, aim: 0, act: 'idle' };
+  private remote = { x: 0, y: 0, aim: 0, act: 'idle', held: true };
   private fightAt = 0;
   private endsAt = 0;
   private lastSend = 0;
@@ -113,6 +122,12 @@ export class NightScene extends Phaser.Scene {
   private bladeBusy = new Set<Phaser.GameObjects.Image>();
   /** Weaponless fighters with the real blade in the fist (art-hero_fist loaded). */
   private rig = false;
+  /** My thrown weapon: flying, or lying where it landed. */
+  private thrown: { vx: number; vy: number; left: number; hit: Set<Rival>; ground: boolean; mark: Phaser.GameObjects.Graphics | null } | null = null;
+  /** The aim marker on the ground under me: where the next swing or throw goes. */
+  private aimMark!: Phaser.GameObjects.Graphics;
+  /** Phones: the throw button is held and dragged (screen px), null otherwise. */
+  private throwDrag: { dx: number; dy: number } | null = null;
 
   private player!: Phaser.Physics.Arcade.Sprite;
   private heroAnim: string | null = null;
@@ -202,8 +217,14 @@ export class NightScene extends Phaser.Scene {
     const F = this.field;
     this.physics.world.setBounds(0, 0, F.width, F.height);
     const art = this.textures.exists('art-night_ground');
-    this.add.tileSprite(0, 0, F.width, F.height, art ? 'art-night_ground' : 'ground').setOrigin(0);
-    if (art) this.scatterProps();
+    if (this.online && this.textures.exists('art-duel_floor')) {
+      // the dwarven dueling ring with its braziers (Higgsfield, 2026-11-30)
+      this.add.tileSprite(0, 0, F.width, F.height, art ? 'art-night_ground' : 'ground').setOrigin(0).setAlpha(0.5);
+      this.add.image(F.width / 2, F.height / 2, 'art-duel_floor').setDisplaySize(F.width, F.height);
+    } else {
+      this.add.tileSprite(0, 0, F.width, F.height, art ? 'art-night_ground' : 'ground').setOrigin(0);
+      if (art) this.scatterProps();
+    }
     const edge = this.add.graphics();
     edge.lineStyle(10, this.online ? 0xd13f3f : 0x6b3fd1, 0.35);
     edge.strokeRect(5, 5, F.width - 10, F.height - 10);
@@ -214,6 +235,9 @@ export class NightScene extends Phaser.Scene {
       this.heroLight.fillCircle(0, 0, 36 + i * 22);
     }
     this.chargeRing = this.add.graphics().setDepth(11);
+    this.aimMark = this.add.graphics().setDepth(5).setBlendMode(Phaser.BlendModes.ADD);
+    this.thrown = null;
+    this.throwDrag = null;
 
     this.rig = this.textures.exists('art-hero_fist');
     this.heroAnim = !this.rig && this.textures.exists(`anim-hero_${this.cls}_walk`) ? `hero_${this.cls}` : null;
@@ -245,25 +269,22 @@ export class NightScene extends Phaser.Scene {
     kb.addCapture('W,A,S,D,SPACE,Q,E,R');
     this.keys.ESC.on('down', () => this.askLeave());
     this.keys.SPACE.on('down', () => this.tryDash());
-    this.keys.Q.on('down', () => this.elementSkill());
-    this.keys.E.on('down', () => this.lockedSkill('E'));
-    this.keys.R.on('down', () => this.lockedSkill('R'));
+    // element magic, the heavy blow and the locked E/R are gone (2026-11-30): swing, throw, dash
     this.input.mouse?.disableContextMenu();
     this.touch = isTouchDevice()
       ? new TouchPad(this, {
           dash: () => this.tryDash(),
-          skill: () => this.elementSkill(),
-          heavyStart: () => !this.ended && this.startCharge(),
-          heavyEnd: () => this.releaseCharge(),
+          throwAim: (dx, dy) => (this.throwDrag = { dx, dy }),
+          throwRelease: (dx, dy) => {
+            this.throwDrag = null;
+            this.throwBlade(Math.hypot(dx, dy) > 24 ? Math.atan2(dy, dx) : this.aim);
+          },
         })
       : null;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.ended || this.touch) return;
-      if (p.rightButtonDown()) this.startCharge();
+      if (p.rightButtonDown()) this.throwBlade(this.aim);
       else this.queued = true;
-    });
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (!this.touch && p.button === 2) this.releaseCharge();
     });
 
     this.buildHud();
@@ -419,7 +440,7 @@ export class NightScene extends Phaser.Scene {
   private startDuel(m: MatchInfo) {
     this.sfx.cue('DUL-06-start');
     const them = m.sides[1 - m.you];
-    this.remote = { x: them.x, y: them.y, aim: m.you === 0 ? Math.PI : 0, act: 'idle' };
+    this.remote = { x: them.x, y: them.y, aim: m.you === 0 ? Math.PI : 0, act: 'idle', held: true };
     this.fightAt = Date.now() + m.countdownMs;
     this.endsAt = this.fightAt + m.fightMs;
     this.aim = m.you === 0 ? 0 : Math.PI;
@@ -450,7 +471,7 @@ export class NightScene extends Phaser.Scene {
     const r = this.rivals[0];
     switch (m.t) {
       case 'opp':
-        this.remote = { x: m.x, y: m.y, aim: m.aim, act: m.act };
+        this.remote = { x: m.x, y: m.y, aim: m.aim, act: m.act, held: m.held !== false };
         break;
       case 'oppFx':
         if (r) this.drawRemoteFx(r, m.fx);
@@ -489,7 +510,16 @@ export class NightScene extends Phaser.Scene {
     const col = ELEMENT_INFO[r.d.weapon.element].glow;
     const x = r.sprite.x;
     const y = r.sprite.y;
+    if (fx.kind === 'throw') {
+      this.remoteThrow(r, fx);
+      return;
+    }
+    if (fx.kind === 'punch') {
+      this.punchFx(x, y, fx.ang);
+      return;
+    }
     this.sfx.swing(fx.kind === 'heavy');
+    this.slashSprite(x, y, fx.ang, fx.range, col, fx.power > 1);
     if (fx.kind === 'heavy' || fx.kind === 'element') {
       const c = fx.kind === 'element' && fx.el ? (ELEMENT_INFO[fx.el as Element]?.glow ?? col) : col;
       const ring = this.add.image(x, y, 'ring').setTint(c).setBlendMode('ADD').setScale(0.2).setDepth(12);
@@ -518,13 +548,20 @@ export class NightScene extends Phaser.Scene {
     s.setVelocity(0, 0);
     s.setFlipX(Math.cos(this.remote.aim) < 0);
     s.setAlpha(this.remote.act === 'dash' ? 0.5 : 1);
+    // they walked over their weapon and picked it up
+    if (r.bladeOut && this.remote.held && r.blade && !this.bladeBusy.has(r.blade)) {
+      r.bladeOut = false;
+      r.blade.getData('mark')?.destroy();
+      this.sfx.cue('DUL-09-pickup');
+    }
     if (r.anim && moving && !s.anims.isPlaying) s.play('anim-' + r.anim + '_walk');
     else if (r.anim && !moving && s.anims.isPlaying && !s.anims.currentAnim?.key.endsWith('_attack')) s.anims.stop();
     r.aura.setPosition(s.x, s.y + 20);
     r.sparks.setPosition(s.x, s.y);
     r.plate.setPosition(s.x, s.y - 74);
     r.levelTag.setPosition(s.x, s.y - 116);
-    this.placeBlade(r.blade, s, s.flipX);
+    if (!r.bladeOut) this.placeBlade(r.blade, s, s.flipX);
+    else this.bob(s);
     r.hpBar.clear();
     r.hpBar.fillStyle(0x000000, 0.6);
     r.hpBar.fillRoundedRect(s.x - 40, s.y - 52, 80, 7, 3);
@@ -597,11 +634,11 @@ export class NightScene extends Phaser.Scene {
     const skills = fix(this.add.graphics());
     const sx = W / 2 + 310;
     if (!isTouchDevice()) {
-      [['Space', '대시'], ['우클릭', '강공격'], ['Q', '속성'], ['E', '잠김'], ['R', '잠김']].forEach(([k, n], i) => {
+      [['Space', '대시'], ['우클릭', '던지기']].forEach(([k, n], i) => {
         fix(label(this, sx + i * 62 + 26, H - 64, k, 11, C.text, { weight: 900, origin: [0.5, 0.5] }));
         fix(label(this, sx + i * 62 + 26, H - 16, n, 10, C.mute, { weight: 700, origin: [0.5, 0.5] }));
       });
-      fix(label(this, 20, H - 22, `WASD 이동 · 마우스 조준 · 좌클릭 콤보(누르고 있으면 연속) · Esc 포기${this.online ? ' · Enter 채팅' : ` | 목숨 ${this.core.state.lives}`}`, 12, C.dim, { origin: [0, 0.5] }));
+      fix(label(this, 20, H - 22, `WASD 이동 · 마우스 쪽으로 휘두르기 · 우클릭 던지기(가서 주워야 함) · Esc 포기${this.online ? ' · Enter 채팅' : ''}`, 12, C.dim, { origin: [0, 0.5] }));
     } else {
       // phone: a pause/give-up button instead of Esc, top right
       const quit = fix(label(this, W - 24, 30, '포기', 16, C.text, { weight: 900, origin: [1, 0.5] }));
@@ -954,10 +991,14 @@ export class NightScene extends Phaser.Scene {
       this.movePlayer(dt);
       this.attackLoop(dt, p);
     }
-    this.placeBlade(this.myBlade, this.player, this.player.flipX);
+    if (this.throwDrag && Math.hypot(this.throwDrag.dx, this.throwDrag.dy) > 24) this.aim = Math.atan2(this.throwDrag.dy, this.throwDrag.dx);
+    this.updateThrown(dt);
+    if (!this.thrown) this.placeBlade(this.myBlade, this.player, this.player.flipX);
+    else this.bob(this.player);
+    this.drawAim();
     if (this.online && Date.now() - this.lastSend > 50) {
       this.lastSend = Date.now();
-      duel.send({ t: 'state', x: Math.round(this.player.x), y: Math.round(this.player.y), aim: +this.aim.toFixed(2), act: this.dashT > 0 ? 'dash' : this.swingT > 0 ? 'swing' : 'idle' });
+      duel.send({ t: 'state', x: Math.round(this.player.x), y: Math.round(this.player.y), aim: +this.aim.toFixed(2), act: this.dashT > 0 ? 'dash' : this.swingT > 0 ? 'swing' : 'idle', held: !this.thrown });
     }
     for (const r of this.rivals) {
       if (r.state === 'remote') this.followRemote(r, dt);
@@ -1052,7 +1093,11 @@ export class NightScene extends Phaser.Scene {
     this.comboStep = (this.comboStep + 1) % combo.steps.length;
   }
 
-  private swing(shape: AttackShape, mul: number, time: number, lunge: number, finisher: boolean) {
+  private swing(shape0: AttackShape, mul0: number, time: number, lunge: number, finisher: boolean) {
+    // the weapon is out: a quick punch
+    const bare = !!this.thrown;
+    const shape: AttackShape = bare ? { ...shape0, kind: 'arc', range: PUNCH.range, arcDeg: PUNCH.arcDeg } : shape0;
+    const mul = bare ? PUNCH.mul : mul0;
     this.swingT = time;
     const ang = this.aim;
     if (this.rig) this.rigWindup(this.myBlade, this.player, ang, shape.arcDeg ?? 60, time * 400);
@@ -1067,38 +1112,13 @@ export class NightScene extends Phaser.Scene {
       this.sfx.swing(finisher || this.cls === 'axe');
       const sh = { ...shape, range: shape.range * (1 + this.sk.area) };
       const power = 0.8 + this.levelGlow * 0.12 + (finisher ? 0.3 : 0);
-      this.slashFx(this.player.x, this.player.y, ang, sh, this.glowColor, power);
-      this.swingBlade(this.myBlade, this.player, ang, sh.arcDeg ?? 60, Math.max(120, time * 600));
-      this.sendFx({ kind: sh.kind as DuelFx['kind'], ang, range: sh.range, arcDeg: sh.arcDeg, width: sh.width, power });
+      if (!bare) {
+        this.slashFx(this.player.x, this.player.y, ang, sh, this.glowColor, power * 0.5);
+        this.slashSprite(this.player.x, this.player.y, ang, sh.range, this.glowColor, finisher);
+        this.swingBlade(this.myBlade, this.player, ang, sh.arcDeg ?? 60, Math.max(120, time * 600));
+      } else this.punchFx(this.player.x, this.player.y, ang);
+      this.sendFx({ kind: bare ? 'punch' : (sh.kind as DuelFx['kind']), ang, range: sh.range, arcDeg: sh.arcDeg, width: sh.width, power });
       this.resolveHit(sh, ang, mul, finisher ? 0.25 : 0.1, finisher);
-    });
-  }
-
-  private startCharge() {
-    if (this.heavyCd > 0 || this.dashT > 0) return;
-    this.charging = true;
-    this.chargeT = 0;
-  }
-
-  private releaseCharge() {
-    if (!this.charging) return;
-    this.charging = false;
-    const c = Math.min(1, this.chargeT / HEAVY.chargeTime);
-    this.heavyCd = HEAVY.cooldown;
-    this.swingT = 0.32;
-    if (this.heroAnim) this.player.play({ key: `anim-${this.heroAnim}_attack`, timeScale: 1.6 });
-    this.time.delayedCall(140, () => {
-      if (this.ended) return;
-      const mul = HEAVY.mul[0] + (HEAVY.mul[1] - HEAVY.mul[0]) * c;
-      // shockwave
-      const ring = this.add.image(this.player.x, this.player.y, 'ring').setTint(this.glowColor).setBlendMode('ADD').setScale(0.2).setDepth(12);
-      this.tweens.add({ targets: ring, scale: (HEAVY.radius * 2) / 128 * (1 + c * 0.3), alpha: 0, duration: 340, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
-      this.cameras.main.shake(140, 0.006 + c * 0.006);
-      this.sfx.strike(1 + Math.round(c * 2));
-      const shape: AttackShape = { kind: 'circle', range: HEAVY.radius * (1 + c * 0.3), interval: 0, damageMul: 1, knockback: HEAVY.knockback, engage: 1 };
-      this.swingBlade(this.myBlade, this.player, this.aim, 340, 260);
-      this.sendFx({ kind: 'heavy', ang: this.aim, range: shape.range, power: 1 });
-      this.resolveHit(shape, this.aim, mul, HEAVY.stagger, true, HEAVY.knockback);
     });
   }
 
@@ -1116,64 +1136,162 @@ export class NightScene extends Phaser.Scene {
     }
   }
 
-  /** Q: the weapon's element unleashed (E and R unlock later through the skill tree). */
-  private elementSkill() {
-    if (this.ended || this.skillCd > 0) return;
-    this.skillCd = ELEMENT_SKILL.cooldown;
-    const el = this.element ?? 'earth';
-    const col = ELEMENT_INFO[el].glow;
-    const px = this.player.x, py = this.player.y;
-    const tx = px + Math.cos(this.aim) * Math.min(ELEMENT_SKILL.range, 200);
-    const ty = py + Math.sin(this.aim) * Math.min(ELEMENT_SKILL.range, 200);
-    const burst = (x: number, y: number, radius: number) => {
-      const ring = this.add.image(x, y, 'ring').setTint(col).setBlendMode('ADD').setScale(0.2).setDepth(12);
-      this.tweens.add({ targets: ring, scale: (radius * 2) / 128, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
-      const b = this.add.particles(x, y, 'spark', { speed: { min: 80, max: 340 }, lifespan: 500, scale: { start: 0.7, end: 0 }, tint: col, blendMode: 'ADD', emitting: false }).setDepth(12);
-      b.explode(30);
-      this.time.delayedCall(560, () => b.destroy());
-    };
-    this.sfx.boom();
-    this.sendFx({ kind: 'element', el, ang: this.aim, range: 180, power: 1 });
-    const circleAt = (x: number, y: number, radius: number, mul: number, stagger: number, kb = 260) => {
-      for (const r of this.living()) if (Phaser.Math.Distance.Between(x, y, r.sprite.x, r.sprite.y) <= radius + 17) this.damageRival(r, this.baseDamage * mul, stagger, Math.atan2(r.sprite.y - y, r.sprite.x - x), kb, true);
-    };
-    if (el === 'fire') {
-      burst(tx, ty, 120);
-      circleAt(tx, ty, 120, 2.6, 0.3);
-    } else if (el === 'lightning') {
-      const targets = this.living().sort((a, b) => Phaser.Math.Distance.Between(px, py, a.sprite.x, a.sprite.y) - Phaser.Math.Distance.Between(px, py, b.sprite.x, b.sprite.y)).slice(0, 4);
-      const g = this.add.graphics().setDepth(13).setBlendMode(Phaser.BlendModes.ADD);
-      g.lineStyle(4, 0xb9e8ff, 1);
-      let sx = px, sy = py;
-      for (const r of targets) {
-        if (Phaser.Math.Distance.Between(sx, sy, r.sprite.x, r.sprite.y) > ELEMENT_SKILL.range + 80) break;
-        g.lineBetween(sx, sy, r.sprite.x, r.sprite.y);
-        this.damageRival(r, this.baseDamage * 1.9, 0.35, Math.atan2(r.sprite.y - sy, r.sprite.x - sx), 120, true);
-        sx = r.sprite.x;
-        sy = r.sprite.y;
+  // ───────────────────────── the thrown weapon (2026-11-30)
+  /** Throw the weapon toward `ang`: it spins out to its full range and sticks there. */
+  private throwBlade(ang: number) {
+    const img = this.myBlade;
+    if (this.ended || !img || this.thrown || this.dashT > 0 || (this.online && Date.now() < this.fightAt)) {
+      if (this.thrown) this.sfx.denied();
+      return;
+    }
+    this.tweens.killTweensOf(img);
+    this.bladeBusy.add(img);
+    const p = this.fist(this.player);
+    img.setPosition(p.x, p.y).setDepth(15);
+    this.thrown = { vx: Math.cos(ang) * THROW.speed, vy: Math.sin(ang) * THROW.speed, left: THROW.range, hit: new Set(), ground: false, mark: null };
+    this.aim = ang;
+    this.player.setFlipX(Math.cos(ang) < 0);
+    this.player.setData('lean', 0.22 * (Math.cos(ang) < 0 ? -1 : 1));
+    this.time.delayedCall(180, () => this.player.setData('lean', 0));
+    this.swingT = 0.22;
+    this.sfx.cue('DUL-07-throw');
+    this.sendFx({ kind: 'throw', ang, range: THROW.range, power: 1, x: Math.round(p.x), y: Math.round(p.y) });
+  }
+
+  /** Flight, landing and picking it back up. */
+  private updateThrown(dt: number) {
+    const t = this.thrown;
+    const img = this.myBlade;
+    if (!t || !img) return;
+    if (!t.ground) {
+      const step = Math.min(t.left, THROW.speed * dt);
+      const k = step / THROW.speed;
+      img.x += t.vx * k;
+      img.y += t.vy * k;
+      img.rotation += THROW.spin * dt;
+      t.left -= step;
+      // a spinning trail
+      if (Math.random() < 0.8) {
+        const g = this.add.image(img.x, img.y, img.texture.key).setOrigin(img.originX, img.originY).setScale(img.scaleX).setRotation(img.rotation).setAlpha(0.35).setTint(this.glowColor).setBlendMode(Phaser.BlendModes.ADD).setDepth(14);
+        this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
       }
-      this.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
-    } else if (el === 'ice') {
-      burst(px, py, 180);
-      circleAt(px, py, 180, 1.3, 1.6, 80);
-    } else if (el === 'earth') {
-      burst(px, py, 200);
-      this.cameras.main.shake(180, 0.008);
-      circleAt(px, py, 200, 1.6, 1.2, 320);
-    } else {
-      burst(tx, ty, 150);
-      circleAt(tx, ty, 150, 1.5, 0.4, 480);
-      this.hp = Math.min(this.maxHp, this.hp + 18);
-      this.number(px, py - 40, '+18', 0x6fe0ff, 20);
+      for (const r of this.living()) {
+        if (r.state === 'arrive' || t.hit.has(r)) continue;
+        if (Phaser.Math.Distance.Between(img.x, img.y, r.sprite.x, r.sprite.y) > THROW.radius) continue;
+        t.hit.add(r);
+        this.damageRival(r, this.baseDamage * THROW.mul, 0.3, Math.atan2(t.vy, t.vx), 220, true, 'throw');
+        this.hitSprite(img.x, img.y, 1.1);
+      }
+      const out = img.x < 20 || img.y < 20 || img.x > this.field.width - 20 || img.y > this.field.height - 20;
+      if (t.left <= 0 || out) {
+        // it sticks in the ground, tip down, with a glowing ring to walk to
+        t.ground = true;
+        img.x = Phaser.Math.Clamp(img.x, 30, this.field.width - 30);
+        img.y = Phaser.Math.Clamp(img.y, 30, this.field.height - 30);
+        img.setRotation(Math.PI / 2 - 0.35).setDepth(8);
+        this.sfx.cue('DUL-08-stick');
+        this.cameras.main.shake(70, 0.003);
+        t.mark = this.groundMark(img.x, img.y + 22);
+      }
+      return;
+    }
+    if (Phaser.Math.Distance.Between(this.player.x, this.player.y, img.x, img.y) <= THROW.pickup) {
+      t.mark?.destroy();
+      this.thrown = null;
+      this.bladeBusy.delete(img);
+      this.sfx.cue('DUL-09-pickup');
+      const ring = this.add.image(this.player.x, this.player.y, 'ring').setTint(this.glowColor).setBlendMode('ADD').setScale(0.2).setDepth(12);
+      this.tweens.add({ targets: ring, scale: 1.1, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
     }
   }
 
-  private lockedSkill(k: string) {
+  /** A pulsing ring around a weapon lying on the ground. */
+  private groundMark(x: number, y: number): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics({ x, y }).setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
+    g.lineStyle(3, 0xffd34d, 0.9).strokeEllipse(0, 0, 88, 34);
+    g.fillStyle(0xffd34d, 0.15).fillEllipse(0, 0, 88, 34);
+    this.tweens.add({ targets: g, scale: { from: 0.85, to: 1.15 }, alpha: { from: 1, to: 0.45 }, duration: 600, yoyo: true, repeat: -1 });
+    return g;
+  }
+
+  /** The other fighter's throw: their blade spins out and lies there until they pick it up. */
+  private remoteThrow(r: Rival, fx: DuelFx) {
+    const img = r.blade;
+    if (!img) return;
+    r.bladeOut = true;
+    this.tweens.killTweensOf(img);
+    this.bladeBusy.add(img);
+    const x0 = fx.x ?? r.sprite.x;
+    const y0 = fx.y ?? r.sprite.y;
+    const tx = Phaser.Math.Clamp(x0 + Math.cos(fx.ang) * fx.range, 30, this.field.width - 30);
+    const ty = Phaser.Math.Clamp(y0 + Math.sin(fx.ang) * fx.range, 30, this.field.height - 30);
+    img.setPosition(x0, y0).setDepth(15);
+    this.sfx.cue('DUL-07-throw');
+    this.tweens.add({
+      targets: img,
+      x: tx,
+      y: ty,
+      rotation: img.rotation + THROW.spin * (fx.range / THROW.speed),
+      duration: (fx.range / THROW.speed) * 1000,
+      onComplete: () => {
+        img.setRotation(Math.PI / 2 - 0.35).setDepth(8);
+        this.sfx.cue('DUL-08-stick');
+        if (r.bladeOut) img.setData('mark', this.groundMark(tx, ty + 22));
+        this.bladeBusy.delete(img);
+      },
+    });
+  }
+
+  /**
+   * Where my next swing or throw goes: a glowing wedge on the ground pointing at the mouse (PC), the nearest
+   * rival or the throw drag (phones). Brighter while aiming a throw.
+   */
+  private drawAim() {
+    const g = this.aimMark;
+    g.clear();
     if (this.ended) return;
-    this.sfx.denied();
-    const t = label(this, this.player.x, this.player.y - 70, `${k} 스킬: 스킬트리에서 해금 예정`, 13, C.mute, { weight: 700, origin: [0.5, 0.5] }).setDepth(41);
-    t.setStroke('#140a05', 4);
-    this.tweens.add({ targets: t, y: t.y - 24, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    const x = this.player.x;
+    const y = this.player.y + 26;
+    const a = this.aim;
+    const throwing = !!this.throwDrag;
+    const col = this.thrown ? 0xbfb6a8 : this.glowColor;
+    // the wedge
+    g.fillStyle(col, throwing ? 0.32 : 0.16);
+    g.slice(x, y, 96, a - 0.38, a + 0.38, false).fillPath();
+    // the arrow head at its tip
+    const tip = (d: number, o: number) => new Phaser.Math.Vector2(x + Math.cos(a + o) * d, y + Math.sin(a + o) * d);
+    g.fillStyle(col, throwing ? 0.9 : 0.55).fillPoints([tip(118, 0), tip(98, 0.14), tip(98, -0.14)], true);
+    if (throwing && !this.thrown) {
+      // the throw's path, dashed, to where it will stick
+      g.lineStyle(3, 0xffd34d, 0.75);
+      for (let d = 30; d < THROW.range; d += 36) g.lineBetween(x + Math.cos(a) * d, y + Math.sin(a) * d, x + Math.cos(a) * (d + 18), y + Math.sin(a) * (d + 18));
+      g.strokeCircle(x + Math.cos(a) * THROW.range, y + Math.sin(a) * THROW.range, 22);
+    }
+  }
+
+  /** A painted crescent slash swept the way the blow goes (Higgsfield fx-slash, 2026-11-30). */
+  private slashSprite(x: number, y: number, ang: number, range: number, col: number, big: boolean) {
+    if (!this.textures.exists('fx-slash')) return;
+    // the art's crescent bulges toward its upper left: turn that toward the blow
+    const img = this.add.image(x, y, 'fx-slash').setBlendMode(Phaser.BlendModes.ADD).setDepth(12).setTint(Phaser.Display.Color.ValueToColor(col).brighten(30).color);
+    const size = (range * 2.1) / 512;
+    img.setScale(size * 0.7).setRotation(ang + (3 * Math.PI) / 4).setAlpha(0.95);
+    this.tweens.add({ targets: img, scale: size * (big ? 1.2 : 1), rotation: img.rotation + 0.5, alpha: 0, duration: big ? 300 : 220, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
+  }
+
+  /** A painted impact flash (fx-hit). */
+  private hitSprite(x: number, y: number, k = 1) {
+    if (!this.textures.exists('fx-hit')) return;
+    const img = this.add.image(x, y, 'fx-hit').setBlendMode(Phaser.BlendModes.ADD).setDepth(13).setScale(0.25 * k).setRotation(Math.random() * Math.PI);
+    this.tweens.add({ targets: img, scale: 0.55 * k, alpha: 0, duration: 200, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
+  }
+
+  /** A bare-fist jab. */
+  private punchFx(x: number, y: number, ang: number) {
+    this.sfx.swing(false);
+    const g = this.add.graphics().setDepth(12).setBlendMode(Phaser.BlendModes.ADD);
+    g.fillStyle(0xffffff, 0.35).fillCircle(x + Math.cos(ang) * 46, y + Math.sin(ang) * 46, 16);
+    this.tweens.add({ targets: g, alpha: 0, scale: 1.3, duration: 140, onComplete: () => g.destroy() });
   }
 
   private living(): Rival[] {
@@ -1191,12 +1309,13 @@ export class NightScene extends Phaser.Scene {
     if (any) this.freeze = Math.max(this.freeze, heavy ? HITSTOP.heavy : HITSTOP.light);
   }
 
-  private damageRival(r: Rival, raw: number, stagger: number, ang: number, knock: number, heavy: boolean) {
+  private damageRival(r: Rival, raw: number, stagger: number, ang: number, knock: number, heavy: boolean, kind?: 'throw') {
     if (r.state === 'dead') return;
+    this.hitSprite(r.sprite.x, r.sprite.y, heavy ? 1.2 : 0.9);
     if (r.state === 'remote') {
       // duel: my screen says it connected; the server checks reach and speed and decides the damage
       if (this.remote.act === 'dash' || Date.now() < this.fightAt) return;
-      duel.send({ t: 'hit', mul: +(raw / this.baseDamage).toFixed(2), heavy });
+      duel.send({ t: 'hit', mul: +(raw / this.baseDamage).toFixed(2), heavy, ...(kind ? { kind } : {}) });
       this.sfx.hit(1);
       this.comboCount++;
       this.comboTimer = COMBO_COUNTER_WINDOW;
@@ -1399,24 +1518,18 @@ export class NightScene extends Phaser.Scene {
     h.xpBar.fillStyle(0x3fc6e8, 1);
     h.xpBar.fillRoundedRect(W / 2 - xw / 2, H - 40, Math.max(4, (xw * this.xp) / need), 20, 6);
     h.xpText.setText(`Lv ${this.level}   ${this.xp} / ${need} XP`);
-    // skill slots: Space, RMB, Q, E, R
+    // slots: Space (dash) and RMB (throw: empty while the weapon is away) — 2026-11-30
     const g = h.skills;
     g.clear();
     if (this.touch) return; // on phones the touch buttons sit where the skill bar would be
     const sx = W / 2 + 310;
-    const fills = [
-      1 - this.dashCd / (DASH.cooldown * (1 - Math.min(0.6, this.sk.dodgeCooldown))),
-      this.charging ? Math.min(1, this.chargeT / HEAVY.chargeTime) : 1 - this.heavyCd / HEAVY.cooldown,
-      1 - this.skillCd / ELEMENT_SKILL.cooldown,
-      0,
-      0,
-    ];
+    const fills = [1 - this.dashCd / (DASH.cooldown * (1 - Math.min(0.6, this.sk.dodgeCooldown))), this.thrown ? 0 : 1];
     fills.forEach((f, i) => {
       const x = sx + i * 62;
       g.fillStyle(0x000000, 0.6);
       g.fillRoundedRect(x, H - 82, 52, 52, 8);
-      const ready = f >= 1 && i < 3;
-      g.fillStyle(i >= 3 ? 0x2a2430 : ready ? (i === 2 ? this.glowColor : 0x7fe9ff) : 0x3a4a55, i >= 3 ? 1 : 0.85);
+      const ready = f >= 1;
+      g.fillStyle(ready ? (i === 1 ? this.glowColor : 0x7fe9ff) : 0x3a4a55, 0.85);
       g.fillRoundedRect(x + 4, H - 78 + 44 * (1 - Math.max(0, Math.min(1, f))), 44, 44 * Math.max(0, Math.min(1, f)) || 1, 6);
       g.lineStyle(2, ready ? 0xffffff : 0x4a3c2c, 1);
       g.strokeRoundedRect(x, H - 82, 52, 52, 8);
