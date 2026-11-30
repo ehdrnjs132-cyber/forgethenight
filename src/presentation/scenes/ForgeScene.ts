@@ -74,6 +74,8 @@ const TOP_BAR_H = 152;
 // (a little smaller than before the dock moved up, so the smith stays clear of the rack strip)
 /** Strike sheets the forge picks from at random (tools/art/anims.ts, box group 'smith'). */
 const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_spin', 'forge_strike_jump', 'forge_strike_double'];
+/** How long each variant's wind-up plays (ms): the twirl, the crouch-and-jump and the two taps need longer. */
+const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
 const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
 /**
  * Portrait dock, measured up from the bottom edge: odds, stones / skills, the action row
@@ -138,6 +140,13 @@ const BUBBLE_SHIFT = PORTRAIT ? 90 : 80;
  * cell: zoom the sheet back to the size he had (frame 0 content 401 px tall before, 337 px now).
  */
 const STAGE_ZOOM: Record<string, number> = { 'anim-forge_strike_side': 401 / 337 };
+/**
+ * Where things are in the smith strike VIDEOS (shares of the video frame; the camera never moves, so they hold
+ * for every variant). With the crop box from the sheet manifest the forge places the anvil, the weapon, the
+ * bubble and the resting poses by these, so a new variant that widens the shared box needs no re-tuning.
+ * frame0H: the smith's height with the hammer raised (frame 0), kept at its old on-screen size.
+ */
+const SMITH_VIDEO = { anvilX0: 0.506, faceX: 0.643, faceY: 0.613, headX: 0.405, headY: 0.47, smithX: 0.284, frame0H: 0.577, frame0Screen: 401 / 440 };
 /** Toast line position. */
 const TOAST = PORTRAIT ? { x: 360, y: 730 + EXTRA - LIFT } : { x: 640, y: 676 };
 
@@ -590,11 +599,17 @@ export class ForgeScene extends Phaser.Scene {
     const manifest = (this.cache.json.get('anim-manifest') as { key: string; frames: number }[] | undefined) ?? [];
     // idle: hammer raised and ready (frame 0), so the weapon on the anvil is fully visible
     if (isAnim) (s as Phaser.GameObjects.Sprite).setFrame(0);
-    const k = (STAGE.height / s.height) * (STAGE_ZOOM[key] ?? 1);
+    const box = (manifest.find((m) => `anim-${m.key}` === key) as { box?: { x0: number; y0: number; x1: number; y1: number; vw: number; vh: number } } | undefined)?.box;
+    /** A point of the video as a share of the sheet cell. */
+    const inCell = (vx: number, vy: number) =>
+      box ? { fx: (vx * box.vw - box.x0) / (box.x1 - box.x0 + 1), fy: (vy * box.vh - box.y0) / (box.y1 - box.y0 + 1) } : null;
+    const k = box
+      ? ((STAGE.height * SMITH_VIDEO.frame0Screen) / (SMITH_VIDEO.frame0H * box.vh)) * ((box.y1 - box.y0 + 1) / s.height)
+      : (STAGE.height / s.height) * (STAGE_ZOOM[key] ?? 1);
     s.setScale(k);
-    const f = ANVIL_FACE[key] ?? { fx: 0.6, fy: 0.58 };
+    const f = inCell(SMITH_VIDEO.faceX, SMITH_VIDEO.faceY) ?? ANVIL_FACE[key] ?? { fx: 0.6, fy: 0.58 };
     this.face = { x: STAGE.x + (f.fx - 0.5) * s.width * k, y: STAGE.bottom - (1 - f.fy) * s.height * k };
-    const head = SMITH_HEAD[key];
+    const head = inCell(SMITH_VIDEO.headX, SMITH_VIDEO.headY) ?? SMITH_HEAD[key];
     if (head) this.bubbleAt = { x: STAGE.x + (head.fx - 0.5) * s.width * k, y: STAGE.bottom - (1 - head.fy) * s.height * k - 6, shift: BUBBLE_SHIFT };
     // the weapon lies on the anvil, in front of the smith
     // sized so a +50 blade (1.7×) still fits: across the 720-wide portrait screen, and short of the
@@ -630,14 +645,14 @@ export class ForgeScene extends Phaser.Scene {
         });
 
       // ── resting (no strike for a while) and exhausted (no stamina): the smith steps away from the anvil
-      const ANVIL_FROM = 0.585; // the anvil's left edge in the sheet cell (frame 0 has nothing else right of it)
+      const ANVIL_FROM = inCell(SMITH_VIDEO.anvilX0, 0)?.fx ?? 0.585; // the anvil's left edge in the sheet cell (frame 0 has nothing else right of it)
       const tex = this.textures.get(key);
       if (!tex.has('anvil-only')) tex.add('anvil-only', 0, Math.round(cellW * ANVIL_FROM), 0, cellW - Math.round(cellW * ANVIL_FROM), cellH);
       const anvilOnly = this.add.image(STAGE.x + (ANVIL_FROM - 0.5) * cellW * k, STAGE.bottom, key, 'anvil-only').setOrigin(0, 1).setScale(k).setVisible(false);
       anvilOnly.setDepth(sp.depth);
       const pose = (art: string, h: number) => {
         if (!this.textures.exists(art)) return null;
-        const img = this.add.image(STAGE.x + (0.33 - 0.5) * cellW * k, STAGE.bottom, art).setOrigin(0.5, 1).setVisible(false);
+        const img = this.add.image(STAGE.x + ((inCell(SMITH_VIDEO.smithX, 0)?.fx ?? 0.33) - 0.5) * cellW * k, STAGE.bottom, art).setOrigin(0.5, 1).setVisible(false);
         img.setScale((cellH * k * h) / img.height);
         return img;
       };
@@ -694,7 +709,7 @@ export class ForgeScene extends Phaser.Scene {
           cur = pool[Math.floor(Math.random() * pool.length)];
           sp.setTexture(cur, 0).setScale(k);
           // the showy variants take a little longer to wind up
-          return play(`windup-${cur}`, cur === key ? 200 : 380);
+          return play(`windup-${cur}`, WINDUP_MS[cur.replace('anim-', '')] ?? 380);
         },
         strike: () => play(`slam-${cur}`, 110),
         recover: () => {

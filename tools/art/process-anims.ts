@@ -22,6 +22,8 @@ export interface SheetInfo {
   fps: number;
   loop: boolean;
   slamAt?: number;
+  /** Crop box in video pixels (frames scaled to 768 wide) and the video size: lets the game place things by video position. */
+  box?: { x0: number; y0: number; x1: number; y1: number; vw: number; vh: number };
 }
 
 function extract(a: AnimSpec): string[] {
@@ -166,7 +168,11 @@ function sheet(a: AnimSpec, frames: PNG[], shared?: ReturnType<typeof box>): She
     }
   });
   writeFileSync(`${OUT}/${a.key}.png`, PNG.sync.write(out, { colorType: 6 }));
-  return { key: a.key, frameW: cw, frameH: ch, frames: frames.length, fps: a.fps, loop: a.loop, ...(a.slamAt !== undefined ? { slamAt: a.slamAt } : {}) };
+  return {
+    key: a.key, frameW: cw, frameH: ch, frames: frames.length, fps: a.fps, loop: a.loop,
+    ...(a.slamAt !== undefined ? { slamAt: a.slamAt } : {}),
+    box: { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, vw: frames[0].width, vh: frames[0].height },
+  };
 }
 
 mkdirSync(OUT, { recursive: true });
