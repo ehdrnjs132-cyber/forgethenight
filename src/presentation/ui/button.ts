@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { C, label } from '../theme';
 import { playSound } from '../audio/bank';
+import { skinBox } from './skin';
 
 /** Every button press clicks (user 2026-11-30: "버튼 누를때 버튼음 추가"). */
 function pressSound() {
@@ -57,6 +58,8 @@ function syncA11y(game: Phaser.Game) {
 
 export class Button extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Graphics;
+  /** The painted plate (gold or carved wood), when the skin art is loaded. */
+  private readonly plate: Phaser.GameObjects.NineSlice | null;
   private readonly main: Phaser.GameObjects.Text;
   private readonly subText: Phaser.GameObjects.Text | null;
   private enabled = true;
@@ -81,10 +84,13 @@ export class Button extends Phaser.GameObjects.Container {
     const look = LOOK[opts.variant ?? 'dark'];
     const size = opts.size ?? 18;
     this.bg = scene.add.graphics();
+    this.plate = skinBox(scene, opts.variant === 'gold' ? 'gold' : 'wood', 0, 0, bw, bh);
     const subSize = opts.subSize ?? 12;
     this.main = label(scene, 0, opts.sub ? -Math.round(subSize * 0.75) : 0, text, size, look.text, { weight: 700, origin: [0.5, 0.5] });
     this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, opts.sub, subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
-    this.add([this.bg, this.main, ...(this.subText ? [this.subText] : [])]);
+    this.add([...(this.plate ? [this.plate] : []), this.bg, this.main, ...(this.subText ? [this.subText] : [])]);
+    // light text on the painted plates gets a dark edge so it reads on wood and gold alike
+    if (this.plate && opts.variant !== 'gold') for (const t of [this.main, this.subText]) t?.setStroke('#1a0c05', 4);
     this.setSize(bw, bh);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerover', () => { this.hover = true; this.redraw(); });
@@ -190,6 +196,23 @@ export class Button extends Phaser.GameObjects.Container {
     const g = this.bg;
     g.clear();
     const dy = this.pressed && this.enabled ? 2 : 0;
+    if (this.plate) {
+      // painted plate: brighter on hover, darker while pressed; red lacquer for danger, faded for ghost
+      const v = this.opts.variant ?? 'dark';
+      // carved wood a shade darker than the gold plates, so the gold buttons lead
+      const base = v === 'danger' ? 0xff6a5a : v === 'ghost' ? 0xa89888 : v === 'gold' ? 0xffffff : 0xb89c88;
+      const shade = this.pressed && this.enabled ? 0.78 : this.hover && this.enabled ? 1 : 0.92;
+      const c = Phaser.Display.Color.IntegerToColor(base);
+      this.plate.setTint(Phaser.Display.Color.GetColor(c.red * shade, c.green * shade, c.blue * shade));
+      this.plate.setAlpha(v === 'ghost' ? 0.7 : 1).setY(dy);
+      if (this.focused) {
+        g.lineStyle(3, 0x7fd4ff, 1);
+        g.strokeRoundedRect(-this.bw / 2 - 4, -this.bh / 2 - 4 + dy, this.bw + 8, this.bh + 8, 12);
+      }
+      this.main.y = (this.subText ? -9 : 0) + dy;
+      if (this.subText) this.subText.y = (this.opts.size ?? 18) * 0.55 + 4 + dy;
+      return;
+    }
     if (this.opts.variant === 'gold' && this.enabled) {
       g.fillStyle(0x000000, 0.35);
       g.fillRoundedRect(-this.bw / 2, -this.bh / 2 + 4, this.bw, this.bh, 9);

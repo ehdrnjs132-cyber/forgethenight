@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { loadSkin } from '../ui/skin';
 import { specialTexture, type SpecialLine } from '../../config/specialWeapons';
 import { loadSounds } from '../audio/bank';
 import { ELEMENTS, WEAPON_CLASSES, type Element } from '../../config/weapons';
@@ -72,6 +73,7 @@ export class BootScene extends Phaser.Scene {
     // Higgsfield world art (tools/art/assets.ts). Missing files fall back to the drawn placeholders.
     for (const key of WORLD_ART) this.load.image(`art-${key}`, `assets/world/${key}.png`);
     this.load.image('weapon-hammer', 'assets/world/hammer.png');
+    loadSkin(this);
     // the forge with its door broken in and the king's guards outside (2026-11-30)
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');
     // the gambler's tavern behind the card games (2026-11-30)

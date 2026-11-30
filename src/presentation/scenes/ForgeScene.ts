@@ -19,6 +19,7 @@ import { ELEMENT_INFO, INVENTORY_CAP, MAX_LEVEL } from '../../config/weapons';
 import { START_LIVES } from '../../config/rules';
 import { C, DISPLAY, EXTRA, H, W, css, label, panel } from '../theme';
 import { Button } from '../ui/button';
+import { skinBox } from '../ui/skin';
 import { WeaponView } from '../ui/weaponView';
 import { drawWeapon, glowStrength, weaponLookTexture } from '../weaponArt';
 import { Sfx } from '../audio/sfx';
@@ -374,11 +375,20 @@ export class ForgeScene extends Phaser.Scene {
       band.fillStyle(0x000000, 0.42).fillRect(0, TOP_BAR_H, W, RACK.y + RACK.slotH + 52 - TOP_BAR_H);
       band.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.85, 0.85).fillRect(0, 716 + EXTRA - LIFT, W, 60);
       band.fillStyle(0x000000, 0.85).fillRect(0, 776 + EXTRA - LIFT, W, H - 776 - EXTRA + LIFT);
-      // the control dock: a slightly lighter panel with a gold hairline on top
+      // the control dock (2026-11-30 redesign): the odds sit on a carved wood panel with gold corners; the
+      // drawn panel stays as the fallback without the skin art
       const dockTop = PB.oddsY - 30;
-      band.fillStyle(0x17110c, 0.96).fillRoundedRect(8, dockTop, W - 16, H - dockTop - 10, { tl: 22, tr: 22, bl: 14, br: 14 });
-      band.lineStyle(1.5, 0x6a4a26, 0.9).strokeRoundedRect(8, dockTop, W - 16, H - dockTop - 10, { tl: 22, tr: 22, bl: 14, br: 14 });
-      band.lineStyle(1, 0xffd27a, 0.25).lineBetween(40, dockTop + 1, W - 40, dockTop + 1);
+      const oddsH = PB.stonesY - 34 - dockTop;
+      const odds = skinBox(this, 'panel', W / 2, dockTop + oddsH / 2, W - 16, oddsH, 40);
+      if (odds) odds.setTint(0x6a4c38);
+      else {
+        band.fillStyle(0x17110c, 0.96).fillRoundedRect(8, dockTop, W - 16, H - dockTop - 10, { tl: 22, tr: 22, bl: 14, br: 14 });
+        band.lineStyle(1.5, 0x6a4a26, 0.9).strokeRoundedRect(8, dockTop, W - 16, H - dockTop - 10, { tl: 22, tr: 22, bl: 14, br: 14 });
+        band.lineStyle(1, 0xffd27a, 0.25).lineBetween(40, dockTop + 1, W - 40, dockTop + 1);
+      }
+      // the weapon's name, level and damage on a matching plaque
+      const plaque = skinBox(this, 'panel', CARD.x + CARD.w / 2, CARD.y + CARD.h / 2 - 2, CARD.w + 40, CARD.h + 16, 34);
+      plaque?.setTint(0x5a4030).setAlpha(0.94);
     }
     this.add.particles(0, 0, 'ember', {
       x: PORTRAIT ? { min: 80, max: 640 } : { min: 260, max: 1020 },
@@ -425,6 +435,8 @@ export class ForgeScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.7).fillRect(0, 0, W, TOP_BAR_H);
     g.lineStyle(2, C.edge, 1).lineBetween(0, TOP_BAR_H + 0.5, W, TOP_BAR_H + 0.5);
+    // a carved plank under the gold and the tax (2026-11-30 redesign)
+    skinBox(this, 'panel', W - 132, 44, 250, 80, 22)?.setTint(0x4e3828);
     new Button(this, 86, 40, 156, 64, '🏠 로비', { variant: 'dark', size: 24, onClick: () => this.toLobby() });
     this.dayText = label(this, 262, 40, '', 32, C.text, { display: true, weight: 900, origin: [0.5, 0.5] });
     this.goldText = label(this, W - 16, 26, '', 32, C.goldHi, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 6);
