@@ -1001,7 +1001,7 @@ export class ForgeScene extends Phaser.Scene {
   private emptyShown = false;
   /** The strike being played is the first one today (the drain starts with it). */
   private firstStrikeToday = false;
-  /** The awakening is holding the input past a normal strike: no stamina drain meanwhile. */
+  /** The day's very first strike, until its blow lands: no stamina drain yet. */
   private drainHold = false;
   // landscape: right of the rack's buy button, left of the odds panel
   // a little bigger on 2026-11-27 ("HP 칸 좀만 더 크게")
@@ -1072,7 +1072,7 @@ export class ForgeScene extends Phaser.Scene {
   /** Every frame: let work time pass, move the bar, and save about once a second. */
   private tickStamina(sec: number) {
     const s = this.core.state;
-    // held: the awakening's extra input lock (QA 2026-11-27). Menus over the forge pause the whole scene.
+    // held: only until the day's first blow lands. Menus over the forge pause the whole scene.
     if (this.drainHold || s.phase !== 'day' || !staminaStarted(s) || staminaLeft(s) <= 0) {
       this.drawStamina();
       return;
@@ -1808,8 +1808,9 @@ export class ForgeScene extends Phaser.Scene {
     this.enhanceBtn.setEnabled(false);
     this.sellBtn.setEnabled(false);
     this.renderItems();
-    // stamina drains from the moment the hammer lands, not while he gets up and raises it (user 2026-11-30)
-    this.drainHold = true;
+    // the day's drain starts when the first blow lands, not while he gets up and raises the hammer; after
+    // that it never pauses for a strike or an awakening (user 2026-11-30: "중간에 자꾸 멈춰")
+    this.drainHold = this.firstStrikeToday;
     void this.fx
       .play(r, {
         onImpact: () => {
@@ -1827,10 +1828,6 @@ export class ForgeScene extends Phaser.Scene {
           }
         },
         // the awakening's extra wait does not cost stamina; the drain resumes when the input unlocks
-        onHold: (held) => {
-          if (held) this.flushDrain();
-          this.drainHold = held;
-        },
       })
       .then(() => {
         this.tweens.timeScale = 1;
