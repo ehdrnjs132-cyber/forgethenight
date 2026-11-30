@@ -21,4 +21,4 @@ for (const [id, p] of Object.entries(prompts)) {
 }
 const order = Object.keys(prompts);
 fs.writeFileSync(readyFile, JSON.stringify([...ready].sort((a, b) => order.indexOf(a) - order.indexOf(b)), null, 2) + '\n');
-console.log(`installed ${n}, ready ${ready.size}/${order.length}`);
+console.log(`installed ${n}, ready ${ready.size}/${order.length} — now run tools/audio/normalize.cjs (the copies are raw)`);

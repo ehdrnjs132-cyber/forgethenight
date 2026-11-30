@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
 import { C, label } from '../theme';
+import { playSound } from '../audio/bank';
+
+/** Every button press clicks (user 2026-11-30: "버튼 누를때 버튼음 추가"). */
+function pressSound() {
+  playSound('UI-01');
+}
 
 export type Variant = 'gold' | 'dark' | 'danger' | 'ghost';
 
@@ -88,7 +94,10 @@ export class Button extends Phaser.GameObjects.Container {
       const fire = this.pressed && this.enabled;
       this.pressed = false;
       this.redraw();
-      if (fire) this.opts.onClick();
+      if (fire) {
+        pressSound();
+        this.opts.onClick();
+      }
     });
     scene.add.existing(this);
 
@@ -136,6 +145,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.pressed = true;
     this.redraw();
     this.scene?.time.delayedCall(90, () => { this.pressed = false; this.redraw(); });
+    pressSound();
     this.opts.onClick();
   }
 

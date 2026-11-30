@@ -39,9 +39,15 @@ export function hasSound(id: string): boolean {
 }
 
 /** Play a one-shot effect; false when there is no file for it (the caller may fall back to its synth). */
+const lastPlayed: Record<string, number> = {};
+
 export function playSound(id: string): boolean {
   if (!game || !hasSound(id)) return false;
   if (muted) return true;
+  // one press can reach the same cue twice (every Button clicks, and some handlers click too): play it once
+  const now = performance.now();
+  if (now - (lastPlayed[id] ?? -1e9) < 60) return true;
+  lastPlayed[id] = now;
   game.sound.play(soundKey(id), { volume: SOUND_BY_ID[id]?.volume ?? 0.8 });
   return true;
 }
