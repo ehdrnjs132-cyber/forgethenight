@@ -38,7 +38,10 @@ function loudness(file) {
   return Number(vd.match(/mean_volume: (\S+)/)?.[1]) + 2;
 }
 
+// node tools/audio/normalize.cjs ENH-09 …  → only those (each run re-encodes, so don't redo the rest)
+const only = process.argv.slice(2);
 for (const [id, p] of Object.entries(prompts)) {
+  if (only.length && !only.includes(id)) continue;
   const t = TARGETS.find(([re]) => re.test(id));
   if (!t) continue;
   const file = path.join(dir, `${id}_${p.slug}.mp3`);

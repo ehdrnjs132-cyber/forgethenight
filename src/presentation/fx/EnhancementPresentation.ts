@@ -220,6 +220,71 @@ export class EnhancementPresentation {
     this.scene.tweens.add({ targets: g, alpha: 0, delay: ms * 0.3, duration: ms * 0.7, onComplete: () => g.destroy() });
   }
 
+  /**
+   * Awakening (+10, +20 …), user 2026-11-30: "각성시 마다 연출 더 화려하게". The room darkens, a pillar of light
+   * drops onto the anvil, rays turn, three shock rings go out, a rune circle spins and embers rise.
+   * Grows a little with the milestone tier.
+   */
+  private awakening(glow: number, tier: number) {
+    const { x, y } = this.p.impact;
+    const cam = this.scene.cameras.main;
+    const s = 1 + Math.min(5, tier) * 0.12;
+
+    // the room darkens for a moment so the light reads
+    if (!this.reduceMotion) {
+      const dim = this.scene.add.rectangle(cam.width / 2, cam.height / 2, cam.width, cam.height, 0x000000, 0).setDepth(16).setScrollFactor(0);
+      this.scene.tweens.add({ targets: dim, fillAlpha: 0.5, duration: 120, yoyo: true, hold: 650, onComplete: () => dim.destroy() });
+    }
+
+    // a pillar of light from above onto the anvil
+    const beam = this.scene.add.graphics({ x, y }).setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
+    for (let i = 0; i < 6; i++) {
+      const w = 26 + i * 16;
+      beam.fillStyle(i < 2 ? 0xffffff : glow, 0.34 - i * 0.045);
+      beam.fillRect(-w / 2, -1400, w, 1400 + 30);
+    }
+    beam.setScale(0.15 * s, 1).setAlpha(0);
+    this.scene.tweens.add({ targets: beam, alpha: 1, scaleX: 1 * s, duration: 140, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: 0.05, delay: 520, duration: 520, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
+
+    // turning rays in the element colour and gold
+    this.rays(glow, 1300, 18, 1.2);
+    this.rays(0xffd34d, 1100, 10, 0.8);
+
+    // three shock rings, one after another
+    [0, 130, 260].forEach((d, i) =>
+      this.scene.time.delayedCall(d, () => this.ring(i === 1 ? 0xffd34d : i === 2 ? 0xffffff : glow, (3.8 - i * 0.6) * s, 700 + i * 80)),
+    );
+
+    // a rune circle spinning flat round the anvil
+    const rune = this.scene.add.graphics({ x, y: y + 10 }).setDepth(18).setBlendMode(Phaser.BlendModes.ADD);
+    rune.lineStyle(3, glow, 0.9).strokeCircle(0, 0, 120);
+    rune.lineStyle(2, 0xffd34d, 0.8).strokeCircle(0, 0, 100);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      rune.fillStyle(i % 2 ? 0xffffff : 0xffd34d, 0.95).fillCircle(Math.cos(a) * 110, Math.sin(a) * 110, i % 3 === 0 ? 6 : 3.5);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const b = a + (Math.PI * 2) / 3;
+      rune.lineStyle(1.5, glow, 0.6).lineBetween(Math.cos(a) * 100, Math.sin(a) * 100, Math.cos(b) * 100, Math.sin(b) * 100);
+    }
+    rune.setScale(0.2, 0.08).setAlpha(0);
+    this.scene.tweens.add({ targets: rune, alpha: 1, scaleX: 1.15 * s, scaleY: 0.38 * s, duration: 260, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: rune, angle: 180, duration: 1500, ease: 'Sine.easeInOut' });
+    this.scene.tweens.add({ targets: rune, alpha: 0, delay: 1000, duration: 500, onComplete: () => rune.destroy() });
+
+    // the burst, then embers rising for a second
+    this.burst(Math.round((70 + tier * 22) * s), [glow, 0xffffff, 0xffd34d], { speed: [200, 680], life: 1100, gravity: 160, spread: [0, 360], scale: 0.7 });
+    this.scene.time.delayedCall(220, () => this.burst(40 + tier * 10, [0xffd34d, 0xffffff], { speed: [60, 260], life: 1400, gravity: -260, spread: [230, 310], scale: 0.5 }));
+    this.scene.time.delayedCall(520, () => this.burst(30 + tier * 8, [glow, 0xffffff], { speed: [40, 200], life: 1500, gravity: -200, spread: [220, 320], scale: 0.45 }));
+
+    this.flash(220, 0xffffff); // neutral, not the element colour
+    this.shake(420, 0.012 + Math.min(5, tier) * 0.002);
+    this.punch(0.06, 260);
+    this.vignette(0xffd34d, 0.6, 1100);
+  }
+
   /** "N연속!" - successes in a row on this weapon, hotter as the run goes on. */
   private combo(n: number) {
     this.p.sfx.cue('ENH-08');
@@ -401,17 +466,16 @@ export class EnhancementPresentation {
     if (m) {
       const glow = ELEMENT_INFO[result.weaponBefore.element].glow;
       sfx.awaken(m.tier);
-      this.ring(glow, 3.6, 700);
-      this.ring(0xffd34d, 2.6, 560);
-      this.burst(40 + m.tier * 18, [glow, 0xffffff, 0xffd34d], { speed: [150, 520], life: 1000, gravity: 120, spread: [0, 360] });
-      weapon.flare(glow, 1.6);
-      this.flash(140, 0xffffff); // neutral, not the element colour
+      this.awakening(glow, m.tier);
+      weapon.flare(glow, 2.2);
       if (firstAwakening) {
         // the first awakening: room to see the new form and its name
-        this.banner(m.name, `+${m.level} 도달${renamed}`, 0xffe2a0, 46, 104, 1500);
-        settle = Math.max(settle, 1100);
+        this.banner(m.name, `+${m.level} 도달${renamed}`, 0xffe2a0, 54, 104, 1700);
+        settle = Math.max(settle, 1500);
       } else {
-        this.banner(m.name, `+${m.level} 도달`, 0xffe2a0, 40, 104, 700);
+        // every awakening gets its moment now (user 2026-11-30: "각성시 마다 연출 더 화려하게")
+        this.banner(m.name, `+${m.level} 도달`, 0xffe2a0, 50, 104, 1200);
+        settle = Math.max(settle, 1000);
       }
     }
 

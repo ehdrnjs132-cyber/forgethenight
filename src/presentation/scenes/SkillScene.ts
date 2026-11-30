@@ -4,7 +4,6 @@
 // stars and the lines between them glow. Drag to look around, wheel or ＋/− to zoom, tap a star for its
 // effect and price. Our own drawing: stone, lines and dots, no copied art.
 import Phaser from 'phaser';
-import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
 import { checkBuyNode, nodeCost, nodeVisible, ownedCount, ownsNode, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
@@ -91,7 +90,7 @@ export class SkillScene extends Phaser.Scene {
   }
 
   create(data: SkillData = {}) {
-    bindMusic(this, 'BGM-10');
+    // no music of its own: the track that was playing goes on (user 2026-11-30)
     this.core = this.registry.get('core') as GameCore;
     this.from = data.from ?? 'Forge';
     this.closing = false;

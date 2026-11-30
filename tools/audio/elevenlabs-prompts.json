@@ -53,12 +53,6 @@
     "seconds": 30,
     "prompt": "Game over music for a medieval fantasy blacksmith game: the king has seized the forge. Sad solo cello and slow low strings, a mournful descending melody, dark and final, ending quietly. Slow, instrumental only"
   },
-  "BGM-10": {
-    "slug": "codex",
-    "kind": "bgm",
-    "seconds": 60,
-    "prompt": "Calm contemplative menu music for browsing a book of weapons and a constellation skill tree in a medieval fantasy game. Soft celesta, music box, airy strings and gentle harp, starry and magical. Slow tempo, seamless loopable, instrumental only"
-  },
   "AMB-01": {
     "slug": "forge_fire",
     "kind": "amb",
@@ -162,8 +156,9 @@
   "ENH-09": {
     "slug": "awaken",
     "kind": "sfx",
-    "seconds": 2.5,
-    "prompt": "Weapon awakening in a fantasy game: deep magical power surge, rising choir-like pad, glowing energy burst and bright shimmering ring, epic milestone, no words"
+    "seconds": 3.5,
+    "prompt": "Spectacular epic weapon awakening in a fantasy game: a deep rising magical power surge, a huge bright orchestral hit with brass and cymbal crash, heavenly choir-like chord swelling, shimmering bells and sparkling glitter raining down, triumphant and dazzling, no words",
+    "influence": 0.6
   },
   "ENH-10": {
     "slug": "god_hammer",

@@ -36,7 +36,6 @@ export const SOUNDS: readonly SoundDef[] = [
   M('BGM-07', 'gambler', '도박꾼 · 카드 내기'),
   M('BGM-08', 'duel', '온라인 결투'),
   M('BGM-09', 'gameover', '게임 오버'),
-  M('BGM-10', 'codex', '도감 · 스킬트리'),
   // ── ambience
   A('AMB-01', 'forge_fire', '대장간 화로'),
   A('AMB-02', 'kingdom_night', '밤의 왕국'),
