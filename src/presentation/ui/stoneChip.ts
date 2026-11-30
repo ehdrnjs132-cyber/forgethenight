@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { ITEMS, type EnhanceItem } from '../../config/economy';
 import { C, css, label } from '../theme';
+import { shapeTexture } from './bake';
 
 const SHORT: Record<EnhanceItem, string> = { protect: '보호석', luck: '행운석', master: '장인석' };
 
 /** A small on/off switch for an enhancement stone, showing how many are owned. (x, y) is the top-left. */
 export class StoneChip extends Phaser.GameObjects.Container {
-  private readonly bg: Phaser.GameObjects.Graphics;
+  /** The plate: a texture shared per look (drawn once, 2026-11-30). */
+  private readonly bg: Phaser.GameObjects.Image;
   private readonly text: Phaser.GameObjects.Text;
   private usable = false;
   private pulse: Phaser.Tweens.Tween | null = null;
@@ -22,7 +24,7 @@ export class StoneChip extends Phaser.GameObjects.Container {
     onClick: () => void,
   ) {
     super(scene, x + cw / 2, y + ch / 2);
-    this.bg = scene.add.graphics();
+    this.bg = scene.add.image(0, 0, '__DEFAULT');
     this.text = label(scene, 0, 0, '', 13, C.text, { weight: 700, origin: [0.5, 0.5] });
     this.add([this.bg, this.text]);
     this.setSize(cw, ch);
@@ -36,14 +38,13 @@ export class StoneChip extends Phaser.GameObjects.Container {
   set(owned: number, on: boolean, usable: boolean) {
     this.usable = usable;
     const color = ITEMS[this.item].color;
-    const g = this.bg;
-    const x = -this.cw / 2;
-    const y = -this.ch / 2;
-    g.clear();
-    g.fillStyle(on ? color : 0x15110e, on ? 0.28 : 1);
-    g.fillRoundedRect(x, y, this.cw, this.ch, 8);
-    g.lineStyle(on ? 2 : 1, on ? color : C.edge, owned > 0 ? 1 : 0.4);
-    g.strokeRoundedRect(x + 0.5, y + 0.5, this.cw - 1, this.ch - 1, 8);
+    const key = shapeTexture(this.scene, 'chip|' + this.item + '|' + on + '|' + (owned > 0) + '|' + this.cw + 'x' + this.ch, this.cw + 2, this.ch + 2, (g) => {
+      g.fillStyle(on ? color : 0x15110e, on ? 0.28 : 1);
+      g.fillRoundedRect(1, 1, this.cw, this.ch, 8);
+      g.lineStyle(on ? 2 : 1, on ? color : C.edge, owned > 0 ? 1 : 0.4);
+      g.strokeRoundedRect(1.5, 1.5, this.cw - 1, this.ch - 1, 8);
+    });
+    this.bg.setTexture(key);
     this.text.setText(`${on ? '✔ ' : ''}${SHORT[this.item]} ${owned}`);
     this.text.setColor(css(on ? color : owned > 0 ? C.text : C.dim));
     this.setAlpha(owned > 0 ? 1 : 0.5);

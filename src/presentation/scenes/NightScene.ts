@@ -1,6 +1,7 @@
 // Night (reboot spec PART 3–4): direct-control hack-and-slash against blacksmiths from other worlds.
 // Their weapons were really forged with the player's own odds, but how far is hidden ("+??") until the
 // SHOWDOWN reveal. Beat every rival to reach dawn; fall and the night is lost (§13 lives and retries).
+import { busyFrames, calmFrames } from '../perf';
 import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
@@ -215,6 +216,9 @@ export class NightScene extends Phaser.Scene {
 
   // ───────────────────────── setup
   create() {
+    // the fight at full frame rate; calm again once it is over (phones)
+    busyFrames(this.game);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => calmFrames(this.game));
     bindMusic(this, 'BGM-08', null);
     const F = this.field;
     this.physics.world.setBounds(0, 0, F.width, F.height);

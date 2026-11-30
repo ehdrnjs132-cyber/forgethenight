@@ -159,6 +159,29 @@ export function openLogin(): void {
 
 // ───────────────────────── ranking page
 
+// The ranking is fetched ahead of time (2026-11-30, user: "랭킹 열 때마다 로딩, 미리 로드해서 바로 보여줘"): at
+// boot, every 90 s while the page is visible, and on each open; the popup shows the last copy at once and
+// swaps in the fresh one when it arrives.
+type RankData = Awaited<ReturnType<typeof ranking>>;
+let rankCache: RankData | null = null;
+let rankLoading: Promise<RankData> | null = null;
+
+export function prefetchRanking(): Promise<RankData> {
+  rankLoading ??= ranking()
+    .then((d) => (rankCache = d))
+    .finally(() => (rankLoading = null));
+  return rankLoading;
+}
+
+/** Keep a fresh copy around: now, then every 90 s while the game is on screen. */
+export function keepRankingWarm() {
+  const tick = () => {
+    if (document.visibilityState === 'visible') void prefetchRanking().catch(() => undefined);
+  };
+  tick();
+  window.setInterval(tick, 90_000);
+}
+
 export async function openRanking(): Promise<void> {
   style();
   document.querySelector('.ol-back')?.remove();
@@ -167,7 +190,7 @@ export async function openRanking(): Promise<void> {
   back.innerHTML = `<div class="ol-card">
     <div class="ol-head"><div class="ol-title" style="text-align:left">🏆 강화 랭킹</div><button class="ol-x" aria-label="닫기">×</button></div>
     <div class="ol-small" id="ol-total">최고 강화 단계 순 · 같은 단계면 먼저 달성한 사람이 위</div>
-    <div id="ol-list"><div class="ol-msg" style="color:#bfae8c">불러오는 중… (서버가 자고 있으면 30초쯤 걸려요)</div></div>
+    <div id="ol-list">${rankCache ? '' : '<div class="ol-msg" style="color:#bfae8c">불러오는 중… (서버가 자고 있으면 30초쯤 걸려요)</div>'}</div>
     <div class="ol-me" id="ol-me"></div>
   </div>`;
   document.body.append(back);
@@ -223,8 +246,8 @@ export async function openRanking(): Promise<void> {
   };
   renderMe();
 
-  try {
-    const r = await ranking();
+  const show = (r: RankData) => {
+    if (!back.isConnected) return;
     const row = (x: RankRow, me = false) =>
       `<tr class="${x.rank <= 3 ? `top${x.rank}` : ''} ${me ? 'me' : ''}"><td class="r">${x.rank}</td><td><b>${esc(x.name)}</b><div class="w">${esc(x.weapon || '')} · DAY ${x.day}</div></td><td class="lv">+${x.level}</td></tr>`;
     const meId = account.user?.uid;
@@ -233,7 +256,12 @@ export async function openRanking(): Promise<void> {
     $('ol-list').innerHTML = r.top.length
       ? `<table class="ol-table">${r.top.map((x) => row(x, x.uid === meId)).join('')}${!inTop && r.me ? `<tr><td colspan="3" class="ol-small" style="text-align:center">⋯</td></tr>${row(r.me, true)}` : ''}</table>`
       : '<div class="ol-msg" style="color:#bfae8c">아직 기록이 없습니다. 첫 번째 주인공이 되어 보세요!</div>';
+  };
+  // the copy we already have, at once; then the fresh one
+  if (rankCache) show(rankCache);
+  try {
+    show(await prefetchRanking());
   } catch {
-    $('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>';
+    if (!rankCache && back.isConnected) $('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>';
   }
 }

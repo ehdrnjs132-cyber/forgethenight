@@ -22,9 +22,10 @@ import { duel } from './online/duel';
 import { setupInvites } from './presentation/ui/invite';
 import { H, W } from './presentation/theme';
 import { setupInstall } from './install';
+import { calmFrames } from './presentation/perf';
 import { PORTRAIT } from './presentation/layout';
 import { account, noteSeasonBest, seasonBest, submitBest } from './online/account';
-import { showLoginIfNeeded } from './online/ui';
+import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
 import { weaponDisplayName } from './config/swordNames';
 
 async function fontsReady() {
@@ -119,9 +120,13 @@ async function boot() {
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
   initBank(game, Sfx.globalMuted);
+  // phones: calm screens at 30 fps (strikes and fights ask for 60)
+  calmFrames(game);
   goFullscreenOnTouch();
   setupInstall();
   setupOnline(core);
+  // the ranking popup opens with data already in hand (2026-11-30)
+  keepRankingWarm();
   // online duels: the bet won or lost goes into the run (also for a duel that ended while away)
   duel.onGold = (delta) => void core.dispatch({ type: 'DUEL_GOLD', delta });
   // invitations to the duel room pop up over any screen (2026-11-27)

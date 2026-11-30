@@ -21,6 +21,8 @@ import { C, DISPLAY, EXTRA, H, W, css, label, panel } from '../theme';
 import { Button } from '../ui/button';
 import { skinBox } from '../ui/skin';
 import { WeaponView } from '../ui/weaponView';
+import { BakedLayer, bakeGraphics } from '../ui/bake';
+import { busyFrames, calmFrames } from '../perf';
 import { drawWeapon, glowStrength, weaponLookTexture } from '../weaponArt';
 import { Sfx } from '../audio/sfx';
 import { EnhancementPresentation, HAMMER_IDLE, type Swing } from '../fx/EnhancementPresentation';
@@ -200,7 +202,7 @@ export class ForgeScene extends Phaser.Scene {
   private starterHammer!: Phaser.GameObjects.Image;
   private leaving = false;
   private oddsTexts: Record<string, Phaser.GameObjects.Text> = {};
-  private oddsBars!: Phaser.GameObjects.Graphics;
+  private oddsBars!: BakedLayer;
   private stageText!: Phaser.GameObjects.Text;
   private statsText!: Phaser.GameObjects.Text;
   /** "−1" next to 하락 in the odds list; at +0 it reads "최저 유지" (landscape only). */
@@ -364,13 +366,13 @@ export class ForgeScene extends Phaser.Scene {
       const bg = this.add.image(W / 2, H / 2, bgKey);
       if (PORTRAIT) bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.12).setY(H * 0.42);
       else bg.setDisplaySize(W, H);
-      const fire = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-      for (let i = 5; i >= 1; i--) {
-        fire.fillStyle(0xff7a2a, 0.02 * i);
-        if (PORTRAIT) fire.fillEllipse(W / 2, 470 + EXTRA * 0.5, 160 + i * 70, 120 + i * 40);
-        else if (bgKey === 'art-forge_rack_bg') fire.fillEllipse(740, 330, 120 + i * 60, 90 + i * 36);
-        else fire.fillEllipse(W / 2, 250, 160 + i * 70, 120 + i * 40);
-      }
+      const glowG = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+      const fc = PORTRAIT ? { x: W / 2, y: 470 + EXTRA * 0.5, w: 70, h: 40, w0: 160, h0: 120 } : bgKey === 'art-forge_rack_bg' ? { x: 740, y: 330, w: 60, h: 36, w0: 120, h0: 90 } : { x: W / 2, y: 250, w: 70, h: 40, w0: 160, h0: 120 };
+      for (let i = 5; i >= 1; i--) glowG.fillStyle(0xff7a2a, 0.02 * i).fillEllipse(fc.x, fc.y, fc.w0 + i * fc.w, fc.h0 + i * fc.h);
+      // drawn once (Phaser re-triangulates a Graphics every frame), then only the picture breathes
+      const fw = fc.w0 + 5 * fc.w + 4;
+      const fh = fc.h0 + 5 * fc.h + 4;
+      const fire = bakeGraphics(glowG, fc.x - fw / 2, fc.y - fh / 2, fw, fh);
       this.tweens.add({ targets: fire, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const shade = this.add.graphics();
       shade.fillStyle(0x000000, 0.28);
@@ -529,6 +531,7 @@ export class ForgeScene extends Phaser.Scene {
         shade.fillStyle(0x000000, 0.07);
         shade.fillRoundedRect(CARD.x - 10 + i * 6, CARD.y + 8 + i * 4, CARD.w + 20 - i * 12, CARD.h - 16 - i * 8, 30);
       }
+      bakeGraphics(shade, CARD.x - 12, CARD.y + 6, CARD.w + 24, CARD.h);
     }
   }
 
@@ -928,7 +931,7 @@ export class ForgeScene extends Phaser.Scene {
     // appearance stage: not shown on phones (it crowded the damage line); kept as a hidden text object
     this.stageText = label(this, W / 2 + 40, PB.oddsY - 4, '', 13, C.mute, { weight: 700, origin: [0.5, 0.5] }).setVisible(false);
     new Button(this, W - 40, PB.oddsY - 4, 44, 32, '?', { variant: 'ghost', onClick: () => this.openModal({ kind: 'tutorial', replay: true }) });
-    this.oddsBars = this.add.graphics();
+    this.oddsBars = new BakedLayer(this, 0, PB.oddsY + OD.bar - 2, W, 14);
     OUTCOMES.forEach((o, i) => {
       const cx = 20 + colW * i + colW / 2;
       const dot = this.add.graphics();
@@ -965,7 +968,7 @@ export class ForgeScene extends Phaser.Scene {
       variant: 'ghost',
       onClick: () => this.openModal({ kind: 'tutorial', replay: true }),
     });
-    this.oddsBars = this.add.graphics();
+    this.oddsBars = new BakedLayer(this, RIGHT.x, RIGHT.y, RIGHT.w, 62 + OUTCOMES.length * ODDS_ROW + 40);
     OUTCOMES.forEach((o, i) => {
       const y = RIGHT.y + 62 + i * ODDS_ROW;
       const dot = this.add.graphics();
@@ -1417,7 +1420,7 @@ export class ForgeScene extends Phaser.Scene {
 
   private renderOdds() {
     const w = this.selected();
-    const g = this.oddsBars;
+    const g = this.oddsBars.g;
     g.clear();
     const row = w && w.level < MAX_LEVEL ? effectiveRow(w.level, collectEnhanceMods(this.core.state, w)) : null;
     OUTCOMES.forEach((o, i) => {
@@ -1439,6 +1442,7 @@ export class ForgeScene extends Phaser.Scene {
         g.fillRoundedRect(bx, by, Math.max(bh, (bw * pct) / 100), bh, bh / 2);
       }
     });
+    this.oddsBars.commit();
     // at +0 a 하락 cannot go lower: the level stays (QA 2026-11-20)
     this.downDelta?.setText(w && w.level === 0 ? '최저 유지' : '−1');
     const st = this.core.state.stats;
@@ -1860,6 +1864,8 @@ export class ForgeScene extends Phaser.Scene {
     this.tweens.timeScale = speed;
     this.time.timeScale = speed;
     this.anims.globalTimeScale = speed;
+    // the strike and its effects at full frame rate (phones idle at 30)
+    busyFrames(this.game);
     this.say(SMITH_LINES.enhanceStart);
     this.enhanceBtn.setEnabled(false);
     this.sellBtn.setEnabled(false);
@@ -1889,6 +1895,7 @@ export class ForgeScene extends Phaser.Scene {
         this.tweens.timeScale = 1;
         this.time.timeScale = 1;
         this.anims.globalTimeScale = 1;
+        calmFrames(this.game);
         this.lastEnhanceAt = Date.now();
         this.animating = false;
         this.refresh();

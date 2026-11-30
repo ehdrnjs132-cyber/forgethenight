@@ -3,6 +3,7 @@
 // heavy white Noto Sans KR numbers with a dark outline.
 import Phaser from 'phaser';
 import { FONT } from '../theme';
+import { shapeTexture } from './bake';
 
 export interface Tier {
   fill: number;
@@ -31,12 +32,13 @@ export function levelTier(level: number): Tier {
  * Returns a container; call `setLevel` to change it.
  */
 export class LevelBadge extends Phaser.GameObjects.Container {
-  private readonly g: Phaser.GameObjects.Graphics;
+  /** The pill, a texture shared by every badge of the same tier and width (drawn once, 2026-11-30). */
+  private readonly g: Phaser.GameObjects.Image;
   private readonly t: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, x: number, y: number, level: number, private readonly size: number) {
     super(scene, x, y);
-    this.g = scene.add.graphics();
+    this.g = scene.add.image(0, 0, '__DEFAULT').setOrigin(0, 0);
     this.t = scene.add
       .text(0, 0, '', { fontFamily: FONT, fontSize: `${size}px`, fontStyle: '900', color: '#ffffff', stroke: '#0b0705', strokeThickness: Math.max(4, Math.round(size / 7)), resolution: 2 })
       .setOrigin(0.5, 0.52);
@@ -51,12 +53,17 @@ export class LevelBadge extends Phaser.GameObjects.Container {
     const w = this.t.width + this.size * 0.9;
     const h = this.size * 1.32;
     const r = h / 2;
-    const g = this.g;
-    g.clear();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, r);
-    g.fillStyle(tier.fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
-    g.fillStyle(0xffffff, 0.16).fillRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h * 0.42, { tl: r - 3, tr: r - 3, bl: 4, br: 4 });
-    g.lineStyle(Math.max(2, this.size / 14), tier.rim, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    const lw = Math.max(2, this.size / 14);
+    const pad = Math.ceil(lw);
+    const key = shapeTexture(this.scene, `badge|${tier.fill}|${tier.rim}|${this.size}|${Math.round(w)}`, w + pad * 2 + 2, h + pad * 2 + 3, (g) => {
+      const ox = pad;
+      const oy = pad;
+      g.fillStyle(0x000000, 0.35).fillRoundedRect(ox + 2, oy + 3, w, h, r);
+      g.fillStyle(tier.fill, 1).fillRoundedRect(ox, oy, w, h, r);
+      g.fillStyle(0xffffff, 0.16).fillRoundedRect(ox + 3, oy + 3, w - 6, h * 0.42, { tl: r - 3, tr: r - 3, bl: 4, br: 4 });
+      g.lineStyle(lw, tier.rim, 1).strokeRoundedRect(ox, oy, w, h, r);
+    });
+    this.g.setTexture(key).setPosition(-w / 2 - pad, -h / 2 - pad);
     return this;
   }
 }
