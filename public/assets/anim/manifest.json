@@ -152,5 +152,185 @@
       "vw": 768,
       "vh": 768
     }
+  },
+  {
+    "key": "forge_strike_side_mio",
+    "frameW": 396,
+    "frameH": 440,
+    "frames": 28,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.7857142857142857,
+    "box": {
+      "x0": 74,
+      "y0": 48,
+      "x1": 659,
+      "y1": 698,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_strike_jump_mio",
+    "frameW": 396,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.6538461538461539,
+    "box": {
+      "x0": 74,
+      "y0": 48,
+      "x1": 659,
+      "y1": 698,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_rest_mio",
+    "frameW": 396,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 74,
+      "y0": 48,
+      "x1": 659,
+      "y1": 698,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_tired_mio",
+    "frameW": 396,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 74,
+      "y0": 48,
+      "x1": 659,
+      "y1": 698,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_blink",
+    "frameW": 411,
+    "frameH": 440,
+    "frames": 8,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 46,
+      "y0": 37,
+      "x1": 659,
+      "y1": 694,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_blink_mio",
+    "frameW": 396,
+    "frameH": 440,
+    "frames": 8,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 74,
+      "y0": 48,
+      "x1": 659,
+      "y1": 698,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_strike_side_sera",
+    "frameW": 430,
+    "frameH": 440,
+    "frames": 28,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.42857142857142855,
+    "box": {
+      "x0": 20,
+      "y0": 41,
+      "x1": 660,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_strike_jump_sera",
+    "frameW": 430,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 30,
+    "loop": false,
+    "slamAt": 0.6153846153846154,
+    "box": {
+      "x0": 20,
+      "y0": 41,
+      "x1": 660,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_rest_sera",
+    "frameW": 430,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 20,
+      "y0": 41,
+      "x1": 660,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_tired_sera",
+    "frameW": 430,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 20,
+      "y0": 41,
+      "x1": 660,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_blink_sera",
+    "frameW": 430,
+    "frameH": 440,
+    "frames": 8,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 20,
+      "y0": 41,
+      "x1": 660,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
   }
 ]

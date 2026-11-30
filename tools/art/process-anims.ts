@@ -57,7 +57,42 @@ function motionSpan(files: string[]): string[] {
   return files.slice(Math.max(0, first - 3), Math.min(files.length, last + 4));
 }
 
+/**
+ * The blink frames: the face region (the same spot in every character's key frame) compared with the first
+ * frame; the eyes closing is the first rise of that difference, opening its first fall. Eight frames:
+ * open, three closing, shut, three opening.
+ */
+function blinkPick(files: string[]): string[] {
+  const face = (f: string) => {
+    const p = PNG.sync.read(readFileSync(f));
+    const v: number[] = [];
+    for (let y = Math.round(p.height * 0.48); y < p.height * 0.68; y += 2)
+      for (let x = Math.round(p.width * 0.19); x < p.width * 0.46; x += 2) {
+        const i = (y * p.width + x) * 4;
+        v.push(p.data[i] + p.data[i + 1] + p.data[i + 2]);
+      }
+    return v;
+  };
+  const f0 = face(files[0]);
+  const d = files.map((f) => {
+    const v = face(f);
+    return v.reduce((s, c, j) => s + Math.abs(c - f0[j]), 0) / v.length;
+  });
+  const peak = Math.max(...d);
+  const shut = d.findIndex((x) => x >= peak * 0.9);
+  const up = (t: number) => Math.max(1, d.findIndex((x) => x >= peak * t));
+  // after the eyes are shut, the first time the difference falls back
+  const down = (t: number) => {
+    for (let i = shut; i < d.length; i++) if (d[i] <= peak * t) return i;
+    return d.length - 1;
+  };
+  const idx = [0, up(0.25), up(0.5), up(0.75), shut, down(0.75), down(0.5), down(0.25)];
+  console.log(`  blink frames ${idx.join(',')} of ${files.length}`);
+  return idx.map((i) => files[i]);
+}
+
 function pick(all: string[], a: AnimSpec): string[] {
+  if (a.blink) return blinkPick(all);
   const files = a.loop ? all : motionSpan(all);
   // loops: N+1 evenly spaced including both ends, then drop the last (it equals the first)
   const n = a.loop ? a.frames + 1 : a.frames;

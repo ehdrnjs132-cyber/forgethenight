@@ -151,6 +151,8 @@ export interface EnhanceRecord {
 /** Everything belonging to the current run. Wiped on game over; Records survive. */
 export interface GameState {
   version: number;
+  /** The playable character of this run (2026-11-30); absent on runs from before the choice = 루비. */
+  hero?: import('../../config/heroes').HeroId;
   /** Seeded RNG state; advances with every random roll. */
   rng: number;
   day: number;

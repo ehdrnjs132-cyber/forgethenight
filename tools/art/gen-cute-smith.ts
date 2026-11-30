@@ -59,16 +59,25 @@ const KEY_LOOK: Record<string, string> = {
     'the tiny chibi apprentice blacksmith girl from the second reference image: about 2.5 heads tall, messy short copper-orange hair, ' +
     'a soot smudge on the cheek, brass goggles on the forehead, oversized leather apron with tools in the pocket, thick brown gloves, ' +
     'cream shirt, baggy trousers and buckled boots, bright confident grin',
+  // the two friends (2026-11-30: "게임 첫 시작시 3명 중 선택"), from their approved samples
+  sera:
+    'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: long thick wavy dark-brown hair past the shoulders, ' +
+    'almond eyes with eyeliner, rosy cheeks, small closed smile), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
+  mio:
+    'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: short wavy dark-brown bob to the jaw with side-swept bangs, ' +
+    'calm gentle eyes, small soft smile), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
 };
+/** Look reference per character. */
+const KEY_REF: Record<string, string> = { sera: 'art-samples/hero_sera_sample.png', mio: 'art-samples/hero_mio_sample.png' };
 if (process.argv[2] === 'key') {
   const who = process.argv[3] ?? 'C';
   const prompt =
     'Redraw the first reference image exactly (same canvas, same flat solid pure green #00b050 background, same composition: ' +
     'the character on the left facing right with the hammer raised high over the head with both hands ready to strike, ' +
     'the same anvil on the same wooden stump at the right, same positions and sizes, feet on the same ground line), ' +
-    `but replace the dwarf with ${KEY_LOOK[who]}. ` +
+    `but replace the character with ${KEY_LOOK[who]}, the same size and pose. ` +
     'Keep the hand-drawn game art style with thick dark ink outlines and cel shading. Nothing else in the image, no shadow on the background, no text.';
-  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'tools/art/out/keys/smith_side.png', '--image-references', `art-samples/cute_smith_${who}.png`, '--wait', '--wait-timeout', '15m'];
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'tools/art/out/keys/smith_side.png', '--image-references', KEY_REF[who] ?? `art-samples/cute_smith_${who}.png`, '--wait', '--wait-timeout', '15m'];
   const url = await run(args);
   const res = await fetch(url);
   writeFileSync(`art-samples/smith_side_key_${who}.png`, Buffer.from(await res.arrayBuffer()));
@@ -79,16 +88,72 @@ if (process.argv[2] === 'key') {
 // The duel fighter in her look: the same weaponless stance as the old hero_fist (the forged weapon is put in
 // the front fist in code), transparent background → process-fighter.ts.
 if (process.argv[2] === 'fighter') {
+  const who = process.argv[3] ?? 'D';
   const prompt =
     'Redraw the first reference image (a weaponless fighter in a 3/4 side view facing right, knees bent in a ready fighting stance, ' +
     'the front fist forward at chest height and the back fist raised, both hands EMPTY and clenched) with exactly the same pose, ' +
-    `but as ${KEY_LOOK.D}. Determined but cute fighting face. Full body, nothing cut off. ` +
+    `but as ${KEY_LOOK[who]}. Determined but cute fighting face. Full body, nothing cut off. ` +
     'Hand-drawn game art with thick dark ink outlines and cel shading, warm colours. Flat solid pure green #00b050 background everywhere, no glow, no shadow, no weapon, no text.';
-  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'public/assets/world/hero_fist.png', '--image-references', 'art-samples/cute_smith_D.png', '--wait', '--wait-timeout', '15m'];
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'public/assets/world/hero_fist.png', '--image-references', KEY_REF[who] ?? 'art-samples/cute_smith_D.png', '--wait', '--wait-timeout', '15m'];
   const url = await run(args);
   const res = await fetch(url);
-  writeFileSync('art-samples/fighter_D.png', Buffer.from(await res.arrayBuffer()));
+  writeFileSync(`art-samples/fighter_${who}.png`, Buffer.from(await res.arrayBuffer()));
   console.log('done fighter');
+  process.exit(0);
+}
+
+// A sample with a real person's likeness, from photos kept out of git (art-samples/ref_face/, 2026-11-30)
+// more friends' likenesses (2026-11-30): `face-of <photo> <out-name> "<features>"`
+if (process.argv[2] === 'face-of') {
+  const [, , , photo, outName, features] = process.argv;
+  const prompt =
+    'Make a game character sample in exactly the art style of the first reference (bold hand-painted 2D game art, thick dark ink outlines, ' +
+    'cel shading, warm colours), a cute young apprentice blacksmith woman about 2.7 heads tall, whose face clearly looks like the woman in the ' +
+    `second reference photo, drawn as a soft cartoon likeness that keeps her recognizable: ${features}. ` +
+    'Keep her real eye shape and proportions (no big sparkly anime eyes), a gentle natural smile. ' +
+    'Outfit: brass goggles pushed up on the head, cream shirt with rolled sleeves, oversized leather apron with tools in the pocket, thick brown ' +
+    'gloves, holding a hammer that is big for her size with both hands. Full body, standing in the same cozy forge as the first reference ' +
+    '(furnace with Celtic knots, red anvil on a wooden stump at the right). No text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '3:4', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'art-samples/cute_smith_D.png', '--image-references', photo, '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync(`art-samples/ref_face/${outName}.png`, Buffer.from(await res.arrayBuffer()));
+  console.log(`done ${outName}`);
+  process.exit(0);
+}
+if (process.argv[2] === 'face2') {
+  // closer likeness (user: "얼굴 더 닮게"): her own features spelled out, less generic anime eyes
+  const prompt =
+    'Redraw the character of the first reference image in the same pose, outfit, forge and art style (bold hand-painted 2D game art, thick ink outlines, cel shading), ' +
+    'but make her face look clearly like the woman in the photo references (photos 2-4). Copy her real facial features faithfully in a soft cartoon way: ' +
+    'a round full face with soft full cheeks, a gently rounded chin, small almond-shaped eyes with single eyelids (monolid) and a calm warm gaze, ' +
+    'thin softly arched straight eyebrows, a small rounded nose, full lips in a closed-mouth gentle smile, ' +
+    'long straight dark-brown hair parted slightly off-centre falling over the shoulders with a few loose strands, tied low at the back. ' +
+    'Do NOT give her big sparkly anime eyes or an open toothy grin; slightly less chibi (about 3 heads tall) so the face reads. No text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '3:4', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'art-samples/ref_face/smith_face_sample_v1.png', '--image-references', 'art-samples/ref_face/face1.png', '--image-references', 'art-samples/ref_face/face2.png', '--image-references', 'art-samples/ref_face/face3.png', '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync('art-samples/ref_face/smith_face_sample_v2.png', Buffer.from(await res.arrayBuffer()));
+  console.log('done face2');
+  process.exit(0);
+}
+if (process.argv[2] === 'face') {
+  const prompt =
+    'Make a game character sample in exactly the art style of the first reference (bold hand-painted 2D game art, thick dark ink outlines, ' +
+    'cel shading, warm colours, cute chibi proportions about 2.5 heads tall): a young apprentice blacksmith girl whose face is a friendly ' +
+    'stylized cartoon likeness of the woman in the other reference photos — keep her recognizable: her face shape, her eyes and gentle ' +
+    'smile, her long straight dark-brown hair (here tied back in a low ponytail with loose strands), natural Korean features. ' +
+    'Outfit: brass goggles on the forehead, cream shirt with rolled sleeves, oversized leather apron with tools in the pocket, thick brown ' +
+    'gloves, holding a hammer that is big for her size with both hands, bright confident smile. Full body, standing in the same cozy forge ' +
+    'as the first reference (furnace with Celtic knots, red anvil on a wooden stump at the right). No text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '3:4', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'art-samples/cute_smith_D.png', '--image-references', 'art-samples/ref_face/face1.png', '--image-references', 'art-samples/ref_face/face2.png', '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync('art-samples/ref_face/smith_face_sample.png', Buffer.from(await res.arrayBuffer()));
+  console.log('done face');
   process.exit(0);
 }
 

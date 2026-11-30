@@ -1,4 +1,5 @@
 // Day-time forge (§3 DAY, §6, §7): inventory, the anvil, enhancement odds and the enhance button.
+import { heroOf, sheetHero } from '../../config/heroes';
 import Phaser from 'phaser';
 import type { SpecialLine } from '../../config/specialWeapons';
 import { bindMusic, setMusic } from '../audio/bank';
@@ -82,6 +83,11 @@ const TOP_BAR_H = 152;
 // spin and double-tap were dropped on 2026-11-30 (user: "대성공시에만 점프, 나머지는 기본")
 const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_jump'];
 /** How long each variant's wind-up plays (ms): the twirl, the crouch-and-jump and the two taps need longer. */
+/**
+ * Where each character's rest and exhausted clips start (the frames before swing the hammer toward the anvil
+ * or raise it again), by sheet suffix: measured on the sheets (2026-11-30).
+ */
+const HERO_CLIP_FROM: Record<string, Record<'rest' | 'tired', number>> = { '': { rest: 7, tired: 9 }, _sera: { rest: 6, tired: 4 }, _mio: { rest: 8, tired: 5 } };
 const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
 // phones: bigger since 2026-11-30 ("그림이 너무 작아") — the smith stands right on the weapon card
 const STAGE = PORTRAIT ? { x: 350, bottom: CARD.y - 4, height: SHORT ? 470 : 440 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
@@ -231,6 +237,17 @@ export class ForgeScene extends Phaser.Scene {
 
   constructor() {
     super('Forge');
+  }
+
+  /** The chosen character's sheets: only 루비's come with the boot (2026-11-30, three heroes). */
+  preload() {
+    const core = this.registry.get('core') as GameCore;
+    const hero = heroOf(core.state).id;
+    const manifest = this.cache.json.get('anim-manifest') as { key: string; frameW: number; frameH: number }[] | undefined;
+    if (!Array.isArray(manifest)) return;
+    for (const a of manifest)
+      if (sheetHero(a.key) === hero && !this.textures.exists(`anim-${a.key}`))
+        this.load.spritesheet(`anim-${a.key}`, `assets/anim/${a.key}.png`, { frameWidth: a.frameW, frameHeight: a.frameH });
   }
 
   create() {
@@ -549,6 +566,9 @@ export class ForgeScene extends Phaser.Scene {
   }
 
   private stageKey(): string | null {
+    // the chosen character's own strike sheet (2026-11-30)
+    const hs = heroOf(this.core.state).suffix;
+    if (hs && this.textures.exists(`anim-forge_strike_side${hs}`)) return `anim-forge_strike_side${hs}`;
     if (this.textures.exists('anim-forge_strike_side')) return 'anim-forge_strike_side';
     if (this.textures.exists('anim-forge_strike')) return 'anim-forge_strike';
     if (this.textures.exists('art-smith_anvil')) return 'art-smith_anvil';
@@ -682,7 +702,9 @@ export class ForgeScene extends Phaser.Scene {
       const cellH = sp.height;
       // Strike variants (2026-11-30: "랜덤으로"): every sheet of the smith box group that is loaded. They share
       // one crop box (tools/art/process-anims.ts), so the anvil sits on the same spot in each.
-      const variants = STRIKE_VARIANTS.map((v) => `anim-${v}`).filter((v) => v === key || (this.textures.exists(v) && this.textures.get(v).get(0).width === cellW));
+      // the character's sheets carry her suffix ('' for 루비)
+      const hs = /_(sera|mio)$/.exec(key)?.[0] ?? '';
+      const variants = STRIKE_VARIANTS.map((v) => `anim-${v}${hs}`).filter((v) => v === key || (this.textures.exists(v) && this.textures.get(v).get(0).width === cellW));
       const info = (v: string) => manifest.find((m) => `anim-${m.key}` === v) as { frames: number; slamAt?: number } | undefined;
       for (const v of variants) {
         const n = info(v)?.frames ?? this.textures.get(v).frameTotal - 1;
@@ -730,16 +752,16 @@ export class ForgeScene extends Phaser.Scene {
       // 부자연스러워"): it starts at the slump instead, cross-faded from whatever pose he is in.
       // (the girl's tired clip: frame 9 is where she starts to put the hammer down)
       // rest from frame 7: before it the redone clip swings the hammer toward the anvil (user: "쉴때 부자연스러워")
-      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 7, tired: 9 };
+      const CLIP_FROM = HERO_CLIP_FROM[hs] ?? HERO_CLIP_FROM[''];
       const clip = (m: 'rest' | 'tired') => {
-        const k2 = `anim-forge_${m}`;
+        const k2 = `anim-forge_${m}${hs}`;
         if (!this.textures.exists(k2) || this.textures.get(k2).get(0).width !== cellW) return null;
         const n = info(k2)?.frames ?? this.textures.get(k2).frameTotal - 1;
         const from = Math.min(CLIP_FROM[m], n - 1);
-        if (!this.anims.exists(`enter-${m}`)) {
-          this.anims.create({ key: `enter-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: from, end: n - 1 }), frameRate: m === 'tired' ? 12 : 20 });
-          this.anims.create({ key: `idle-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: Math.max(from, n - 6), end: n - 1 }), frameRate: 6, yoyo: true, repeat: -1 });
-          this.anims.create({ key: `leave-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: n - 1, end: from }), frameRate: 60 });
+        if (!this.anims.exists(`enter-${k2}`)) {
+          this.anims.create({ key: `enter-${k2}`, frames: this.anims.generateFrameNumbers(k2, { start: from, end: n - 1 }), frameRate: m === 'tired' ? 12 : 20 });
+          this.anims.create({ key: `idle-${k2}`, frames: this.anims.generateFrameNumbers(k2, { start: Math.max(from, n - 6), end: n - 1 }), frameRate: 6, yoyo: true, repeat: -1 });
+          this.anims.create({ key: `leave-${k2}`, frames: this.anims.generateFrameNumbers(k2, { start: n - 1, end: from }), frameRate: 60 });
         }
         return k2;
       };
@@ -749,6 +771,26 @@ export class ForgeScene extends Phaser.Scene {
         this.tweens.add({ targets: gh, alpha: 0, duration: ms, ease: 'Sine.easeIn', onComplete: () => gh.destroy() });
       };
       const clips = { rest: clip('rest'), tired: clip('tired') };
+      // Now and then she blinks while she waits at the anvil, hammer up (user 2026-11-30: "가끔 눈 깜빡이는 것도").
+      // The blink sheet starts and ends on the strike's first frame (same key frame and crop box).
+      const bk = `anim-forge_blink${hs}`;
+      if (this.textures.exists(bk) && this.textures.get(bk).get(0).width === cellW) {
+        const bn = info(bk)?.frames ?? this.textures.get(bk).frameTotal - 1;
+        const blinkKey = `blink-${bk}`;
+        if (!this.anims.exists(blinkKey)) this.anims.create({ key: blinkKey, frames: this.anims.generateFrameNumbers(bk, { start: 0, end: bn - 1 }), frameRate: 24 });
+        const blinkSoon = () =>
+          this.time.delayedCall(Phaser.Math.Between(2800, 6500), () => {
+            const ready = mode === 'work' && !this.animating && !lifting && !sp.anims.isPlaying && sp.texture.key === key && Number(sp.frame.name) === 0;
+            if (ready) {
+              sp.play(blinkKey);
+              sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, (a: Phaser.Animations.Animation) => {
+                if (a.key === blinkKey && mode === 'work' && !sp.anims.isPlaying) sp.setTexture(key, 0);
+              });
+            }
+            blinkSoon();
+          });
+        blinkSoon();
+      }
       /** Getting up from a pose before the strike: the clip backwards, quickly. */
       const standUp = (): Promise<void> => {
         if (mode === 'work' || !clips[mode]) return Promise.resolve();
@@ -760,7 +802,7 @@ export class ForgeScene extends Phaser.Scene {
             crossFade(180);
             resolve();
           });
-          sp.play(`leave-${from}`);
+          sp.play(`leave-${clips[from]}`);
         });
       };
       const setMode = (m: 'work' | 'rest' | 'tired') => {
@@ -777,8 +819,8 @@ export class ForgeScene extends Phaser.Scene {
           breathe.pause();
           crossFade(m === 'tired' ? 420 : 360);
           sp.setScale(k);
-          sp.play(`enter-${m}`);
-          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => mode === m && sp.play(`idle-${m}`));
+          sp.play(`enter-${c}`);
+          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => mode === m && sp.play(`idle-${c}`));
           return;
         }
         mode = m;
@@ -828,11 +870,11 @@ export class ForgeScene extends Phaser.Scene {
           liftDone = null;
           lifting = false;
           // the jump-slam only for a great success (user 2026-11-30), the plain strike for everything else
-          const jump = variants.find((v) => v.endsWith('_jump'));
+          const jump = variants.find((v) => v.includes('_jump'));
           cur = great && jump ? jump : key;
           sp.setTexture(cur, 0).setScale(k);
           // the showy variants take a little longer to wind up
-          return play(`windup-${cur}`, WINDUP_MS[cur.replace('anim-', '')] ?? 380);
+          return play(`windup-${cur}`, WINDUP_MS[cur.replace('anim-', '').replace(hs, '')] ?? 380);
         },
         strike: () => play(`slam-${cur}`, 110),
         recover: () => {

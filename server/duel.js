@@ -117,7 +117,7 @@ export function attachDuels(server, { auth, store }) {
 
   function startMatch(a, b, bet) {
     const id = crypto.randomBytes(6).toString('hex');
-    const side = (p, x) => ({ uid: p.uid, name: p.name, level: p.weapon.level, element: p.weapon.element, weaponName: p.weapon.name, x, y: DUEL.arena.h / 2, lastSwing: 0 });
+    const side = (p, x) => ({ uid: p.uid, name: p.name, hero: p.weapon.hero, level: p.weapon.level, element: p.weapon.element, weaponName: p.weapon.name, x, y: DUEL.arena.h / 2, lastSwing: 0 });
     const m = { id, bet, sides: [side(a, 450), side(b, 950)], hp: [DUEL.hp, DUEL.hp], over: false, startAt: Date.now() + DUEL.countdownMs, timer: null };
     m.timer = setTimeout(() => {
       const [h0, h1] = m.hp;
@@ -344,6 +344,8 @@ function cleanWeapon(w) {
     level: clamp(Math.floor(Number(w?.level) || 0), 0, 100), // the weapon cap is +100 since 2026-11-26
     element: ['fire', 'earth', 'lightning', 'water', 'ice'].includes(w?.element) ? w.element : 'fire',
     name: String(w?.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 24),
+    // the character they play (2026-11-30)
+    hero: ['ruby', 'sera', 'mio'].includes(w?.hero) ? w.hero : 'ruby',
   };
 }
 

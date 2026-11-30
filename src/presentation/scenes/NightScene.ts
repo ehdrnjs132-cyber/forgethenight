@@ -1,6 +1,7 @@
 // Night (reboot spec PART 3–4): direct-control hack-and-slash against blacksmiths from other worlds.
 // Their weapons were really forged with the player's own odds, but how far is hidden ("+??") until the
 // SHOWDOWN reveal. Beat every rival to reach dawn; fall and the night is lost (§13 lives and retries).
+import { HEROES, heroById, heroOf, type Hero } from '../../config/heroes';
 import { busyFrames, calmFrames } from '../perf';
 import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
@@ -89,6 +90,12 @@ const RIVAL_TINT = 0xc9b2ff;
 // the apprentice girl since 2026-11-30, the weapon in her FRONT fist (the back one put the blade across her big
 // head and face). The dwarf was 0.402, 0.543.
 const FIST = { fx: 0.9, fy: 0.5 };
+/** The fighter picture of a hero (falls back to 루비's), and where her fist is (2026-11-30, three heroes). */
+function fighterOf(scene: Phaser.Scene, hero: Hero): string {
+  const k = `art-hero_fist${hero.suffix}`;
+  return scene.textures.exists(k) ? k : 'art-hero_fist';
+}
+const FIST_BY_TEXTURE: Record<string, { fx: number; fy: number }> = Object.fromEntries(HEROES.map((h) => [`art-hero_fist${h.suffix}`, h.fist]));
 /** Blade angle at rest in the fist (radians, facing right): tip up and forward. */
 const HOLD_ANGLE = -0.95;
 /**
@@ -248,7 +255,7 @@ export class NightScene extends Phaser.Scene {
     this.rig = this.textures.exists('art-hero_fist');
     this.heroAnim = !this.rig && this.textures.exists(`anim-hero_${this.cls}_walk`) ? `hero_${this.cls}` : null;
     const start = this.online ? this.online.sides[this.online.you] : { x: F.width / 2, y: F.height / 2 + 120 };
-    this.player = this.physics.add.sprite(start.x, start.y, this.rig ? 'art-hero_fist' : this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
+    this.player = this.physics.add.sprite(start.x, start.y, this.rig ? fighterOf(this, heroOf(this.core.state)) : this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
     this.fitBody(this.player, 96, PLAYER_COMBAT.radius);
     this.player.setCollideWorldBounds(true);
     const nw = this.nd.weapon;
@@ -329,8 +336,9 @@ export class NightScene extends Phaser.Scene {
 
   /** Where the fighter's front fist is right now (follows flip, lean and bob). */
   private fist(sp: Phaser.GameObjects.Sprite): { x: number; y: number } {
-    const dx = (FIST.fx - 0.5) * sp.displayWidth * (sp.flipX ? -1 : 1);
-    const dy = (FIST.fy - 0.5) * sp.displayHeight;
+    const f = FIST_BY_TEXTURE[sp.texture.key] ?? FIST;
+    const dx = (f.fx - 0.5) * sp.displayWidth * (sp.flipX ? -1 : 1);
+    const dy = (f.fy - 0.5) * sp.displayHeight;
     const c = Math.cos(sp.rotation);
     const s = Math.sin(sp.rotation);
     return { x: sp.x + dx * c - dy * s, y: sp.y + dx * s + dy * c };
@@ -701,7 +709,9 @@ export class NightScene extends Phaser.Scene {
     this.sfx.boom();
 
     const anim = !this.rig && this.textures.exists(`anim-hero_${d.weapon.cls}_walk`) ? `hero_${d.weapon.cls}` : '';
-    const s = this.physics.add.sprite(x, y, this.rig ? 'art-hero_fist' : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9).setTint(RIVAL_TINT);
+    // online: the other player's own character; the night's rivals: 루비's picture in the rival tint
+    const rigKey = this.online ? fighterOf(this, heroById(this.online.sides[1 - this.online.you].hero)) : 'art-hero_fist';
+    const s = this.physics.add.sprite(x, y, this.rig ? rigKey : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9).setTint(RIVAL_TINT);
     this.fitBody(s, 96, 17);
     s.setCollideWorldBounds(true);
     if (anim) s.play({ key: `anim-${anim}_walk`, startFrame: Phaser.Math.Between(0, 8) });

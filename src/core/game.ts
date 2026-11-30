@@ -34,6 +34,8 @@ export type Action =
   | ({ type: 'NIGHT_LOST'; reason: 'death' | 'abandon' } & NightReport)
   /** freshStart: the lobby's 처음부터 하기 — every cutscene and tip plays again as on the first run (2026-11-30). */
   | { type: 'NEW_RUN'; seed?: number; freshStart?: boolean }
+  /** The character picked at the start of a run (2026-11-30). */
+  | { type: 'SET_HERO'; hero: import('../config/heroes').HeroId }
   | { type: 'SELL'; weaponId: string }
   | { type: 'BUY_WEAPON' }
   | { type: 'BUY'; item: ItemId }
@@ -505,6 +507,11 @@ export class GameCore {
         const r = this.loseNight(action);
         this.emit('changed', this.state);
         return { type: 'nightLost', livesLeft: this.state.lives, gameOver: r.gameOver, goldBefore: r.goldBefore, goldAfter: r.goldAfter };
+      }
+      case 'SET_HERO': {
+        this.commit({ ...this.state, hero: action.hero });
+        this.emit('changed', this.state);
+        return { type: 'ok' };
       }
       case 'NEW_RUN': {
         this.save.clearRun();

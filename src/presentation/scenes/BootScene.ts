@@ -1,3 +1,4 @@
+import { sheetHero } from '../../config/heroes';
 import Phaser from 'phaser';
 import { loadSkin } from '../ui/skin';
 import { specialTexture, type SpecialLine } from '../../config/specialWeapons';
@@ -12,7 +13,7 @@ import { H, W } from '../theme';
 export const WORLD_ART = [
   'forge_bg', 'night_ground', 'anvil', 'smith_raise', 'smith_strike', 'skeleton', 'slime', 'player_top', 'morr',
   'prop_0', 'prop_1', 'prop_2', 'prop_3', 'prop_4', 'prop_5',
-  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x', 'gambler',
+  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x', 'gambler', 'hero_fist_sera', 'hero_fist_mio',
 ] as const;
 export const PROP_COUNT = 6;
 
@@ -26,6 +27,11 @@ interface AnimSheet {
 }
 
 /** Loads weapon art, generates the small effect textures, then opens the forge. */
+/** Boot fetches 루비's (and the shared) sheets only; another character's come with the forge (2026-11-30). */
+function bootSheet(a: { key: string }): boolean {
+  return sheetHero(a.key) === null;
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -101,7 +107,8 @@ export class BootScene extends Phaser.Scene {
     this.load.json('anim-manifest', 'assets/anim/manifest.json');
     this.load.once('filecomplete-json-anim-manifest', (_k: string, _t: string, data: AnimSheet[]) => {
       if (!Array.isArray(data)) return;
-      for (const a of data) this.load.spritesheet(`anim-${a.key}`, `assets/anim/${a.key}.png`, { frameWidth: a.frameW, frameHeight: a.frameH });
+      // the other characters' sheets wait for the forge (ForgeScene.preload): each is ~20 MB of GPU memory
+      for (const a of data.filter(bootSheet)) this.load.spritesheet(`anim-${a.key}`, `assets/anim/${a.key}.png`, { frameWidth: a.frameW, frameHeight: a.frameH });
     });
   }
 
@@ -158,7 +165,7 @@ export class BootScene extends Phaser.Scene {
     // of the preload they were never fetched and the smith fell back to the old still picture (found 2026-11-30).
     // Fetch whatever is missing before going on.
     const manifest = this.cache.json.get('anim-manifest') as AnimSheet[] | undefined;
-    const missing = Array.isArray(manifest) ? manifest.filter((a) => !this.textures.exists(`anim-${a.key}`)) : [];
+    const missing = Array.isArray(manifest) ? manifest.filter((a) => bootSheet(a) && !this.textures.exists(`anim-${a.key}`)) : [];
     if (missing.length) {
       for (const a of missing) this.load.spritesheet(`anim-${a.key}`, `assets/anim/${a.key}.png`, { frameWidth: a.frameW, frameHeight: a.frameH });
       this.load.once(Phaser.Loader.Events.COMPLETE, () => {

@@ -7,6 +7,7 @@ import type { GameCore } from '../../core/game';
 import { weaponDisplayName } from '../../config/swordNames';
 import { ELEMENT_INFO } from '../../config/weapons';
 import { STORY_SEEN_ID } from '../../config/story';
+import { needsHeroChoice } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
 import { LevelBadge } from '../ui/levelBadge';
@@ -222,7 +223,8 @@ export class LobbyScene extends Phaser.Scene {
         this.core.dispatch({ type: 'NEW_RUN', freshStart: true });
         // a fresh start replays the first-time story, then DAY 1 (user 2026-11-27)
         if (needsGoogle()) this.scene.restart();
-        else this.scene.start('Story', { next: 'Forge' });
+        // pick who forges this run first (2026-11-30), then the story
+        else this.scene.start('HeroSelect', { next: 'Story' });
       },
     });
   }
@@ -248,6 +250,14 @@ export class LobbyScene extends Phaser.Scene {
     this.cameras.main.fadeOut(300, 0, 0, 0);
     // the first time ever: the dialogue cutscene (why the king collects, and how the forge works) first
     const first = !this.core.hasSeen(STORY_SEEN_ID);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => (first ? this.scene.start('Story', { next: 'Forge' }) : this.scene.start('Forge')));
+    // a brand-new run picks its character first (2026-11-30)
+    const choose = needsHeroChoice(this.core.state);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
+      choose
+        ? this.scene.start('HeroSelect', { next: first ? 'Story' : 'Forge' })
+        : first
+          ? this.scene.start('Story', { next: 'Forge' })
+          : this.scene.start('Forge'),
+    );
   }
 }

@@ -13,6 +13,7 @@ import { SkillScene } from './presentation/scenes/SkillScene';
 import { EveningScene } from './presentation/scenes/EveningScene';
 import { PerkScene } from './presentation/scenes/PerkScene';
 import { CodexScene } from './presentation/scenes/CodexScene';
+import { HeroSelectScene } from './presentation/scenes/HeroSelectScene';
 import { KingWrathScene } from './presentation/scenes/KingWrathScene';
 import { CardScene } from './presentation/scenes/CardScene';
 import { StoryScene } from './presentation/scenes/StoryScene';
@@ -116,7 +117,7 @@ async function boot() {
     fps: new URLSearchParams(location.search).has('timer') ? { forceSetTimeOut: true, target: 60 } : undefined,
     physics: { default: 'arcade', arcade: { debug: false } },
     // Lobby sits under Modal in the draw order so its confirm/rules pop-ups appear on top
-    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene],
+    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene],
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
   initBank(game, Sfx.globalMuted);

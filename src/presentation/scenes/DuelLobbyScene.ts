@@ -5,6 +5,7 @@
 //
 // Layout: landscape = my weapon, stake and status on the left, the player list on the right;
 // portrait = the same blocks stacked, the list scrolling underneath.
+import { heroOf } from '../../config/heroes';
 import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
@@ -32,7 +33,8 @@ export function myNightWeapon(core: GameCore): NightWeapon {
 export function myDuelInfo(core: GameCore): MyDuelInfo {
   const s = core.state;
   const w = bestWeapon(s);
-  return { weapon: w ? { level: w.level, element: w.element, name: weaponDisplayName(w) } : { level: 0, element: 'fire', name: '대장장이 망치' }, gold: s.gold };
+  const hero = heroOf(s).id;
+  return { weapon: w ? { level: w.level, element: w.element, name: weaponDisplayName(w), hero } : { level: 0, element: 'fire', name: '대장장이 망치', hero }, gold: s.gold };
 }
 
 // ── layout

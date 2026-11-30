@@ -5,3 +5,4 @@ dist/
 tools/art/out/
 .claude/settings.local.json
 data/
+art-samples/ref_face/

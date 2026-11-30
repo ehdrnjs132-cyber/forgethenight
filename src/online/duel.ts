@@ -56,6 +56,8 @@ export const CHAT_MAX = 100;
 export interface MatchSide {
   uid: string;
   name: string;
+  /** The character this player picked (2026-11-30); older servers/clients leave it out. */
+  hero?: string;
   level: number;
   element: string;
   weaponName: string;
@@ -100,7 +102,7 @@ export type DuelMsg =
 type Listener = (m: DuelMsg) => void;
 
 export interface MyDuelInfo {
-  weapon: { level: number; element: string; name: string };
+  weapon: { level: number; element: string; name: string; hero?: string };
   gold: number;
 }
 

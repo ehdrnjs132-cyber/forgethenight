@@ -23,6 +23,11 @@ export interface AnimSpec {
   boxGroup?: string;
   /** Video resolution (default 1080p); 720p costs fewer credits and is plenty for a sprite sheet. */
   resolution?: '720p' | '1080p';
+  /**
+   * A blink: only the eyes change, and the video model closes them slowly (a 1.5 s squint). The sheet keeps
+   * open → closing → shut → opening, picked from the face region, so the game plays a quick natural blink.
+   */
+  blink?: boolean;
 }
 
 /** Appended to every motion prompt (camera lock, prop inertia, facing lock). */
@@ -144,3 +149,28 @@ export const ANIMS: AnimSpec[] = [
   { key: 'skeleton_walk', subject: 'skeleton', loop: true, frames: 10, fps: 10, chroma: '00b050', cellH: 160, action: 'shambles forward in place with a creepy jerky undead walk cycle that repeats' },
   { key: 'slime_walk', subject: 'slime', loop: true, frames: 10, fps: 12, chroma: 'ff00ff', cellH: 150, action: 'bounces and squishes in place, squash and stretch, a bouncy movement cycle that repeats' },
 ];
+
+// ── playable characters (2026-11-30: "게임 첫 시작시 3명 중 선택"): 루비 (the clips above, subject smith_side),
+// 세라 and 미오 get the same four forge clips from their own key frames, each set in its own crop group so the
+// anvil sits on one spot within a character's sheets. Every character also blinks now and then ("가끔 눈 깜빡이는 것도").
+const BLINK =
+  'the little blacksmith girl holds completely still in the same pose with the hammer raised over her head, only her eyes blink twice naturally ' +
+  'and her chest rises with a small breath; the hammer, the arms and the feet do not move; the anvil itself never moves';
+const SLAM_AT: Record<string, number> = {
+  forge_strike_side_sera: 12 / 28,
+  forge_strike_jump_sera: 16 / 26,
+  forge_strike_side_mio: 22 / 28,
+  forge_strike_jump_mio: 17 / 26,
+};
+const FORGE_CLIPS = ['forge_strike_side', 'forge_strike_jump', 'forge_rest', 'forge_tired'];
+for (const h of ['sera', 'mio']) {
+  for (const k of FORGE_CLIPS) {
+    const base = ANIMS.find((a) => a.key === k)!;
+    // slamAt measured on the processed sheets (the frame where the hammer meets the anvil)
+    const slamAt = SLAM_AT[`${k}_${h}`] ?? base.slamAt;
+    ANIMS.push({ ...base, key: `${k}_${h}`, subject: `smith_side_${h}`, boxGroup: `smith_${h}`, ...(slamAt !== undefined ? { slamAt } : {}) });
+  }
+}
+for (const [suffix, subject, group] of [['', 'smith_side', 'smith'], ['_sera', 'smith_side_sera', 'smith_sera'], ['_mio', 'smith_side_mio', 'smith_mio']]) {
+  ANIMS.push({ key: `forge_blink${suffix}`, subject, loop: false, blink: true, frames: 8, fps: 24, chroma: '00b050', cellH: 440, resolution: '720p', boxGroup: group, action: BLINK });
+}
