@@ -3,6 +3,16 @@ import { C, label } from '../theme';
 import { playSound } from '../audio/bank';
 import { skinBox } from './skin';
 
+/**
+ * Keyboard hints are not shown on the buttons any more (user 2026-11-30: "단축키 표시 없어도 되고"); the keys
+ * still work. Strips " · S", " · Space", "Esc", "K · Esc"… from the end of a sub line.
+ */
+export function stripKeys(sub: string): string {
+  let t = sub;
+  for (let i = 0; i < 3; i++) t = t.replace(/\s*·\s*(Space|Esc|Enter|[A-Z])$/, '').replace(/^(Space|Esc|Enter|[A-Z])(\s*·\s*Esc)?$/, '');
+  return t;
+}
+
 /** Every button press clicks (user 2026-11-30: "버튼 누를때 버튼음 추가"). */
 function pressSound() {
   playSound('UI-01');
@@ -87,7 +97,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.plate = skinBox(scene, opts.variant === 'gold' ? 'gold' : 'wood', 0, 0, bw, bh);
     const subSize = opts.subSize ?? 12;
     this.main = label(scene, 0, opts.sub ? -Math.round(subSize * 0.75) : 0, text, size, look.text, { weight: 700, origin: [0.5, 0.5] });
-    this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, opts.sub, subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
+    this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, stripKeys(opts.sub), subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
     this.add([...(this.plate ? [this.plate] : []), this.bg, this.main, ...(this.subText ? [this.subText] : [])]);
     this.mainSize = size;
     this.subSize = subSize;
@@ -249,30 +259,60 @@ export class Button extends Phaser.GameObjects.Container {
    */
   private fit() {
     // the plate art has a ~24 px border top/bottom and ~40 px at the sides (152 px tall source)
-    const by = this.plate ? Math.max(4, 24 * this.plate.scaleY) : 3;
-    const bx = this.plate ? Math.max(8, 40 * this.plate.scaleX) : 8;
+    const by = this.plate ? Math.max(3, 22 * this.plate.scaleY) : 3;
+    const bx = this.plate ? Math.max(8, 36 * this.plate.scaleX) : 8;
     const innerW = this.bw - bx * 2;
     const innerH = this.bh - by * 2;
     const sub = this.subText && this.subText.text.trim() ? this.subText : null;
+    const MIN_SUB = 11;
+    // 1. two lines, shrinking together
     let ms = this.mainSize;
     let ss = this.subSize;
-    const heightOf = () => ms * 1.08 + (sub ? 1 + ss * 1.1 : 0);
-    for (let i = 0; i < 40; i++) {
+    const stackH = () => ms * 1.08 + (sub ? 1 + ss * 1.1 : 0);
+    const fits = () => {
       this.main.setFontSize(ms);
       sub?.setFontSize(ss);
-      const wide = this.main.width > innerW || (sub ? sub.width > innerW : false);
-      if (!wide && heightOf() <= innerH) break;
-      if (ms <= 9) break;
+      return this.main.width <= innerW && (!sub || sub.width <= innerW) && stackH() <= innerH;
+    };
+    for (let i = 0; i < 40 && !fits() && ms > 9; i++) {
       ms -= 1;
-      ss = Math.max(8, ss - (sub && sub.width > innerW ? 1 : 0.5));
+      ss = Math.max(8, ss - 0.6);
     }
-    const total = heightOf();
-    const top = -total / 2;
-    this.mainY = top + (ms * 1.08) / 2;
+    // 2. a flat button whose second line got too small: one line, side by side ("판매 · 1,700G · S")
+    if (sub && (ss < MIN_SUB || ms < this.mainSize * 0.75)) {
+      let im = Math.min(this.mainSize, innerH / 1.12);
+      let is = Math.max(MIN_SUB, Math.min(this.subSize + 1, im * 0.72));
+      const gap = 8;
+      const widthAt = () => {
+        this.main.setFontSize(im);
+        sub.setFontSize(is);
+        return this.main.width + gap + sub.width;
+      };
+      for (let i = 0; i < 40 && widthAt() > innerW && im > 10; i++) {
+        im -= 1;
+        is = Math.max(10, is - 0.5);
+      }
+      if (im >= ms || is > ss) {
+        const total = this.main.width + gap + sub.width;
+        this.main.setOrigin(0, 0.5).setX(-total / 2);
+        sub.setOrigin(0, 0.5).setX(-total / 2 + this.main.width + gap);
+        this.mainY = 0;
+        this.subY = 1;
+        sub.setVisible(true);
+        return;
+      }
+      this.main.setFontSize(ms);
+      sub.setFontSize(ss);
+    }
+    this.main.setOrigin(0.5, 0.5).setX(0);
+    sub?.setOrigin(0.5, 0.5).setX(0);
+    const top = -stackH() / 2;
+    this.mainY = sub ? top + (ms * 1.08) / 2 : 0;
     this.subY = top + ms * 1.08 + 1 + (ss * 1.1) / 2;
-    if (!sub) this.mainY = 0;
     this.subText?.setVisible(!!sub);
   }
+
+
 
   setEnabled(on: boolean): this {
     this.enabled = on;
@@ -287,10 +327,31 @@ export class Button extends Phaser.GameObjects.Container {
     return this.enabled;
   }
 
+  private halo: Phaser.GameObjects.Graphics | null = null;
+  private haloTweens: Phaser.Tweens.Tween[] = [];
+
+  /** A pulsing gold glow and a gentle beat: "press me next" (stamina gone → 다음 날). */
+  setHighlight(on: boolean): this {
+    if (on === !!this.halo) return this;
+    for (const t of this.haloTweens) t.stop();
+    this.haloTweens = [];
+    this.halo?.destroy();
+    this.halo = null;
+    this.setScale(1);
+    if (!on) return this;
+    const g = this.scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    for (let i = 6; i >= 1; i--) g.fillStyle(0xffc24a, 0.06 * i).fillRoundedRect(-this.bw / 2 - i * 5, -this.bh / 2 - i * 5, this.bw + i * 10, this.bh + i * 10, 14 + i * 4);
+    this.addAt(g, 0);
+    this.halo = g;
+    this.haloTweens.push(this.scene.tweens.add({ targets: g, alpha: { from: 0.35, to: 1 }, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+    this.haloTweens.push(this.scene.tweens.add({ targets: this, scale: 1.05, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+    return this;
+  }
+
   setLabel(text: string, sub?: string): this {
-    if (this.main.text === text && (sub === undefined || this.subText?.text === sub)) return this;
+    if (this.main.text === text && (sub === undefined || this.subText?.text === stripKeys(sub))) return this;
     this.main.setText(text);
-    if (this.subText && sub !== undefined) this.subText.setText(sub);
+    if (this.subText && sub !== undefined) this.subText.setText(stripKeys(sub));
     this.fit();
     this.redraw();
     return this;

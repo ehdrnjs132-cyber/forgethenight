@@ -27,7 +27,8 @@ export function skinBox(scene: Phaser.Scene, kind: SkinKind, x: number, y: numbe
   const s = SKIN[kind];
   if (!scene.textures.exists(s.key)) return null;
   // corners about a third of a button's height, a fixed size on panels
-  const want = corner ?? (kind === 'panel' ? 46 : Math.max(10, h * 0.3));
+  // a slimmer frame on small buttons leaves room for the label (2026-11-30)
+  const want = corner ?? (kind === 'panel' ? 46 : Math.max(9, Math.min(22, h * 0.22)));
   const k = Math.min(1, want / s.edge, (h / 2 - 1) / s.edge, (w / 2 - 1) / s.edge);
   const ns = scene.add.nineslice(x, y, s.key, undefined, w / k, h / k, s.edge, s.edge, s.edge, s.edge);
   ns.setScale(k);

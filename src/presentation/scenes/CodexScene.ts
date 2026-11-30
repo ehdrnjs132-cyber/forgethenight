@@ -162,17 +162,18 @@ export class CodexScene extends Phaser.Scene {
   private elementTabs(top: number, forged: Set<string>): number {
     // the five elements, then the king's cursed dog and snake lines (2026-11-30)
     const pages: (Element | SpecialLine)[] = [...ELEMENTS, ...SPECIAL_LINES];
-    const n = pages.length;
+    // phones: two rows (4 + 3) so the names stay readable
+    const n = PORTRAIT ? 4 : pages.length;
     const gap = 6;
     const w = (LIST_W - gap * (n - 1)) / n;
-    const h = PORTRAIT ? 52 : 44;
+    const h = PORTRAIT ? 50 : 44;
     pages.forEach((el, i) => {
       const forms = this.formsOf(el);
       const name = isSpecial(el) ? (el === 'dog' ? '🐶 강아지' : '🐍 뱀') : ELEMENT_INFO[el].name;
       const found = forms.filter((_, k) => forged.has(`${el}:${k}`)).length;
-      const b = new Button(this, LIST_X + w / 2 + i * (w + gap), top + h / 2, w, h, `${name} ${found}/${forms.length}`, {
+      const b = new Button(this, LIST_X + w / 2 + (i % n) * (w + gap), top + h / 2 + Math.floor(i / n) * (h + gap), w, h, `${name} ${found}/${forms.length}`, {
         variant: el === this.element ? 'gold' : 'dark',
-        size: PORTRAIT ? 12 : 14,
+        size: PORTRAIT ? 17 : 14,
         onClick: () => {
           if (el === this.element) return;
           this.element = el;
@@ -181,7 +182,7 @@ export class CodexScene extends Phaser.Scene {
       });
       this.chrome.push(b);
     });
-    return top + h + 14;
+    return top + Math.ceil(pages.length / n) * (h + gap) + 8;
   }
 
   private weaponGrid(body: Phaser.GameObjects.Container, forged: Set<string>): number {

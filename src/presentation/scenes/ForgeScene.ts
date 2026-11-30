@@ -848,10 +848,10 @@ export class ForgeScene extends Phaser.Scene {
     // the action row (2026-11-27): 판매 · [ 강화 ] — the big button on the right, under the thumb;
     // no 장착 (the best weapon always goes into a fight)
     const wide = W - 32 - ACT.side - ACT.gap;
-    this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 26, sub: ' ', subSize: 14, onClick: () => this.trySell() });
-    this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 44, sub: ' ', subSize: 16, onClick: () => this.clickEnhance() });
+    this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 26, sub: ' ', subSize: 20, onClick: () => this.trySell() });
+    this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 44, sub: ' ', subSize: 22, onClick: () => this.clickEnhance() });
     // 다음 날 on its own row under them: never hit by a fast run of 강화 taps
-    this.sleepBtn = new Button(this, W / 2, PB.rowY, W - 32, ACT.dayH, '다음 날 ▶', { variant: 'dark', size: 22, sub: '하루 마치기 · 저녁으로', subSize: 13, onClick: () => this.openEvening() });
+    this.sleepBtn = new Button(this, W / 2, PB.rowY, W - 32, ACT.dayH, '다음 날 ▶', { variant: 'dark', size: 26, onClick: () => this.openEvening() });
     this.splitBtn = new Button(this, W - 16 - 80 - 168, PB.stonesY, 160, 36, '운명 분열', { variant: 'ghost', size: 14, onClick: () => this.toggleSplit() });
     this.godBtn = new Button(this, W - 16 - 80, PB.stonesY, 160, 36, '신의 망치', { variant: 'ghost', size: 14, onClick: () => this.toggleGodHammer() });
   }
@@ -898,12 +898,13 @@ export class ForgeScene extends Phaser.Scene {
     this.enhanceBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 444, 276, 72, '강화', {
       variant: 'gold',
       size: 28,
-      sub: '무료 · Space',
+      sub: '무료',
+      subSize: 18,
       onClick: () => this.clickEnhance(),
     });
-    this.sellBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 522, 276, 50, '판매', { variant: 'dark', sub: 'S', onClick: () => this.trySell() });
+    this.sellBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 522, 276, 50, '판매', { variant: 'dark', size: 20, sub: ' ', subSize: 17, onClick: () => this.trySell() });
     // "다음 날" ends the day; the evening screen then offers the night gamble or paying rent early
-    this.sleepBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 580, 276, 52, '다음 날 ▶', { variant: 'gold', size: 22, sub: '하루 마치기 · Z', onClick: () => this.openEvening() });
+    this.sleepBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 580, 276, 52, '다음 날 ▶', { variant: 'gold', size: 24, onClick: () => this.openEvening() });
   }
 
   // ───────────────────────── stamina (2026-11-26): drains slowly from the first strike of the day
@@ -936,6 +937,39 @@ export class ForgeScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     this.tickStamina(dt / 1000);
+    this.callRest();
+  }
+
+  /** Phones: a big see-through 다음 날 over the forge picture once the stamina is gone. */
+  private restBig: Button | null = null;
+  private restCalling = false;
+
+  /** Stamina gone: 다음 날 glows; on phones a big one fades in over the forge as well (user 2026-11-30). */
+  private callRest() {
+    const s = this.core.state;
+    const call = s.phase === 'day' && staminaStarted(s) && this.staminaNow() <= 0 && !this.animating;
+    if (call === this.restCalling) return;
+    this.restCalling = call;
+    this.sleepBtn?.setHighlight(call);
+    if (!PORTRAIT) return;
+    if (call && !this.restBig) {
+      // over the fireplace, above the smith's head: big but see-through
+      const y = ForgeScene.SB.y + 150;
+      this.restBig = new Button(this, W / 2, y, 440, 112, '다음 날 ▶', {
+        variant: 'gold',
+        size: 42,
+        sub: '체력이 바닥났다',
+        subSize: 19,
+        onClick: () => this.openEvening(),
+      }).setDepth(40);
+      this.restBig.setAlpha(0);
+      this.tweens.add({ targets: this.restBig, alpha: 0.66, duration: 400 });
+      this.restBig.setHighlight(true);
+    } else if (!call && this.restBig) {
+      this.tweens.killTweensOf(this.restBig);
+      this.restBig.setHighlight(false).destroy();
+      this.restBig = null;
+    }
   }
 
   /** Stamina on screen right now: the saved value minus the work since the last save. */
@@ -1347,10 +1381,10 @@ export class ForgeScene extends Phaser.Scene {
     if (undoable) this.undoBtn.setLabel(`⟲ 시간 역행석 사용 (보유 ${itemCount(s, 'timeStone')})`);
     this.shopBtn.setVisible(merchantHere(s));
     const pts = s.player.skillPoints;
-    const k = PORTRAIT ? '' : ' · K';
     // stars are learned only after sunset (user 2026-11-27): in the forge the tree is a preview, so no "buy now" pulse
     const affordable = false;
-    this.skillBtn.setLabel('스킬트리', `${ownedCount(s)} / ${TREE.length - 1} · 밤에 배움${k}`);
+    // the short PC top-bar button shows only the count (2026-11-30: the longer line was too small to read)
+    this.skillBtn.setLabel('스킬트리', PORTRAIT ? `${ownedCount(s)} / ${TREE.length - 1} · 밤에 배움` : `${ownedCount(s)} / ${TREE.length - 1}`);
     void pts;
     if (affordable && !this.skillPulse) this.skillPulse = this.tweens.add({ targets: this.skillBtn, scale: 1.06, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     else if (!affordable && this.skillPulse) {
