@@ -392,7 +392,10 @@ export class NightScene extends Phaser.Scene {
    */
   private rigSwing(img: Phaser.GameObjects.Image | null, sp: Phaser.GameObjects.Sprite, ang: number, arcDeg: number, ms: number) {
     const side = Math.cos(ang) < 0 ? -1 : 1;
-    const half = (Math.min(340, arcDeg) * Math.PI) / 360;
+    // a wider sweep than the hit arc, so the blow reads clearly (2026-11-30)
+    const half = (Math.min(340, arcDeg * 1.35 + 30) * Math.PI) / 360;
+    // a small step into the blow
+    this.tweens.add({ targets: sp, x: sp.x + Math.cos(ang) * 10, y: sp.y + Math.sin(ang) * 10, duration: 90, ease: 'Quad.easeOut' });
     const from = ang - half * side;
     const to = ang + half * side;
     sp.setData('lean', 0.2 * side);
@@ -402,10 +405,11 @@ export class NightScene extends Phaser.Scene {
     this.tweens.killTweensOf(img);
     if (Math.abs(Phaser.Math.Angle.Wrap(img.rotation - from)) > 0.9) img.setRotation(from - 0.4 * side);
     const trail = this.add.graphics().setDepth(sp.depth + 0.4).setBlendMode(Phaser.BlendModes.ADD);
-    const reach = img.displayWidth * 0.95;
-    const col = (img.getData('glow') as number) ?? 0xffffff;
+    const reach = img.displayWidth * 1.05;
+    const col = (img.getData('glow') as number) ?? 0xffc24a;
     let prev = img.rotation;
-    const sweep = Math.max(90, ms * 0.45);
+    let ghostAt = 0;
+    const sweep = Math.max(90, ms * 0.42);
     this.tweens.add({
       targets: img,
       rotation: to,
@@ -414,11 +418,27 @@ export class NightScene extends Phaser.Scene {
       onUpdate: () => {
         this.toFist(img, sp);
         const p = this.fist(sp);
-        // a ribbon from the last blade angle to this one
-        trail.fillStyle(col, 0.5);
-        trail.slice(p.x, p.y, reach, Math.min(prev, img.rotation), Math.max(prev, img.rotation), false);
-        trail.fillPath();
+        // a ribbon from the last blade angle to this one: the weapon's colour, brightest at the edge
+        const a0 = Math.min(prev, img.rotation);
+        const a1 = Math.max(prev, img.rotation);
+        // only a thin crescent band along the blade's outer half (a full pie slice looked like a flat fan)
+        const band = (r0: number, r1: number, alpha: number) => {
+          trail.fillStyle(col, alpha);
+          trail.beginPath();
+          trail.arc(p.x, p.y, r1, a0, a1, false);
+          trail.arc(p.x, p.y, r0, a1, a0, true);
+          trail.closePath();
+          trail.fillPath();
+        };
+        band(reach * 0.62, reach * 1.08, 0.18);
+        band(reach * 0.86, reach * 1.02, 0.45);
         prev = img.rotation;
+        // after-images of the blade itself
+        if (this.time.now - ghostAt > 24) {
+          ghostAt = this.time.now;
+          const gh = this.add.image(img.x, img.y, img.texture.key).setOrigin(img.originX, img.originY).setScale(img.scaleX).setRotation(img.rotation).setTint(col).setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(sp.depth + 0.45);
+          this.tweens.add({ targets: gh, alpha: 0, duration: 150, onComplete: () => gh.destroy() });
+        }
       },
       onComplete: () => {
         this.tweens.add({ targets: trail, alpha: 0, duration: 160, onComplete: () => trail.destroy() });
@@ -527,8 +547,6 @@ export class NightScene extends Phaser.Scene {
       this.swingBlade(r.blade, r.sprite, fx.ang, 300, 260);
       return;
     }
-    const shape = { kind: fx.kind, range: fx.range, arcDeg: fx.arcDeg, width: fx.width, interval: 0, damageMul: 1, knockback: 0, engage: 1 } as AttackShape;
-    this.slashFx(x, y, fx.ang, shape, col, fx.power);
     this.swingBlade(r.blade, r.sprite, fx.ang, fx.arcDeg ?? 60, 180);
     if (r.anim) r.sprite.play({ key: 'anim-' + r.anim + '_attack', timeScale: 2 });
   }
@@ -912,7 +930,7 @@ export class NightScene extends Phaser.Scene {
     if (r.anim) r.sprite.play({ key: `anim-${r.anim}_attack`, timeScale: 2 });
     this.sfx.swing(r.heavy);
     const s = r.sprite;
-    this.slashFx(s.x, s.y, r.aim, r.shape, r.heavy ? 0xff5a3a : ELEMENT_INFO[r.d.weapon.element].glow, r.heavy ? 1.3 : 0.9);
+    this.slashSprite(s.x, s.y, r.aim, r.shape.range, r.heavy ? 0xff5a3a : ELEMENT_INFO[r.d.weapon.element].glow, r.heavy);
     this.swingBlade(r.blade, s, r.aim, r.shape.arcDeg ?? 70, r.heavy ? 260 : 180);
     if (hits(r.shape, s.x, s.y, r.aim, this.player.x, this.player.y, PLAYER_COMBAT.radius) && this.dashT <= 0) {
       const dmg = this.rivalDamage(r);
@@ -1113,7 +1131,6 @@ export class NightScene extends Phaser.Scene {
       const sh = { ...shape, range: shape.range * (1 + this.sk.area) };
       const power = 0.8 + this.levelGlow * 0.12 + (finisher ? 0.3 : 0);
       if (!bare) {
-        this.slashFx(this.player.x, this.player.y, ang, sh, this.glowColor, power * 0.5);
         this.slashSprite(this.player.x, this.player.y, ang, sh.range, this.glowColor, finisher);
         this.swingBlade(this.myBlade, this.player, ang, sh.arcDeg ?? 60, Math.max(120, time * 600));
       } else this.punchFx(this.player.x, this.player.y, ang);
@@ -1274,9 +1291,9 @@ export class NightScene extends Phaser.Scene {
     if (!this.textures.exists('fx-slash')) return;
     // the art's crescent bulges toward its upper left: turn that toward the blow
     const img = this.add.image(x, y, 'fx-slash').setBlendMode(Phaser.BlendModes.ADD).setDepth(12).setTint(Phaser.Display.Color.ValueToColor(col).brighten(30).color);
-    const size = (range * 2.1) / 512;
-    img.setScale(size * 0.7).setRotation(ang + (3 * Math.PI) / 4).setAlpha(0.95);
-    this.tweens.add({ targets: img, scale: size * (big ? 1.2 : 1), rotation: img.rotation + 0.5, alpha: 0, duration: big ? 300 : 220, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
+    const size = (range * 2.4) / 512;
+    img.setScale(size * 0.75).setRotation(ang + (3 * Math.PI) / 4 - 0.35).setAlpha(1);
+    this.tweens.add({ targets: img, scale: size * (big ? 1.25 : 1.05), rotation: img.rotation + 0.7, alpha: 0, duration: big ? 340 : 260, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
   }
 
   /** A painted impact flash (fx-hit). */
@@ -1400,36 +1417,6 @@ export class NightScene extends Phaser.Scene {
     this.tweens.add({ targets: card, x: W - 20, alpha: 1, duration: 260, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: card, alpha: 0, delay: 6000, duration: 500, onComplete: () => card.destroy() });
     this.cards.push(card);
-  }
-
-  private slashFx(x: number, y: number, ang: number, shape: AttackShape, col: number, power: number) {
-    const g = this.add.graphics().setDepth(11).setBlendMode(Phaser.BlendModes.ADD);
-    g.fillStyle(col, 0.28 * power);
-    const r = shape.range;
-    if (shape.kind === 'arc') {
-      const half = ((shape.arcDeg ?? 90) * Math.PI) / 360;
-      g.beginPath();
-      g.arc(x, y, r, ang - half, ang + half, false);
-      g.arc(x, y, r * 0.5, ang + half, ang - half, true);
-      g.closePath();
-      g.fillPath();
-      g.lineStyle(3 * power, 0xffffff, 0.7);
-      g.beginPath();
-      g.arc(x, y, r * 0.96, ang - half, ang + half, false);
-      g.strokePath();
-    } else if (shape.kind === 'line') {
-      const wd = (shape.width ?? 40) / 2;
-      const c = Math.cos(ang), sn = Math.sin(ang);
-      g.fillPoints([
-        new Phaser.Math.Vector2(x - sn * wd, y + c * wd),
-        new Phaser.Math.Vector2(x + c * r, y + sn * r),
-        new Phaser.Math.Vector2(x + sn * wd, y - c * wd),
-      ], true);
-    } else {
-      g.lineStyle(22 * power, col, 0.35);
-      g.strokeCircle(x, y, r * 0.8);
-    }
-    this.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
   }
 
   private hurtPlayer(raw: number, heavy: boolean) {

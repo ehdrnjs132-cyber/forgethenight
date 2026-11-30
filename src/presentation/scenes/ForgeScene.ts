@@ -999,10 +999,14 @@ export class ForgeScene extends Phaser.Scene {
     this.sleepBtn?.setVisible(!call);
     if (call && !this.restBig) {
       // over the fireplace, above the smith's head: big but see-through
-      const y = ForgeScene.SB.y + 150;
-      this.restBig = new Button(this, W / 2, y, 440, 112, '다음 날 ▶', {
+      // sized to the room the forge picture has: short screens (Safari bars, small phones) get a smaller one
+      // right under the stamina bar, so the smith and the anvil stay visible (2026-11-30)
+      const room = CARD.y - ForgeScene.SB.y;
+      const bh = Math.round(Math.min(112, Math.max(80, room * 0.2)));
+      const y = ForgeScene.SB.y + 34 + bh / 2 + (room > 520 ? 60 : 0);
+      this.restBig = new Button(this, W / 2, y, Math.round(bh * 3.8), bh, '다음 날 ▶', {
         variant: 'gold',
-        size: 42,
+        size: Math.round(bh * 0.38),
         sub: '체력이 바닥났다',
         subSize: 19,
         onClick: () => this.openEvening(),
