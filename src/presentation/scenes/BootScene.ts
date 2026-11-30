@@ -12,7 +12,7 @@ import { H, W } from '../theme';
 export const WORLD_ART = [
   'forge_bg', 'night_ground', 'anvil', 'smith_raise', 'smith_strike', 'skeleton', 'slime', 'player_top', 'morr',
   'prop_0', 'prop_1', 'prop_2', 'prop_3', 'prop_4', 'prop_5',
-  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x',
+  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x', 'gambler',
 ] as const;
 export const PROP_COUNT = 6;
 
@@ -82,6 +82,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');
     // the gambler's tavern behind the card games (2026-11-30)
     this.load.image('art-tavern_bg', 'assets/world/tavern_bg.jpg');
+    // the two game-over backdrops: the forge the king took, the gambler's alley (2026-11-30)
+    this.load.image('art-defeat_fallen', 'assets/world/defeat_fallen.jpg');
+    this.load.image('art-defeat_debt', 'assets/world/defeat_debt.jpg');
     if (PORTRAIT) this.load.image('art-forge_bg_portrait', 'assets/world/forge_bg_portrait.jpg');
     // the dwarf kingdom behind the evening screen (2026-11-27)
     this.load.image('art-kingdom_dusk', 'assets/world/kingdom_dusk.jpg');

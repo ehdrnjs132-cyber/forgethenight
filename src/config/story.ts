@@ -15,7 +15,8 @@ export type Beat =
   | 'cards' // the gambler lays two face-down cards on the table
   | 'cardsFlip' // they turn: one O, one X
   | 'perkCards' // three glowing reward cards rise behind the king
-  | 'gamblerEnters'; // a card flies in and stops the king's blow; he steps back
+  | 'gamblerEnters' // a card flies in and stops the king's blow; he steps back
+  | 'gamblerLeaves'; // the gambler slips away
 
 export interface StoryLine {
   speaker: Speaker;
@@ -190,7 +191,7 @@ export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
 export const GAMBLER_RESCUE_LOST: readonly StoryLine[] = [
   { speaker: 'gambler', text: '두 번 연속이라니…', beat: 'kingEnters' },
   { speaker: 'gambler', text: '죽는 게 운명이구나.' },
-  { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다.' },
+  { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다.', beat: 'gamblerLeaves' },
   { speaker: 'king', text: '…이제 방해꾼은 없다.', beat: 'kingGrins' },
 ];
 export const GAMBLER_TRY_CARDS: readonly StoryLine[] = [

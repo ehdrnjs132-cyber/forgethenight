@@ -47,6 +47,8 @@ export class StoryScene extends Phaser.Scene {
   private kingBg: Phaser.GameObjects.Image | null = null;
   private kingScale = 1;
   private morr: Phaser.GameObjects.Image | null = null;
+  /** The gambler's portrait (2026-11-30), in when he first speaks. */
+  private gambler: Phaser.GameObjects.Image | null = null;
   private nameTag!: Phaser.GameObjects.Container;
   private nameText!: Phaser.GameObjects.Text;
   private nameBg!: Phaser.GameObjects.Graphics;
@@ -68,6 +70,7 @@ export class StoryScene extends Phaser.Scene {
     this.index = -1;
     this.done = false;
     this.morr = null;
+    this.gambler = null;
     this.stampObj = null;
     this.switching = false;
     this.table = [];
@@ -162,6 +165,7 @@ export class StoryScene extends Phaser.Scene {
       this.tweens.add({ targets: s, alpha: 0, duration: 300, onComplete: () => s.destroy() });
     }
     if (line.beat) this.beat(line.beat);
+    if (line.speaker === 'gambler') this.gamblerIn();
     // name tab
     const name = SPEAKER_NAME[line.speaker];
     this.nameTag.setVisible(!!name);
@@ -222,6 +226,22 @@ export class StoryScene extends Phaser.Scene {
         });
       },
     });
+  }
+
+  /**
+   * The gambler slides in the first time he speaks: in the middle like Morr, or beside the king when the king is
+   * there (the rescue at the collection), a little smaller and in front.
+   */
+  private gamblerIn() {
+    if (this.gambler || !this.textures.exists('art-gambler')) return;
+    // the king may be fading in on this very line (kingEnters)
+    const withKing = this.king.king.alpha > 0.3 || this.tweens.isTweening(this.king.king);
+    const x = withKing ? (PORTRAIT ? W * 0.76 : W * 0.78) : PORTRAIT ? W / 2 : W * 0.24;
+    const img = this.add.image(x + 90, BOX.y + 14, 'art-gambler').setOrigin(0.5, 1).setDepth(12).setAlpha(0);
+    img.setScale((PORTRAIT ? 360 : 300) / img.height);
+    this.tweens.add({ targets: img, x, alpha: 1, duration: 520, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: img, y: img.y - 4, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 600 });
+    this.gambler = img;
   }
 
   /** A sentence is fading in or out: clicks wait for it. */
@@ -290,6 +310,9 @@ export class StoryScene extends Phaser.Scene {
         });
         break;
       }
+      case 'gamblerLeaves':
+        if (this.gambler) this.tweens.add({ targets: this.gambler, alpha: 0, x: this.gambler.x + 80, duration: 700, ease: 'Sine.easeIn' });
+        break;
       case 'kingLeaves':
         this.tweens.add({ targets: [king, this.glow, ...(this.kingBg ? [this.kingBg] : [])], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
         break;

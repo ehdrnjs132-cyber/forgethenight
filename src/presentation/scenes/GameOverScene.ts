@@ -35,6 +35,15 @@ export class GameOverScene extends Phaser.Scene {
     if (debt) g.fillGradientStyle(0x050407, 0x050407, 0x140a22, 0x140a22, 1);
     else g.fillGradientStyle(0x050407, 0x050407, 0x1a0606, 0x1a0606, 1);
     g.fillRect(0, 0, W, H);
+    // the painted backdrop (2026-11-30): the forge the king took, or the gambler's alley; dimmed under the text
+    const bgKey = debt ? 'art-defeat_debt' : 'art-defeat_fallen';
+    if (this.textures.exists(bgKey)) {
+      const bg = this.add.image(W / 2, H / 2, bgKey);
+      bg.setScale(Math.max(W / bg.width, H / bg.height)).setAlpha(0);
+      this.tweens.add({ targets: bg, alpha: 1, duration: 1400, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: bg, scale: bg.scale * 1.04, duration: 14000, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+      this.add.rectangle(W / 2, H / 2, W, H, 0x050308, 0.55);
+    }
     // a dying ember where the forge used to burn (violet for the gambler's den)
     const ember = this.add.graphics();
     for (let i = 6; i >= 1; i--) {
@@ -52,8 +61,15 @@ export class GameOverScene extends Phaser.Scene {
 
     // ── the gambler collects: his lines one by one, then he drags the smith off into the dark
     const narrow = W < 1000;
-    const name = label(this, W / 2, H * 0.36, '도박꾼', narrow ? 22 : 20, 0xb48cff, { weight: 900, origin: [0.5, 0.5] }).setAlpha(0);
-    const say = label(this, W / 2, H * 0.36 + 44, '', narrow ? 30 : 28, 0xf1e3ff, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: W - 80 }).setAlpha(0);
+    const LY = H * 0.68;
+    // the gambler himself (2026-11-30), standing over the line
+    const who = this.textures.exists('art-gambler') ? this.add.image(W / 2, LY - 34, 'art-gambler').setOrigin(0.5, 1).setAlpha(0) : null;
+    if (who) {
+      who.setScale(Math.min(H * 0.42, 420) / who.height);
+      this.tweens.add({ targets: who, alpha: 1, y: who.y - 10, duration: 700, delay: 300, ease: 'Cubic.easeOut' });
+    }
+    const name = label(this, W / 2, LY, '도박꾼', narrow ? 22 : 20, 0xb48cff, { weight: 900, origin: [0.5, 0.5] }).setAlpha(0);
+    const say = label(this, W / 2, LY + 44, '', narrow ? 30 : 28, 0xf1e3ff, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: W - 80 }).setAlpha(0);
     say.setStroke('#0a0612', 6);
     let done = false;
     const end = () => {
@@ -61,6 +77,7 @@ export class GameOverScene extends Phaser.Scene {
       done = true;
       this.tweens.killTweensOf([name, say]);
       this.tweens.add({ targets: [name, say], alpha: 0, duration: 300 });
+      if (who) this.tweens.add({ targets: who, alpha: 0, x: W / 2 + 160, duration: 900, ease: 'Sine.easeIn' });
       sfx.cue('GOV-01');
       this.cameras.main.shake(260, 0.006);
       // chains dragging away: a few heavy links sliding off the screen
@@ -75,8 +92,8 @@ export class GameOverScene extends Phaser.Scene {
         if (done) return;
         say.setText(t);
         name.setAlpha(1);
-        say.setAlpha(0).setY(H * 0.36 + 54);
-        this.tweens.add({ targets: say, alpha: 1, y: H * 0.36 + 44, duration: 280, ease: 'Cubic.easeOut' });
+        say.setAlpha(0).setY(LY + 54);
+        this.tweens.add({ targets: say, alpha: 1, y: LY + 44, duration: 280, ease: 'Cubic.easeOut' });
         sfx.cue('STY-03-gambler');
       }),
     );
