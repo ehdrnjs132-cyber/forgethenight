@@ -58,13 +58,14 @@ export const ANIMS: AnimSpec[] = [
     fps: 30,
     chroma: '00b050',
     cellH: 440,
-    // the girl clips (2026-11-30): first contact at frame 7 of 28 / 17 of 26
-    slamAt: 7 / 28,
+    // the girl clips (2026-11-30): first contact at frame 20 of 28 (the redone plain swing) / 17 of 26
+    slamAt: 20 / 28,
     boxGroup: 'smith',
     resolution: '720p',
     action:
       // the hero is the little apprentice girl since 2026-11-30 (user: "치이카와처럼 귀엽고 정감가는", picked sample D)
-      'the little blacksmith girl swings the raised hammer forward and down in one strong arc onto the middle of the anvil top, her whole small body leaning into the blow, her messy hair and apron bouncing with it, the hammer head stops on the anvil face and stays resting there, she gives a tiny satisfied nod; the anvil itself never moves, her feet stay planted',
+      // redone 2026-11-30 (user: the first girl clip leapt at the anvil — "예전 드워프 영상모션처럼"): the dwarf's plain swing
+      'the little blacksmith girl holds the raised hammer for a moment, then swings it forward and down in one single strong arc onto the middle of the anvil top and the hammer head stops on the anvil face and stays resting there; she does NOT jump or step, both feet stay planted on the ground the whole time, only her arms and upper body move, her hair bounces a little with the blow; the anvil itself never moves',
   },
   // 2026-11-30 (user: "대장장이 움직임이 너무 재미없어, 랜덤으로, 프레임도 적어"): more strike variants, more frames
   {
@@ -120,7 +121,8 @@ export const ANIMS: AnimSpec[] = [
     resolution: '720p',
     boxGroup: 'smith',
     action:
-      'the little blacksmith girl slowly lowers the raised hammer, rests its head on the floor beside her feet and leans on the handle with both hands, wipes her brow once with the back of her glove and smiles contentedly, then breathes calmly and stays in that relaxed resting pose, swaying gently; the anvil itself never moves',
+      // redone 2026-11-30 like the dwarf's: the hammer comes straight down in front of her, no swing to the side
+      'the little blacksmith girl slowly lowers the raised hammer straight down in front of her body, sets its head on the floor just in front of her feet with the handle standing upright, and leans on top of the handle with both hands, relaxing with a content smile, then breathes calmly and stays in that relaxed resting pose; the hammer never swings sideways or toward the anvil, her feet stay planted; the anvil itself never moves',
   },
   {
     key: 'forge_tired',

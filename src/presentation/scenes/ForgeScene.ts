@@ -703,7 +703,8 @@ export class ForgeScene extends Phaser.Scene {
       // The tired clip's first frames raise the hammer overhead and leap (user 2026-11-30: "강화하려 하고
       // 부자연스러워"): it starts at the slump instead, cross-faded from whatever pose he is in.
       // (the girl's tired clip: frame 9 is where she starts to put the hammer down)
-      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 0, tired: 9 };
+      // rest from frame 7: before it the redone clip swings the hammer toward the anvil (user: "쉴때 부자연스러워")
+      const CLIP_FROM: Record<'rest' | 'tired', number> = { rest: 7, tired: 9 };
       const clip = (m: 'rest' | 'tired') => {
         const k2 = `anim-forge_${m}`;
         if (!this.textures.exists(k2) || this.textures.get(k2).get(0).width !== cellW) return null;
@@ -748,7 +749,7 @@ export class ForgeScene extends Phaser.Scene {
             return;
           }
           breathe.pause();
-          if (m === 'tired') crossFade(420);
+          crossFade(m === 'tired' ? 420 : 360);
           sp.setScale(k);
           sp.play(`enter-${m}`);
           sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => mode === m && sp.play(`idle-${m}`));
