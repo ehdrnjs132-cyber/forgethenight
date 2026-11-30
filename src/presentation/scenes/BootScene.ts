@@ -79,6 +79,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fx-hit', 'assets/fx/hit.png');
     // the selected rack slot's fire frame (Higgsfield, 2026-11-30), drawn on black for an ADD blend
     this.load.image('fx-rack_select', 'assets/fx/rack_select.png');
+    // the enhancement's light, all painted (Higgsfield, 2026-11-30): bursts per result, the awakening pillar and rune
+    for (const k of ['great', 'success', 'down', 'destroy', 'rune', 'pillar']) this.load.image(`fx-enh_${k}`, `assets/fx/enh_${k}.jpg`);
     this.load.image('art-duel_floor', 'assets/fx/duel_floor.jpg');
     // the forge with its door broken in and the king's guards outside (2026-11-30)
     this.load.image('art-king_bg', 'assets/world/king_bg.jpg');

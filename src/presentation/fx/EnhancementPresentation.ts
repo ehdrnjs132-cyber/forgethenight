@@ -60,28 +60,26 @@ export class EnhancementPresentation {
     this.scene.cameras.main.flash(ms, c.red, c.green, c.blue, false);
   }
 
-  private burst(count: number, tint: number | number[], o: { speed?: [number, number]; life?: number; gravity?: number; scale?: number; spread?: [number, number] } = {}) {
+  /**
+   * A Higgsfield painting (public/assets/fx/enh_*.jpg, drawn on black) added over the anvil: it blooms from
+   * small to `size` px across and fades. All the glow of an enhancement is these paintings (2026-11-30).
+   */
+  private paint(key: string, size: number, ms: number, o: { tint?: number; alpha?: number; spin?: number; delay?: number; flat?: number; dy?: number; from?: number } = {}) {
+    const tex = `fx-${key}`;
+    if (!this.scene.textures.exists(tex)) return;
     const { x, y } = this.p.impact;
-    const life = o.life ?? 520;
-    const e = this.scene.add.particles(x, y, 'spark', {
-      speed: { min: o.speed?.[0] ?? 120, max: o.speed?.[1] ?? 420 },
-      angle: { min: o.spread?.[0] ?? 195, max: o.spread?.[1] ?? 345 },
-      lifespan: { min: life * 0.6, max: life },
-      gravityY: o.gravity ?? 700,
-      scale: { start: o.scale ?? 0.55, end: 0 },
-      tint,
-      blendMode: 'ADD',
-      emitting: false,
-    });
-    e.setDepth(20);
-    e.explode(count);
-    this.scene.time.delayedCall(life + 200, () => e.destroy());
-  }
-
-  private ring(color: number, to = 2.2, ms = 380) {
-    const { x, y } = this.p.impact;
-    const r = this.scene.add.image(x, y, 'ring').setTint(color).setBlendMode(Phaser.BlendModes.ADD).setScale(0.15).setAlpha(0.95).setDepth(19);
-    this.scene.tweens.add({ targets: r, scale: to, alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => r.destroy() });
+    const run = () => {
+      const img = this.scene.add.image(x, y + (o.dy ?? 0), tex).setBlendMode(Phaser.BlendModes.ADD).setDepth(19);
+      if (o.tint !== undefined) img.setTint(o.tint);
+      const k = size / img.width;
+      const flat = o.flat ?? 1;
+      img.setScale(k * (o.from ?? 0.35), k * (o.from ?? 0.35) * flat).setAlpha(o.alpha ?? 1).setAngle(Phaser.Math.Between(-12, 12));
+      this.scene.tweens.add({ targets: img, scaleX: k, scaleY: k * flat, duration: Math.min(220, ms * 0.35), ease: 'Cubic.easeOut' });
+      if (o.spin) this.scene.tweens.add({ targets: img, angle: img.angle + o.spin, duration: ms, ease: 'Sine.easeOut' });
+      this.scene.tweens.add({ targets: img, alpha: 0, delay: ms * 0.35, duration: ms * 0.65, ease: 'Sine.easeIn', onComplete: () => img.destroy() });
+    };
+    if (o.delay) this.scene.time.delayedCall(o.delay, run);
+    else run();
   }
 
   /** Result texts still on screen; the next attempt clears them so two results never overlap. */
@@ -130,25 +128,9 @@ export class EnhancementPresentation {
     }
   }
 
-  private shatter(result: EnhanceResult) {
+  private shatter() {
     const { weapon } = this.p;
-    const el = ELEMENT_INFO[result.weaponBefore.element];
     weapon.setVisible(false);
-    for (let i = 0; i < 16; i++) {
-      const sx = weapon.x + Phaser.Math.Between(-180, 180);
-      const sy = weapon.y + Phaser.Math.Between(-10, 10);
-      const shard = this.scene.add
-        .image(sx, sy, 'shard')
-        .setTint(i % 3 === 0 ? el.color : 0xb9bec8)
-        .setScale(Phaser.Math.FloatBetween(0.8, 2.1))
-        .setRotation(Math.random() * Math.PI)
-        .setDepth(21);
-      // short and sharp: the pieces fly out fast and are gone in about half a second
-      const vx = Phaser.Math.Between(-300, 300);
-      this.scene.tweens.add({ targets: shard, x: sx + vx, duration: 560, ease: 'Cubic.easeOut' });
-      this.scene.tweens.add({ targets: shard, y: sy + Phaser.Math.Between(120, 280), duration: 560, ease: 'Quad.easeIn' });
-      this.scene.tweens.add({ targets: shard, angle: Phaser.Math.Between(-540, 540), alpha: 0, duration: 560, onComplete: () => shard.destroy() });
-    }
     const cam = this.scene.cameras.main;
     const dim = this.scene.add.rectangle(cam.width / 2, cam.height / 2, cam.width, cam.height, 0x000000, 0).setDepth(18);
     this.scene.tweens.add({ targets: dim, fillAlpha: 0.45, duration: 90, yoyo: true, hold: 200, onComplete: () => dim.destroy() });
@@ -164,67 +146,9 @@ export class EnhancementPresentation {
     this.scene.tweens.add({ targets: cam, zoom: 1, duration: ms, ease: 'Quad.easeOut' });
   }
 
-  /** Light rays turning out of the anvil (great successes). */
-  private rays(color: number, ms = 900, count = 14, strength = 1) {
-    const { x, y } = this.p.impact;
-    const g = this.scene.add.graphics({ x, y }).setDepth(17).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const w = 0.07;
-      g.fillStyle(color, (i % 2 ? 0.16 : 0.28) * strength);
-      g.fillTriangle(0, 0, Math.cos(a - w) * 900, Math.sin(a - w) * 900, Math.cos(a + w) * 900, Math.sin(a + w) * 900);
-    }
-    g.setScale(0.2).setAlpha(0);
-    this.scene.tweens.add({ targets: g, scale: 1, alpha: 1, duration: 180, ease: 'Cubic.easeOut' });
-    this.scene.tweens.add({ targets: g, angle: 40, duration: ms, ease: 'Sine.easeOut' });
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: ms * 0.45, duration: ms * 0.55, onComplete: () => g.destroy() });
-  }
-
-  /** The screen itself cracks like glass from the anvil (destruction). */
-  private glassCrack() {
-    if (this.reduceMotion) return;
-    const { x, y } = this.p.impact;
-    const g = this.scene.add.graphics().setDepth(29);
-    for (let n = 0; n < 9; n++) {
-      const a = (n / 9) * Math.PI * 2 + Math.random() * 0.5;
-      let px = x;
-      let py = y;
-      g.lineStyle(n % 3 === 0 ? 3 : 1.5, 0xffffff, 0.85);
-      g.beginPath();
-      g.moveTo(px, py);
-      const len = Phaser.Math.Between(160, 420);
-      for (let s = 0; s < 6; s++) {
-        const d = len / 6;
-        const aa = a + Phaser.Math.FloatBetween(-0.35, 0.35);
-        px += Math.cos(aa) * d;
-        py += Math.sin(aa) * d;
-        g.lineTo(px, py);
-      }
-      g.strokePath();
-    }
-    g.setAlpha(0);
-    this.scene.tweens.add({ targets: g, alpha: 1, duration: 40 });
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: 380, duration: 420, onComplete: () => g.destroy() });
-  }
-
-  /** Coloured edges round the screen for a moment (destruction, drops). */
-  private vignette(color: number, strength = 0.5, ms = 520) {
-    if (this.reduceMotion) return;
-    const cam = this.scene.cameras.main;
-    const g = this.scene.add.graphics().setDepth(28).setScrollFactor(0);
-    const W = cam.width;
-    const H = cam.height;
-    for (let i = 0; i < 10; i++) {
-      const t = i * 14;
-      g.lineStyle(16, color, (strength * (10 - i)) / 30).strokeRect(t, t, W - 2 * t, H - 2 * t);
-    }
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: ms * 0.3, duration: ms * 0.7, onComplete: () => g.destroy() });
-  }
-
   /**
-   * Awakening (+10, +20 …), user 2026-11-30: "각성시 마다 연출 더 화려하게". The room darkens, a pillar of light
-   * drops onto the anvil, rays turn, three shock rings go out, a rune circle spins and embers rise.
-   * Grows a little with the milestone tier.
+   * Awakening (+10, +20 …), user 2026-11-30: "각성시 마다 연출 더 화려하게". The room darkens, a painted pillar of
+   * light drops onto the anvil, a rune circle spins flat round it and golden bursts go off. Grows with the tier.
    */
   private awakening(glow: number, tier: number) {
     const { x, y } = this.p.impact;
@@ -237,53 +161,25 @@ export class EnhancementPresentation {
       this.scene.tweens.add({ targets: dim, fillAlpha: 0.5, duration: 120, yoyo: true, hold: 650, onComplete: () => dim.destroy() });
     }
 
-    // a pillar of light from above onto the anvil
-    const beam = this.scene.add.graphics({ x, y }).setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 0; i < 6; i++) {
-      const w = 26 + i * 16;
-      beam.fillStyle(i < 2 ? 0xffffff : glow, 0.34 - i * 0.045);
-      beam.fillRect(-w / 2, -1400, w, 1400 + 30);
+    // the pillar of light, its glowing foot on the anvil
+    if (this.scene.textures.exists('fx-enh_pillar')) {
+      // its glowing pool (93% down the picture) sits on the anvil face
+      const beam = this.scene.add.image(x, y + 10, 'fx-enh_pillar').setOrigin(0.5, 0.93).setBlendMode(Phaser.BlendModes.ADD).setDepth(19);
+      const k = (cam.height * 1.05) / beam.height;
+      beam.setScale(k * 0.2 * s, k).setAlpha(0);
+      this.scene.tweens.add({ targets: beam, alpha: 1, scaleX: k * s, duration: 160, ease: 'Cubic.easeOut' });
+      this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: k * 0.1, delay: 620, duration: 560, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
     }
-    beam.setScale(0.15 * s, 1).setAlpha(0);
-    this.scene.tweens.add({ targets: beam, alpha: 1, scaleX: 1 * s, duration: 140, ease: 'Cubic.easeOut' });
-    this.scene.tweens.add({ targets: beam, alpha: 0, scaleX: 0.05, delay: 520, duration: 520, ease: 'Cubic.easeIn', onComplete: () => beam.destroy() });
-
-    // turning rays in the element colour and gold
-    this.rays(glow, 1300, 18, 1.2);
-    this.rays(0xffd34d, 1100, 10, 0.8);
-
-    // three shock rings, one after another
-    [0, 130, 260].forEach((d, i) =>
-      this.scene.time.delayedCall(d, () => this.ring(i === 1 ? 0xffd34d : i === 2 ? 0xffffff : glow, (3.8 - i * 0.6) * s, 700 + i * 80)),
-    );
-
-    // a rune circle spinning flat round the anvil
-    const rune = this.scene.add.graphics({ x, y: y + 10 }).setDepth(18).setBlendMode(Phaser.BlendModes.ADD);
-    rune.lineStyle(3, glow, 0.9).strokeCircle(0, 0, 120);
-    rune.lineStyle(2, 0xffd34d, 0.8).strokeCircle(0, 0, 100);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      rune.fillStyle(i % 2 ? 0xffffff : 0xffd34d, 0.95).fillCircle(Math.cos(a) * 110, Math.sin(a) * 110, i % 3 === 0 ? 6 : 3.5);
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const b = a + (Math.PI * 2) / 3;
-      rune.lineStyle(1.5, glow, 0.6).lineBetween(Math.cos(a) * 100, Math.sin(a) * 100, Math.cos(b) * 100, Math.sin(b) * 100);
-    }
-    rune.setScale(0.2, 0.08).setAlpha(0);
-    this.scene.tweens.add({ targets: rune, alpha: 1, scaleX: 1.15 * s, scaleY: 0.38 * s, duration: 260, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: rune, angle: 180, duration: 1500, ease: 'Sine.easeInOut' });
-    this.scene.tweens.add({ targets: rune, alpha: 0, delay: 1000, duration: 500, onComplete: () => rune.destroy() });
-
-    // the burst, then embers rising for a second
-    this.burst(Math.round((70 + tier * 22) * s), [glow, 0xffffff, 0xffd34d], { speed: [200, 680], life: 1100, gravity: 160, spread: [0, 360], scale: 0.7 });
-    this.scene.time.delayedCall(220, () => this.burst(40 + tier * 10, [0xffd34d, 0xffffff], { speed: [60, 260], life: 1400, gravity: -260, spread: [230, 310], scale: 0.5 }));
-    this.scene.time.delayedCall(520, () => this.burst(30 + tier * 8, [glow, 0xffffff], { speed: [40, 200], life: 1500, gravity: -200, spread: [220, 320], scale: 0.45 }));
+    // the rune circle, flat on the floor round the anvil, turning
+    this.paint('enh_rune', 300 * s, 1500, { flat: 0.38, spin: 160, dy: 14, from: 0.2 });
+    // golden bursts: the element's colour, then gold
+    this.paint('enh_great', 760 * s, 1300, { tint: glow, spin: 30 });
+    this.paint('enh_great', 560 * s, 1100, { delay: 160, spin: -40 });
+    this.paint('enh_great', 420 * s, 900, { delay: 320, alpha: 0.8 });
 
     this.flash(220, 0xffffff); // neutral, not the element colour
     this.shake(420, 0.012 + Math.min(5, tier) * 0.002);
     this.punch(0.06, 260);
-    this.vignette(0xffd34d, 0.6, 1100);
   }
 
   /** The weapon jumps up in size and settles (bigger for bigger results), with a little twist. */
@@ -353,25 +249,6 @@ export class EnhancementPresentation {
     });
   }
 
-  private crack() {
-    const { weapon } = this.p;
-    const g = this.scene.add.graphics().setDepth(19);
-    g.lineStyle(3, C.danger, 1);
-    for (let n = 0; n < 3; n++) {
-      let x = weapon.x - 120 + n * 110 + Phaser.Math.Between(-20, 20);
-      let y = weapon.y - 18;
-      g.beginPath();
-      g.moveTo(x, y);
-      for (let i = 0; i < 5; i++) {
-        x += Phaser.Math.Between(-12, 12);
-        y += 8;
-        g.lineTo(x, y);
-      }
-      g.strokePath();
-    }
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: 350, duration: 400, onComplete: () => g.destroy() });
-  }
-
   async play(result: EnhanceResult, hooks: PlayHooks): Promise<void> {
     const { swing, sfx, weapon } = this.p;
     const tier = milestoneTier(result.weaponBefore.level);
@@ -395,7 +272,7 @@ export class EnhancementPresentation {
     // 3–7: ONE frame — metal sound, shake, sparks, the new number and the result banner all land together
     sfx.strike(tier);
     this.shake(120 + tier * 30, 0.004 + tier * 0.0016);
-    this.ring(0xffe2a0, 0.9, 140);
+    this.paint('enh_success', 200 + tier * 30, 260, { alpha: 0.85 });
     this.punch(0.02 + tier * 0.006);
     swing.recover();
     hooks.onImpact();
@@ -415,12 +292,10 @@ export class EnhancementPresentation {
         else if (result.miracle) sfx.either('ENH-11', () => sfx.great());
         else sfx.great();
         this.flash(120, 0xffd34d);
-        this.rays(result.divine ? 0xfff0a0 : 0xffd34d, result.divine ? 1300 : 900, result.divine ? 20 : 14);
         this.punch(0.06, 160);
         this.shake(200, 0.012 + tier * 0.002);
-        this.ring(0xffd34d, 3.2, 420);
-        this.ring(0xffffff, 1.8, 260);
-        this.burst(Math.round(70 * density), [0xffd34d, 0xffe9a8, 0xffffff], { speed: [220, 700], life: 700 });
+        this.paint('enh_great', (result.divine ? 860 : 680) * density ** 0.3, result.divine ? 1300 : 900, { spin: 25 });
+        this.paint('enh_success', 380, 420, { delay: 60 });
         weapon.flare(0xffd34d, 1.4);
         this.pop(1.45, 520);
         // skill-made great successes say where they came from
@@ -435,7 +310,7 @@ export class EnhancementPresentation {
         // 기적의 불꽃 / 과열 단조 actually fired (QA 2026-11-27): its own tag and colour above the result,
         // so it never reads like a plain great success from the table
         if (result.miracle && !result.divine) {
-          this.ring(0xff7ad9, 2.6, 380);
+          this.paint('enh_great', 460, 700, { tint: 0xff7ad9, delay: 120 });
           // under the result; further down when a milestone banner takes that spot
           this.banner('✦ 기적의 불꽃 발동', '성공이 대성공으로 바뀌었다', 0xff8ae0, 30, result.milestone ? 178 : 92, 1100);
         }
@@ -445,22 +320,19 @@ export class EnhancementPresentation {
         // short: one ping, a quick burst, the number
         sfx.success();
         this.pop(1.22);
-        this.ring(0xff9a3c, 2.0, 300);
-        this.burst(Math.round(30 * density), [0xff9a3c, 0xffc46b, 0xff6a1f], { life: 420 });
+        this.paint('enh_success', 400 * density ** 0.3, 460);
         weapon.flare(0xff9a3c, 0.7);
-        if (tier >= 1) this.rays(0xff9a3c, 520, 10, 0.5);
+        if (tier >= 1) this.paint('enh_great', 420, 560, { tint: 0xff9a3c, alpha: 0.5 });
         this.banner(info.name, `+${before} → +${after}${renamed}`, info.color, 50, 0, 520);
         break;
       case 'keep':
         sfx.keep();
-        this.burst(Math.round(10 * density), [0x9a8d7a, 0xc9b79a], { speed: [60, 200], life: 320 });
+        this.paint('enh_success', 200, 320, { tint: 0x9a8d7a, alpha: 0.5 });
         this.banner(info.name, `+${before} 그대로`, info.color, 42, 0, 480);
         break;
       case 'down':
         sfx.down();
-        this.crack();
-        this.vignette(0xff3a3a, 0.35, 420);
-        this.burst(Math.round(14 * density), [0xff4a4a, 0x8a1a1a], { speed: [80, 260], life: 420 });
+        this.paint('enh_down', 420, 560);
         // at +0 there is nothing lower: say so instead of "+0 → +0" (QA 2026-11-20)
         this.banner(info.name, before === after ? `+${before} · 최저 단계로 유지` : `+${before} → +${after}${renamed}`, info.color, 48, 0, 560);
         break;
@@ -470,9 +342,8 @@ export class EnhancementPresentation {
         sfx.silence(260);
         this.flash(160, C.danger);
         this.shake(240, 0.016);
-        this.shatter(result);
-        this.glassCrack();
-        this.vignette(0xff1a1a, 0.7, 760);
+        this.shatter();
+        this.paint('enh_destroy', 820, 820, { spin: 12 });
         this.punch(0.07, 200);
         this.banner(
           info.name,
@@ -492,7 +363,7 @@ export class EnhancementPresentation {
             weapon.setVisible(true).setAlpha(0);
             this.scene.tweens.add({ targets: weapon, alpha: 1, duration: 360 });
             weapon.flare(0xff4fa0, 1.2);
-            this.ring(0xff4fa0, 2.6, 460);
+            this.paint('enh_great', 460, 700, { tint: 0xff4fa0 });
           });
         }
         break;

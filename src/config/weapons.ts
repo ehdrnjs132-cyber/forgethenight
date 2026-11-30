@@ -48,8 +48,7 @@ export const DROP_CLASSES: readonly WeaponClass[] = ['sword'];
 
 /** The morning delivery, element random (was one per class, decision #3). */
 // 2 since 2026-11-27: with a 4-slot rack a third weapon was mostly auto-sold for 10G.
-// 1 since 2026-11-30 (user: "아침에 무기걸이에는 1개만, 파괴되면 무기받기 2번 직접")
-export const DAILY_GRANT: readonly WeaponClass[] = ['sword'];
+export const DAILY_GRANT: readonly WeaponClass[] = ['sword', 'sword'];
 
 /**
  * Weapon rack: 4 slots, 3 open at the start; the merchant's key opens the fourth

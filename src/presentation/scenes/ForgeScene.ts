@@ -1265,18 +1265,14 @@ export class ForgeScene extends Phaser.Scene {
 
       if (sel && this.textures.exists('fx-rack_select')) {
         // a painted fire frame around the chosen slot (user 2026-11-30: "하이라이트 연출이 약해, 힉스필드에서"),
-        // breathing, with a soft warm light inside
-        const inner = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-        for (let k = 3; k >= 1; k--) inner.fillStyle(C.goldHi, 0.05 * k).fillEllipse(0, -6, SW * (0.6 + k * 0.12), SH * (0.45 + k * 0.15));
+        // breathing (the painted frame only, no glow drawn in code)
         const frame = this.add.image(0, 0, 'fx-rack_select').setOrigin(0.5, 0.53).setBlendMode(Phaser.BlendModes.ADD);
         // the frame line spans ~93% × 56% of the picture
         const fx = (SW + 12) / (frame.width * 0.93);
         const fy = (SH + 8) / (frame.height * 0.56);
         frame.setScale(fx, fy);
-        parts.push(inner);
         topFx = frame;
         this.tweens.add({ targets: frame, alpha: { from: 1, to: 0.7 }, scaleX: fx * 1.025, scaleY: fy * 1.05, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.tweens.add({ targets: inner, alpha: 0.5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       } else if (sel) {
         // firelight on the chosen weapon instead of a selection box
         const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
@@ -1415,7 +1411,7 @@ export class ForgeScene extends Phaser.Scene {
       this.nameText.setText('기본 대장장이 망치').setColor(css(C.text));
       this.nextText.setText('보유한 무기가 없습니다');
     }
-    this.emptyText.setText(none ? '강화·판매 불가 · 무기가 없을 때만 사용합니다\n이 망치로 밤을 버티면 내일 아침 새 무기 1자루가 도착합니다' : '');
+    this.emptyText.setText(none ? '강화·판매 불가 · 무기가 없을 때만 사용합니다\n이 망치로 밤을 버티면 내일 아침 새 무기 2자루가 도착합니다' : '');
     this.starterHammer.setVisible(none);
   }
 

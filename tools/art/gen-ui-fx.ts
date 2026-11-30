@@ -7,6 +7,36 @@ import { writeFileSync } from 'node:fs';
 const CLI = process.platform === 'win32' ? 'higgsfield.cmd' : 'higgsfield';
 
 const JOBS: Record<string, { prompt: string; aspect: string }> = {
+  enh_great: {
+    aspect: '1:1',
+    prompt:
+      'A huge radiant golden starburst explosion for a legendary success: a blinding white-gold core, long sharp golden light rays shooting out in all directions, a bright shock ring, golden sparkles and star twinkles. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
+  enh_success: {
+    aspect: '1:1',
+    prompt:
+      'A hot orange forge impact flash for a successful hammer strike: a bright orange-yellow burst at the centre with fiery sparks and small flame tongues flying outward in a ring, a thin glowing shock ring. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
+  enh_down: {
+    aspect: '1:1',
+    prompt:
+      'A cracked red impact flash for a failure: a dark red and crimson burst at the centre with jagged glowing red crack lines spreading outward like broken glass, a few dim red embers. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
+  enh_destroy: {
+    aspect: '1:1',
+    prompt:
+      'A violent shattering explosion for a destroyed sword: a red-white blast at the centre, sharp glowing metal shards and red-hot fragments flying outward, jagged crimson crack lightning, dark smoke edges glowing red. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
+  enh_pillar: {
+    aspect: '9:16',
+    prompt:
+      'A tall vertical pillar of holy golden-white light beaming down from the very top to a bright glowing pool at the bottom centre, sparkling motes rising inside the beam, soft wide golden glow around it. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
+  enh_rune: {
+    aspect: '1:1',
+    prompt:
+      'A glowing golden magic summoning circle seen from straight above: concentric rings, Norse runes and Celtic knot patterns around the edge, a hexagram star inside, bright gold lines with a soft glow. Hand-painted 2D fantasy game VFX, bright glowing core, soft bloom, crisp sparks. Centered, fully inside the frame with empty black margin. Pure solid black background, nothing else, no text, no objects, no weapon.',
+  },
   rack_select: {
     aspect: '21:9',
     prompt:

@@ -73,8 +73,7 @@ export const RENT = { base: 150, growth: 1.16, firstAfter: 5, minGap: 5, maxGap:
 
 /** Weapons per day (user decision 2026-11-19: up to 6): the morning delivery plus free ones from the forge button. */
 // 2026-11-27: 4 with the rack cut to 4 slots (the morning brings 2, the forge button 2 more)
-// 2026-11-30: 3 — the morning brings 1, the forge button 2 more
-export const DAILY_WEAPON_LIMIT = 3;
+export const DAILY_WEAPON_LIMIT = 4;
 
 /** Night gamble (user decision 2026-11-19): win → gold × winMul, lose → gold × loseMul. */
 export const NIGHT_STAKE = { winMul: 1.5, loseMul: 0.5 };
