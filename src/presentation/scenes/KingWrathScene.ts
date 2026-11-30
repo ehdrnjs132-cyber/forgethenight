@@ -32,6 +32,12 @@ export class KingWrathScene extends Phaser.Scene {
     const kingY = H * (W < H ? 0.6 : 0.7);
 
     this.add.rectangle(W / 2, H / 2, W, H, 0x000000);
+    // the forge with its door broken in, blood-red light and the guards outside (2026-11-30)
+    if (this.textures.exists('art-king_bg')) {
+      const bg = this.add.image(W / 2, H / 2, 'art-king_bg').setAlpha(0);
+      bg.setScale(Math.max(W / bg.width, H / bg.height));
+      this.tweens.add({ targets: bg, alpha: 0.75, duration: 900, ease: 'Sine.easeOut' });
+    }
 
     // a red glow behind him, like the throne room burning (many faint layers, so no visible bands)
     const glow = this.add.graphics().setAlpha(0);

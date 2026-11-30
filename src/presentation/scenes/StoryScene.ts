@@ -44,6 +44,7 @@ export class StoryScene extends Phaser.Scene {
   private morningTint!: Phaser.GameObjects.Rectangle;
   private glow!: Phaser.GameObjects.Graphics;
   private king!: KingParts;
+  private kingBg: Phaser.GameObjects.Image | null = null;
   private kingScale = 1;
   private morr: Phaser.GameObjects.Image | null = null;
   private nameTag!: Phaser.GameObjects.Container;
@@ -79,6 +80,12 @@ export class StoryScene extends Phaser.Scene {
     }
     this.morningTint = this.add.rectangle(W / 2, H / 2, W, H, 0xffb36a, 0).setBlendMode(Phaser.BlendModes.ADD);
     this.night = this.add.rectangle(W / 2, H / 2, W, H, 0x05030a, this.opts.morning ? 0.25 : 0.86);
+    // when the king bursts in, the forge turns into his scene: door broken, red light, guards (2026-11-30)
+    this.kingBg = null;
+    if (this.textures.exists('art-king_bg')) {
+      this.kingBg = this.add.image(W / 2, H / 2, 'art-king_bg').setAlpha(0);
+      this.kingBg.setScale(Math.max(W / this.kingBg.width, H / this.kingBg.height));
+    }
     if (this.opts.morning) this.morningTint.setAlpha(0.12);
     this.add.rectangle(W / 2, H / 2, W, H, 0, 0).setInteractive().on('pointerdown', () => this.advance());
 
@@ -229,6 +236,7 @@ export class StoryScene extends Phaser.Scene {
         this.cameras.main.shake(420, 0.016);
         this.cameras.main.flash(240, 120, 0, 0);
         this.glow.setAlpha(1);
+        if (this.kingBg) this.tweens.add({ targets: this.kingBg, alpha: 0.85, duration: 380 });
         this.tweens.add({ targets: king, alpha: 1, scale: k, duration: 520, ease: 'Cubic.easeOut' });
         this.tweens.add({ targets: rim, alpha: { from: 0.6, to: 1 }, duration: 160, yoyo: true, repeat: -1 });
         this.time.delayedCall(600, () => {
@@ -254,7 +262,7 @@ export class StoryScene extends Phaser.Scene {
         this.perkCards();
         break;
       case 'kingLeaves':
-        this.tweens.add({ targets: [king, this.glow], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
+        this.tweens.add({ targets: [king, this.glow, ...(this.kingBg ? [this.kingBg] : [])], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
         break;
       case 'morning': {
         this.sfx.cue('STY-02');

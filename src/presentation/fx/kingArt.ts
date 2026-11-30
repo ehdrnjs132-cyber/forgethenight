@@ -13,8 +13,45 @@ export interface KingParts {
   mouth: Phaser.GameObjects.Graphics;
 }
 
+/**
+ * The painted tyrant king (art-king, user 2026-11-30: "공포스러운 왕 캐릭터"). Same parts as the drawn one so the
+ * scenes animate it the same way: the eyes are burning glows over his painted red eyes, the "grin" a gold
+ * flash on his teeth, the rim a red halo behind him. Positions are shares of public/assets/world/king.png.
+ */
+const KING_ART = { eyeL: [0.486, 0.172], eyeR: [0.55, 0.17], mouth: [0.523, 0.209], height: 1150 } as const;
+
+function paintedKing(scene: Phaser.Scene, x: number, y: number): KingParts {
+  const king = scene.add.container(x, y);
+  const img = scene.add.image(0, -180, 'art-king');
+  const s = KING_ART.height / img.height;
+  const wd = img.width * s;
+  // the eyes sit on the container's eye line (y -180), centred between them
+  const midX = (KING_ART.eyeL[0] + KING_ART.eyeR[0]) / 2;
+  img.setScale(s).setOrigin(midX, (KING_ART.eyeL[1] + KING_ART.eyeR[1]) / 2);
+  const ex = (KING_ART.eyeR[0] - KING_ART.eyeL[0]) * wd * 0.5;
+
+  const rim = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+  for (let i = 6; i >= 1; i--) rim.fillStyle(0xff2a1a, 0.018 * i).fillEllipse(0, 120, 520 + i * 90, 900 + i * 90);
+  king.add([rim, img]);
+
+  const eyes = scene.add.container(0, -180);
+  const eyeGlow = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  for (const e of [-ex, ex]) for (let i = 4; i >= 1; i--) eyeGlow.fillStyle(0xff3a1a, 0.14 * i).fillEllipse(e, 0, 30 + i * 22, 14 + i * 10);
+  eyes.add(eyeGlow);
+  eyes.setScale(1, 0.05);
+  king.add(eyes);
+
+  const mouth = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  const my = (KING_ART.mouth[1] - (KING_ART.eyeL[1] + KING_ART.eyeR[1]) / 2) * img.height * s - 180;
+  const mx = (KING_ART.mouth[0] - midX) * wd;
+  for (let i = 4; i >= 1; i--) mouth.fillStyle(0xffc24a, 0.12 * i).fillEllipse(mx, my, 60 + i * 30, 24 + i * 12);
+  king.add(mouth);
+  return { king, rim, eyes, eyeGlow, mouth };
+}
+
 /** The king at (x, y) (the line of his shoulders). Eyes start closed (scaleY 0.05), the grin hidden. */
 export function drawKing(scene: Phaser.Scene, x: number, y: number): KingParts {
+  if (scene.textures.exists('art-king')) return paintedKing(scene, x, y);
   const king = scene.add.container(x, y);
   const body = scene.add.graphics();
   // cloak and shoulders
