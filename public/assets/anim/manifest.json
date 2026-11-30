@@ -89,7 +89,7 @@
   },
   {
     "key": "forge_strike_side",
-    "frameW": 424,
+    "frameW": 414,
     "frameH": 440,
     "frames": 28,
     "fps": 30,
@@ -99,14 +99,14 @@
       "x0": 16,
       "y0": 14,
       "x1": 657,
-      "y1": 679,
+      "y1": 696,
       "vw": 768,
       "vh": 768
     }
   },
   {
     "key": "forge_strike_jump",
-    "frameW": 424,
+    "frameW": 414,
     "frameH": 440,
     "frames": 26,
     "fps": 30,
@@ -116,7 +116,39 @@
       "x0": 16,
       "y0": 14,
       "x1": 657,
-      "y1": 679,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_rest",
+    "frameW": 414,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 16,
+      "y0": 14,
+      "x1": 657,
+      "y1": 696,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "forge_tired",
+    "frameW": 414,
+    "frameH": 440,
+    "frames": 26,
+    "fps": 24,
+    "loop": false,
+    "box": {
+      "x0": 16,
+      "y0": 14,
+      "x1": 657,
+      "y1": 696,
       "vw": 768,
       "vh": 768
     }

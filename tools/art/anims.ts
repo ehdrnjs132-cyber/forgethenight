@@ -105,6 +105,34 @@ export const ANIMS: AnimSpec[] = [
     action:
       'the blacksmith taps the anvil top twice quickly with small strikes, then winds up high and delivers one big heavy blow onto the middle of the anvil top, the hammer head stops on the anvil face and stays resting there; the anvil itself never moves, his feet stay planted',
   },
+  // 2026-11-30: resting and exhausted poses from the SAME key frame and crop as the strikes, so size, colour and
+  // detail match (the separate stills looked different). The forge plays the clip, then loops its last frames.
+  {
+    key: 'forge_rest',
+    subject: 'smith_side',
+    loop: false,
+    frames: 26,
+    fps: 24,
+    chroma: '00b050',
+    cellH: 440,
+    resolution: '720p',
+    boxGroup: 'smith',
+    action:
+      'the blacksmith slowly lowers the raised hammer, rests its head on the floor beside his feet and leans on the handle with both hands, relaxing, then breathes calmly and stays in that relaxed resting pose; the anvil itself never moves',
+  },
+  {
+    key: 'forge_tired',
+    subject: 'smith_side',
+    loop: false,
+    frames: 26,
+    fps: 24,
+    chroma: '00b050',
+    cellH: 440,
+    resolution: '720p',
+    boxGroup: 'smith',
+    action:
+      'the blacksmith, completely exhausted, lets the hammer drop to the floor and slumps down to sit on the floor next to the anvil, shoulders sagging, head hanging, panting heavily and staying slumped there; the anvil itself never moves',
+  },
   ...hero('sword', 'performs one single fast horizontal sword slash to the right, strong wind-up, sharp swing, short follow-through, then stops', 12),
   ...hero('spear', 'performs one single fast forward spear thrust to the right, the spear stabs out and pulls back once', 12),
   ...hero('axe', 'performs one single powerful full spinning axe attack, turning around once with the axe swung wide, ending facing right again', 14),

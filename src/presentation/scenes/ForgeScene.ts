@@ -83,14 +83,15 @@ const STAGE = PORTRAIT ? { x: 340, bottom: 752 + EXTRA - LIFT, height: 344 + EXT
  * Portrait dock, measured up from the bottom edge: odds, stones / skills, the action row
  * (판매 · 강화) and 다음 날 on its own row so a fast run of 강화 taps never ends the day by mistake.
  */
+// 2026-11-30: the 다음 날 row is gone (a small one sits in the top bar, a big one appears when worn out);
+// its room went to a taller odds panel and bigger 판매 · 강화
 const PB = {
-  oddsY: H - SAFE_BOTTOM - 370,
-  stonesY: H - SAFE_BOTTOM - 216,
-  enhanceY: H - SAFE_BOTTOM - 130,
-  rowY: H - SAFE_BOTTOM - 32,
+  oddsY: H - SAFE_BOTTOM - 372,
+  stonesY: H - SAFE_BOTTOM - 180,
+  enhanceY: H - SAFE_BOTTOM - 74,
 };
 /** Portrait action row: side buttons and the gap between them and 강화. */
-const ACT = { side: 190, gap: 12, h: 104, dayH: 64 };
+const ACT = { side: 200, gap: 12, h: 132 };
 
 /**
  * Shelf centres and sizes measured on the painted rack in forge_rack_bg (1280×720 screen space),
@@ -677,8 +678,48 @@ export class ForgeScene extends Phaser.Scene {
       let mode: 'work' | 'rest' | 'tired' = 'work';
       let lastWork = this.time.now;
       let idleTween: Phaser.Tweens.Tween | null = null;
+      // The poses as clips of the same video crop as the strikes (2026-11-30): the smith lowers his hammer and
+      // leans on it, or drops it and slumps down; then the last frames breathe back and forth. Same size,
+      // colour and anvil as the strikes. The painted stills stay as the fallback.
+      const clip = (m: 'rest' | 'tired') => {
+        const k2 = `anim-forge_${m}`;
+        if (!this.textures.exists(k2) || this.textures.get(k2).get(0).width !== cellW) return null;
+        const n = info(k2)?.frames ?? this.textures.get(k2).frameTotal - 1;
+        if (!this.anims.exists(`enter-${m}`)) {
+          this.anims.create({ key: `enter-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: 0, end: n - 1 }), frameRate: 20 });
+          this.anims.create({ key: `idle-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: Math.max(0, n - 6), end: n - 1 }), frameRate: 6, yoyo: true, repeat: -1 });
+          this.anims.create({ key: `leave-${m}`, frames: this.anims.generateFrameNumbers(k2, { start: n - 1, end: 0 }), frameRate: 60 });
+        }
+        return k2;
+      };
+      const clips = { rest: clip('rest'), tired: clip('tired') };
+      /** Getting up from a pose before the strike: the clip backwards, quickly. */
+      const standUp = (): Promise<void> => {
+        if (mode === 'work' || !clips[mode]) return Promise.resolve();
+        const from = mode;
+        mode = 'work';
+        return new Promise((resolve) => {
+          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => resolve());
+          sp.play(`leave-${from}`);
+        });
+      };
       const setMode = (m: 'work' | 'rest' | 'tired') => {
         if (m === mode) return;
+        const c = m === 'work' ? null : clips[m];
+        if (c || (m === 'work' && clips[mode as 'rest' | 'tired'])) {
+          mode = m;
+          if (!c) {
+            sp.stop();
+            sp.setTexture(key, 0).setScale(k);
+            breathe.resume();
+            return;
+          }
+          breathe.pause();
+          sp.setScale(k);
+          sp.play(`enter-${m}`);
+          sp.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => mode === m && sp.play(`idle-${m}`));
+          return;
+        }
         mode = m;
         idleTween?.stop();
         idleTween = null;
@@ -712,8 +753,9 @@ export class ForgeScene extends Phaser.Scene {
       let back: Phaser.Time.TimerEvent | null = null;
       let liftDone: (() => void) | null = null;
       this.swing = {
-        raise: (great?: boolean) => {
+        raise: async (great?: boolean) => {
           lastWork = this.time.now;
+          await standUp();
           setMode('work');
           breathe.pause();
           back?.remove();
@@ -834,11 +876,11 @@ export class ForgeScene extends Phaser.Scene {
     OUTCOMES.forEach((o, i) => {
       const cx = 20 + colW * i + colW / 2;
       const dot = this.add.graphics();
-      dot.fillStyle(OUTCOME_INFO[o].color, 1).fillCircle(cx - 32, PB.oddsY + 32, 7);
-      label(this, cx - 22, PB.oddsY + 32, OUTCOME_INFO[o].name, 18, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
-      this.oddsTexts[o] = label(this, cx, PB.oddsY + 66, '', 25, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0.5, 0.5] });
+      dot.fillStyle(OUTCOME_INFO[o].color, 1).fillCircle(cx - 36, PB.oddsY + 38, 8);
+      label(this, cx - 25, PB.oddsY + 38, OUTCOME_INFO[o].name, 21, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
+      this.oddsTexts[o] = label(this, cx, PB.oddsY + 80, '', 32, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0.5, 0.5] });
     });
-    this.statsText = label(this, W / 2, PB.oddsY + 108, '', 12, C.dim, { origin: [0.5, 0.5], wrap: W - 40, align: 'center' });
+    this.statsText = label(this, W / 2, PB.oddsY + 136, '', 13, C.dim, { origin: [0.5, 0.5], wrap: W - 40, align: 'center' });
     this.stoneTitle = label(this, 20, PB.stonesY, '사용', 13, C.mute, { weight: 700, origin: [0, 0.5] });
     ENHANCE_ITEMS.forEach((item, i) => {
       const chip = new StoneChip(this, 64 + i * 100, PB.stonesY - 16, 94, 32, item, () => this.toggleStone(item));
@@ -848,10 +890,10 @@ export class ForgeScene extends Phaser.Scene {
     // the action row (2026-11-27): 판매 · [ 강화 ] — the big button on the right, under the thumb;
     // no 장착 (the best weapon always goes into a fight)
     const wide = W - 32 - ACT.side - ACT.gap;
-    this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 26, sub: ' ', subSize: 20, onClick: () => this.trySell() });
-    this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 44, sub: ' ', subSize: 22, onClick: () => this.clickEnhance() });
-    // 다음 날 on its own row under them: never hit by a fast run of 강화 taps
-    this.sleepBtn = new Button(this, W / 2, PB.rowY, W - 32, ACT.dayH, '다음 날 ▶', { variant: 'dark', size: 26, onClick: () => this.openEvening() });
+    this.sellBtn = new Button(this, 16 + ACT.side / 2, PB.enhanceY, ACT.side, ACT.h, '판매', { variant: 'dark', size: 32, sub: ' ', subSize: 25, onClick: () => this.trySell() });
+    this.enhanceBtn = new Button(this, W - 16 - wide / 2, PB.enhanceY, wide, ACT.h, '강화', { variant: 'gold', size: 54, sub: ' ', subSize: 27, onClick: () => this.clickEnhance() });
+    // 다음 날: small, up in the top bar between DAY and the gold, far from the 강화 thumb (2026-11-30)
+    this.sleepBtn = new Button(this, 398, 40, 116, 56, '다음 날 ▶', { variant: 'dark', size: 19, onClick: () => this.openEvening() });
     this.splitBtn = new Button(this, W - 16 - 80 - 168, PB.stonesY, 160, 36, '운명 분열', { variant: 'ghost', size: 14, onClick: () => this.toggleSplit() });
     this.godBtn = new Button(this, W - 16 - 80, PB.stonesY, 160, 36, '신의 망치', { variant: 'ghost', size: 14, onClick: () => this.toggleGodHammer() });
   }
@@ -950,8 +992,11 @@ export class ForgeScene extends Phaser.Scene {
     const call = s.phase === 'day' && staminaStarted(s) && this.staminaNow() <= 0 && !this.animating;
     if (call === this.restCalling) return;
     this.restCalling = call;
-    this.sleepBtn?.setHighlight(call);
-    if (!PORTRAIT) return;
+    if (!PORTRAIT) {
+      this.sleepBtn?.setHighlight(call);
+      return;
+    }
+    this.sleepBtn?.setVisible(!call);
     if (call && !this.restBig) {
       // over the fireplace, above the smith's head: big but see-through
       const y = ForgeScene.SB.y + 150;
@@ -1285,7 +1330,7 @@ export class ForgeScene extends Phaser.Scene {
       // landscape: one long bar per row; portrait: a short bar under each column
       const colW = (W - 40) / OUTCOMES.length;
       const bx = PORTRAIT ? 20 + colW * i + 10 : RIGHT.x + 20;
-      const by = PORTRAIT ? PB.oddsY + 86 : y;
+      const by = PORTRAIT ? PB.oddsY + 108 : y;
       const bw = PORTRAIT ? colW - 20 : RIGHT.w - 40;
       const bh = PORTRAIT ? 9 : 6;
       g.fillStyle(0x0a0807, 1);
