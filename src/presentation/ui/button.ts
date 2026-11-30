@@ -89,8 +89,16 @@ export class Button extends Phaser.GameObjects.Container {
     this.main = label(scene, 0, opts.sub ? -Math.round(subSize * 0.75) : 0, text, size, look.text, { weight: 700, origin: [0.5, 0.5] });
     this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, opts.sub, subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
     this.add([...(this.plate ? [this.plate] : []), this.bg, this.main, ...(this.subText ? [this.subText] : [])]);
-    // light text on the painted plates gets a dark edge so it reads on wood and gold alike
-    if (this.plate && opts.variant !== 'gold') for (const t of [this.main, this.subText]) t?.setStroke('#1a0c05', 4);
+    this.mainSize = size;
+    this.subSize = subSize;
+    if (this.plate) {
+      // painted plates: dark brown on gold, warm cream with a dark edge on wood, both fully opaque
+      const gold = opts.variant === 'gold';
+      this.main.setColor(gold ? '#2a1204' : '#fff1d6').setStroke(gold ? '#ffe2a0' : '#140904', gold ? 2 : 5);
+      this.subText?.setColor(gold ? '#4a2408' : '#f3d9a6').setStroke(gold ? '#ffe2a0' : '#140904', gold ? 1.5 : 4);
+      this.subText?.setFontStyle('700');
+    }
+    this.fit();
     this.setSize(bw, bh);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerover', () => { this.hover = true; this.redraw(); });
@@ -209,8 +217,8 @@ export class Button extends Phaser.GameObjects.Container {
         g.lineStyle(3, 0x7fd4ff, 1);
         g.strokeRoundedRect(-this.bw / 2 - 4, -this.bh / 2 - 4 + dy, this.bw + 8, this.bh + 8, 12);
       }
-      this.main.y = (this.subText ? -9 : 0) + dy;
-      if (this.subText) this.subText.y = (this.opts.size ?? 18) * 0.55 + 4 + dy;
+      this.main.y = this.mainY + dy;
+      if (this.subText) this.subText.y = this.subY + dy;
       return;
     }
     if (this.opts.variant === 'gold' && this.enabled) {
@@ -226,13 +234,50 @@ export class Button extends Phaser.GameObjects.Container {
       g.lineStyle(3, 0x7fd4ff, 1);
       g.strokeRoundedRect(-this.bw / 2 - 4, -this.bh / 2 - 4 + dy, this.bw + 8, this.bh + 8, 12);
     }
-    this.main.y = (this.subText ? -9 : 0) + dy;
-    if (this.subText) this.subText.y = (this.opts.size ?? 18) * 0.55 + 4 + dy;
+    this.main.y = this.mainY + dy;
+    if (this.subText) this.subText.y = this.subY + dy;
+  }
+
+  private mainSize = 18;
+  private subSize = 12;
+  private mainY = 0;
+  private subY = 0;
+
+  /**
+   * Fit the label inside the frame: the painted border is measured off the plate's scale, the fonts shrink
+   * until both lines fit the inner box, and the pair is centred in it (2026-11-30: text ran over the frame).
+   */
+  private fit() {
+    // the plate art has a ~24 px border top/bottom and ~40 px at the sides (152 px tall source)
+    const by = this.plate ? Math.max(4, 24 * this.plate.scaleY) : 3;
+    const bx = this.plate ? Math.max(8, 40 * this.plate.scaleX) : 8;
+    const innerW = this.bw - bx * 2;
+    const innerH = this.bh - by * 2;
+    const sub = this.subText && this.subText.text.trim() ? this.subText : null;
+    let ms = this.mainSize;
+    let ss = this.subSize;
+    const heightOf = () => ms * 1.08 + (sub ? 1 + ss * 1.1 : 0);
+    for (let i = 0; i < 40; i++) {
+      this.main.setFontSize(ms);
+      sub?.setFontSize(ss);
+      const wide = this.main.width > innerW || (sub ? sub.width > innerW : false);
+      if (!wide && heightOf() <= innerH) break;
+      if (ms <= 9) break;
+      ms -= 1;
+      ss = Math.max(8, ss - (sub && sub.width > innerW ? 1 : 0.5));
+    }
+    const total = heightOf();
+    const top = -total / 2;
+    this.mainY = top + (ms * 1.08) / 2;
+    this.subY = top + ms * 1.08 + 1 + (ss * 1.1) / 2;
+    if (!sub) this.mainY = 0;
+    this.subText?.setVisible(!!sub);
   }
 
   setEnabled(on: boolean): this {
     this.enabled = on;
-    this.setAlpha(on ? 1 : 0.42);
+    // disabled: dimmed but still readable (0.42 made the labels vanish on the painted plates)
+    this.setAlpha(on ? 1 : this.plate ? 0.62 : 0.42);
     if (this.input) this.input.cursor = on ? 'pointer' : 'default';
     this.redraw();
     return this;
@@ -243,8 +288,11 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   setLabel(text: string, sub?: string): this {
+    if (this.main.text === text && (sub === undefined || this.subText?.text === sub)) return this;
     this.main.setText(text);
     if (this.subText && sub !== undefined) this.subText.setText(sub);
+    this.fit();
+    this.redraw();
     return this;
   }
 }
