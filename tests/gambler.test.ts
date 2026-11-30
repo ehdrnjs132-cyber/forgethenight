@@ -49,7 +49,7 @@ describe('gambler', () => {
     throw new Error('no winning seed');
   });
 
-  it('up to three tries; three X in a row and the run ends at the rent', () => {
+  it('up to GAMBLER.rescueTries tries; all X in a row and the run ends at the rent', () => {
     for (let seed = 1; seed < 400; seed++) {
       const r = playUntilDone(eve(10, { rng: seed, ...EARLY }));
       if (r.win) continue;

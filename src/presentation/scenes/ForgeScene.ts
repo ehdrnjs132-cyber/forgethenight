@@ -1950,7 +1950,7 @@ export class ForgeScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** The cursed weapon the last rent brought, told before the 하사품 talk. */
+  /** The cursed weapon the last rent brought, told after the 하사품 pick. */
   private cursedGift: { line: SpecialLine; waits: boolean } | null = null;
 
   private announceRent() {
@@ -1979,18 +1979,13 @@ export class ForgeScene extends Phaser.Scene {
    */
   private kingPerkTalk() {
     const o = this.core.state.perkOffer;
-    if (!o || this.leaving) return;
+    if (this.leaving) return;
+    // no cards this visit: the cursed weapon (if any) came at once
+    if (!o) return this.kingCursedTalk();
     const first = !this.core.hasSeen(KING_PERK_SEEN_ID);
-    // 왕의 저주받은 무기 (odd-numbered rents) comes first; its long version is marked seen with the 하사품 one
-    const gift = this.cursedGift;
-    this.cursedGift = null;
-    const giftFirst = !!gift && !this.core.hasSeen(KING_CURSED_SEEN_ID);
-    if (giftFirst) this.core.markSeen(KING_CURSED_SEEN_ID);
-    const cursed = gift ? kingCursedLines(gift.line, giftFirst, gift.waits) : [];
-    if (gift) this.refresh();
     const data: StoryData = {
       next: 'Forge',
-      lines: [...cursed, ...(first ? KING_PERK_FIRST : KING_PERK_SHORT[o.rentNo % KING_PERK_SHORT.length])],
+      lines: first ? KING_PERK_FIRST : KING_PERK_SHORT[o.rentNo % KING_PERK_SHORT.length],
       overlay: true,
       morning: true,
       seenId: first ? KING_PERK_SEEN_ID : undefined,
@@ -2001,10 +1996,31 @@ export class ForgeScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  /** The king's cursed weapon of this visit, now on the rack (or waiting for room). */
+  private kingCursedTalk() {
+    const gift = this.cursedGift;
+    this.cursedGift = null;
+    if (!gift || this.leaving) return;
+    const first = !this.core.hasSeen(KING_CURSED_SEEN_ID);
+    if (first) this.core.markSeen(KING_CURSED_SEEN_ID);
+    const waits = (this.core.state.cursedPending ?? []).length > 0;
+    const data: StoryData = { next: 'Forge', lines: kingCursedLines(gift.line, first, waits), overlay: true, morning: true, onDone: () => this.refresh() };
+    this.scene.launch('Story', data);
+    this.scene.bringToTop('Story');
+    this.scene.pause();
+  }
+
   /** The three 하사품 cards over the blurred forge. */
   private openPerks() {
     if (!this.core.state.perkOffer || this.leaving || this.scene.isActive('Perk')) return;
-    const data: PerkData = { returnTo: 'Forge', onDone: () => this.refresh() };
+    const data: PerkData = {
+      returnTo: 'Forge',
+      onDone: () => {
+        this.refresh();
+        // 왕의 저주받은 무기 (odd-numbered rents): handed over after the 하사품 pick (user 2026-11-30)
+        this.time.delayedCall(150, () => this.kingCursedTalk());
+      },
+    };
     this.scene.launch('Perk', data);
     this.scene.bringToTop('Perk');
     this.scene.pause();

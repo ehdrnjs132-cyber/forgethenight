@@ -97,7 +97,7 @@ export const CARD_GAME = { unlockDay: 10, payoutMul: 2, maxShare: 0.5 };
  * the first time a free card bet, up to rescueTries tries; later a loan once a run, due loanDays days later.
  */
 // rescueUntilDay: the free rescue bet only up to this day (user 2026-11-30); later only the cards / the loan
-export const GAMBLER = { rescueTries: 3, rescueUntilDay: 10, loanDays: 3 };
+export const GAMBLER = { rescueTries: 2, rescueUntilDay: 10, loanDays: 3 };
 
 /**
  * 운명의 무기 카드 (user request 2026-11-26): from DAY unlockDay, once a day. Same two cards, but the

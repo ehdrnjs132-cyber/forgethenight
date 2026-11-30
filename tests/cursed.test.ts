@@ -5,11 +5,17 @@ import { weaponDisplayName } from '../src/config/swordNames';
 import type { GameState } from '../src/core/state/types';
 import { sellPrice } from '../src/core/systems/economy';
 import { collectRent } from '../src/core/systems/rent';
+import { pickPerk } from '../src/core/systems/rentPerks';
 import { grantDaily } from '../src/core/systems/weapons';
 import { runWith } from './helpers';
 
 const due = (s: GameState): GameState => ({ ...s, rentDueDay: s.day });
 const rich = (): GameState => ({ ...runWith([{}]), gold: 10_000_000 });
+/** Keep the first 하사품 card (the cursed weapon comes with the pick since 2026-11-30). */
+const pick = (s: GameState): GameState => {
+  const p = pickPerk(s, 0);
+  return p.ok ? p.state : s;
+};
 
 describe('cursed weapons', () => {
   it('50 forms per line, and every form has a name and a look', () => {
@@ -26,14 +32,17 @@ describe('cursed weapons', () => {
       const before = s.weapons.length;
       const r = collectRent(due(s));
       got.push(!!r.notice?.cursed);
+      // not on the rack while the 하사품 cards are open
+      expect(r.state.weapons.length).toBe(before);
+      const after = pick(r.state);
       if (r.notice?.cursed) {
-        expect(r.state.weapons.length).toBe(before + 1);
-        const w = r.state.weapons[r.state.weapons.length - 1];
+        expect(after.weapons.length).toBe(before + 1);
+        const w = after.weapons[after.weapons.length - 1];
         expect(w.special).toBe(r.notice.cursed);
         expect(w.cls).toBe('sword');
         expect(w.level).toBe(0);
       }
-      s = { ...r.state, day: r.state.day + 1 };
+      s = { ...after, day: after.day + 1 };
     }
     expect(got).toEqual([true, false, true, false, true]);
   });
@@ -43,9 +52,9 @@ describe('cursed weapons', () => {
     const full = { ...s0, weapons: Array.from({ length: s0.inventoryCap }, (_, i) => ({ ...s0.weapons[0], id: `f${i}` })) };
     const r = collectRent(due(full));
     expect(r.notice?.cursed).toBeTruthy();
-    expect(r.notice?.cursedWaits).toBe(true);
-    expect(r.state.cursedPending).toHaveLength(1);
-    const freed = { ...r.state, weapons: r.state.weapons.slice(1), day: r.state.day + 1 };
+    const after = pick(r.state);
+    expect(after.cursedPending).toHaveLength(1);
+    const freed = { ...after, weapons: after.weapons.slice(1), day: after.day + 1 };
     const g = grantDaily(freed);
     expect(g.granted[0].special).toBe(r.notice!.cursed);
     expect(g.state.cursedPending).toHaveLength(0);

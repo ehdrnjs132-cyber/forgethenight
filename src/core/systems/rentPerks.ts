@@ -3,6 +3,7 @@ import { PERKS, PERK_BY_ID, PERK_CHOICES, PERK_ODDS, PERK_REROLL, type Perk, typ
 import { Rng } from '../rng';
 import type { GameState } from '../state/types';
 import { godHammer, godHammerCap } from './godHammer';
+import { deliverCursed } from './weapons';
 
 const TIERS: readonly PerkTier[] = ['rainbow', 'gold', 'silver', 'bronze'];
 
@@ -91,5 +92,7 @@ export function pickPerk(prev: GameState, index: number): { ok: true; state: Gam
     const g = godHammer(state);
     state = { ...state, godHammer: { ...g, charges: Math.min(godHammerCap(state), g.charges + 1) } };
   }
+  // the king's cursed weapon of this visit waited for the pick (2026-11-30)
+  state = deliverCursed(state).state;
   return { ok: true, state, id, level };
 }

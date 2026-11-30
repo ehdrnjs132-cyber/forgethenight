@@ -18,20 +18,27 @@ import { deliverCursed } from './weapons';
 function rentPaid(state: GameState, day: number, paid: number): GameState {
   let s = countRentPaid(state, day);
   // 왕의 저주받은 무기 (user 2026-11-30): every odd-numbered paid visit, a dog or a snake one at random
+  // It waits while the 하사품 cards are open and comes with the pick (user 2026-11-30: "하사품 받고나서 무기
+  // 주는걸로"); with no cards to pick it comes at once. A full rack keeps it for the next morning.
+  let cursedLine: (typeof SPECIAL_LINES)[number] | null = null;
   if (specialGrantDue(godHammer(s).rentsPaid)) {
     const rng = new Rng(s.rng);
-    const line = rng.pick(SPECIAL_LINES);
-    s = { ...s, rng: rng.state, cursedPending: [...(s.cursedPending ?? []), line] };
-    const d = deliverCursed(s);
-    s = d.state;
-    if (s.lastRent) s = { ...s, lastRent: { ...s.lastRent, cursed: line, ...(d.given.length ? {} : { cursedWaits: true }) } };
+    cursedLine = rng.pick(SPECIAL_LINES);
+    s = { ...s, rng: rng.state, cursedPending: [...(s.cursedPending ?? []), cursedLine] };
+    if (s.lastRent) s = { ...s, lastRent: { ...s.lastRent, cursed: cursedLine } };
   }
   const e = treeEffects(s);
   const back = Math.round(paid * e.rentKickback);
   if (back > 0) s = { ...s, gold: s.gold + back };
   if (e.rentProtect > 0 || e.rentLuck > 0)
     s = { ...s, items: { ...s.items, protect: (s.items.protect ?? 0) + e.rentProtect, luck: (s.items.luck ?? 0) + e.rentLuck } };
-  return offerPerks(s, paid);
+  s = offerPerks(s, paid);
+  if (cursedLine && !s.perkOffer) {
+    const d = deliverCursed(s);
+    s = d.state;
+    if (!d.given.length && s.lastRent) s = { ...s, lastRent: { ...s.lastRent, cursedWaits: true } };
+  }
+  return s;
 }
 
 /** Base rent the king asks on `day` (before the tree's discount). */

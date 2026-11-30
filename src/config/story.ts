@@ -168,10 +168,10 @@ export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
   { speaker: 'king', text: '…운 좋은 놈들.' },
   { speaker: 'gambler', text: '약속대로 이 친구 세금은 제가 치르지요.' },
   { speaker: 'king', text: '다음 수금 땐 도박꾼도 없을 것이다.', beat: 'kingLeaves' },
-  { speaker: 'gambler', text: '흥, 운이 좋았어. 다음엔 이렇게 안 봐준다.' },
+  { speaker: 'gambler', text: '후후.. 다들 이렇게 도박에 빠지는거지.' },
 ];
 export const GAMBLER_RESCUE_LOST: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '세 번 연속이라니…', beat: 'kingEnters' },
+  { speaker: 'gambler', text: '두 번 연속이라니…', beat: 'kingEnters' },
   { speaker: 'gambler', text: '죽는 게 운명이구나.' },
   { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다.' },
   { speaker: 'king', text: '…이제 방해꾼은 없다.', beat: 'kingGrins' },

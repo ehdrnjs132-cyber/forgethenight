@@ -15,6 +15,7 @@ import { C, DISPLAY, FONT, H, W, css, label } from '../theme';
 import { Button } from '../ui/button';
 import { Sfx } from '../audio/sfx';
 import { PORTRAIT } from '../layout';
+import { drawKing } from '../fx/kingArt';
 
 const CARD_W = PORTRAIT ? 230 : 170;
 const CARD_H = PORTRAIT ? 330 : 240;
@@ -97,11 +98,23 @@ export class CardScene extends Phaser.Scene {
     // its own dark table (opaque: the evening choices must not show through)
     const table = this.add.graphics();
     table.fillGradientStyle(0x14081e, 0x14081e, 0x05030a, 0x05030a, 1).fillRect(0, 0, W, H);
-    // the gambler's smoky tavern, dimmed so the cards stand out (2026-11-30)
-    if (this.textures.exists('art-tavern_bg')) {
-      const bg = this.add.image(W / 2, H / 2, 'art-tavern_bg');
+    // the gambler's smoky tavern, dimmed so the cards stand out (2026-11-30); the rescue is played in front of
+    // the king himself, in the broken-in forge (user 2026-11-30: "왕 있는 곳에서 카드 보여주는게 자연스러우니")
+    const kingRoom = this.mode === 'rescue' && this.textures.exists('art-king_bg');
+    const bgKey = kingRoom ? 'art-king_bg' : 'art-tavern_bg';
+    if (this.textures.exists(bgKey)) {
+      const bg = this.add.image(W / 2, H / 2, bgKey);
       bg.setScale(Math.max(W / bg.width, H / bg.height));
-      this.add.rectangle(W / 2, H / 2, W, H, 0x0a0508, this.mode === 'rescue' ? 0.62 : 0.52);
+      if (kingRoom) bg.setAlpha(0.85);
+      this.add.rectangle(W / 2, H / 2, W, H, 0x0a0508, kingRoom ? 0.3 : this.mode === 'rescue' ? 0.62 : 0.52);
+    }
+    if (kingRoom) {
+      // he towers behind the table, watching, darkened so the cards stay in front
+      const k = Math.min(W / 1280, H / 720) * (PORTRAIT ? 0.95 : 0.62);
+      const { king } = drawKing(this, W / 2, PORTRAIT ? H * 0.64 : H * 0.72); // his face below the cards, not hidden by them
+      king.setScale(k).setAlpha(0.55);
+      this.tweens.add({ targets: king, scale: k * 1.02, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.25);
     }
     this.add.zone(W / 2, H / 2, W, H).setInteractive();
     // a faint felt table glow
@@ -624,7 +637,7 @@ export class CardScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(10);
     this.tweens.add({ targets: head, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '세 번 모두 X였다' : '도박꾼이 씩 웃는다. "…한 판 더 하지."';
+    const sub = win ? `도박꾼이 모자란 ${gift.toLocaleString()}G를 내놓았다` : over ? '두 번 모두 X였다' : '도박꾼이 씩 웃는다. "…한 판 더 하지."';
     const subText = label(this, W / 2, y + 48 * big, sub, 16 * big, C.text, { weight: 700, origin: [0.5, 0.5] }).setStroke('#000000', 5).setAlpha(0).setDepth(10);
     this.tweens.add({ targets: subText, alpha: 1, duration: 300, delay: 200 });
     this.time.delayedCall(250, () => (win ? this.sfx.either('CRD-04-win', () => this.sfx.coin()) : this.sfx.cue('CRD-04-lose')));
