@@ -17,10 +17,10 @@ const PH = PORTRAIT ? Math.min(H - 100, 1200) : 640;
 const ROW_H = PORTRAIT ? 70 : 60;
 /** Shelf origin inside the panel. */
 const LX = PORTRAIT ? 20 : 300;
-const LY = PORTRAIT ? 520 : 92;
+const LY = PORTRAIT ? 580 : 92; // phones: lower since 2026-11-30, Morr is bigger
 /** Morr's column centre and the y of his feet inside the panel. */
 const MX = PORTRAIT ? PW / 2 : 150;
-const MY = PORTRAIT ? 300 : 350;
+const MY = PORTRAIT ? 370 : 350;
 
 const BLOCK_TEXT: Record<BuyBlock, string> = {
   closed: '오늘은 가게를 닫았다네.',
@@ -65,7 +65,7 @@ export class ShopScene extends Phaser.Scene {
         glow.fillCircle(x0 + MX, y0 + MY - 150, 60 + i * 24);
       }
       root.add(glow);
-      root.add(this.add.image(x0 + MX, y0 + MY, 'art-morr').setOrigin(0.5, 1).setScale(PORTRAIT ? 0.66 : 0.82));
+      root.add(this.add.image(x0 + MX, y0 + MY, 'art-morr').setOrigin(0.5, 1).setScale(PORTRAIT ? 0.9 : 0.82));
     } else {
       const portrait = this.add.graphics();
       this.drawMorr(portrait, x0 + MX, y0 + MY - 130);

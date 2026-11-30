@@ -647,7 +647,9 @@ export class ForgeScene extends Phaser.Scene {
     // the weapon lies on the anvil, in front of the smith
     // sized so a +50 blade (1.7×) still fits: across the 720-wide portrait screen, and short of the
     // landscape odds panel
-    this.weaponView = new WeaponView(this, this.face.x - 6, this.face.y - 4, PORTRAIT ? 215 : 260);
+    // bigger since 2026-11-30 (user: "모루 위 칼이 너무 작아, 핸드폰은 더"): phones 215 → 300; landscape keeps 260
+    // so a +50 (×2.0) still stops short of the odds panel, and grows at the low end through WEAPON_SIZE.min
+    this.weaponView = new WeaponView(this, this.face.x - 6, this.face.y - 4, PORTRAIT ? 300 : 260);
     const breathe = this.tweens.add({ targets: s, scaleY: k * 1.008, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     if (isAnim) {

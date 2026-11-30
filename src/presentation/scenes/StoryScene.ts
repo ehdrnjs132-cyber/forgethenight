@@ -236,9 +236,12 @@ export class StoryScene extends Phaser.Scene {
     if (this.gambler || !this.textures.exists('art-gambler')) return;
     // the king may be fading in on this very line (kingEnters)
     const withKing = this.king.king.alpha > 0.3 || this.tweens.isTweening(this.king.king);
-    const x = withKing ? (PORTRAIT ? W * 0.76 : W * 0.78) : PORTRAIT ? W / 2 : W * 0.24;
+    const x = withKing ? (PORTRAIT ? W * 0.78 : W * 0.76) : PORTRAIT ? W / 2 : W * 0.24;
     const img = this.add.image(x + 90, BOX.y + 14, 'art-gambler').setOrigin(0.5, 1).setDepth(12).setAlpha(0);
-    img.setScale((PORTRAIT ? 360 : 300) / img.height);
+    // sized to the king and Morr (2026-11-30): a tall man a little shorter than the king
+    img.setScale((PORTRAIT ? (withKing ? 540 : 560) : withKing ? 400 : 340) / img.height);
+    // the king steps aside so the two stand side by side instead of overlapping
+    if (withKing) this.tweens.add({ targets: this.king.king, x: PORTRAIT ? W / 2 - 80 : W / 2 - 120, duration: 600, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: img, x, alpha: 1, duration: 520, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: img, y: img.y - 4, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 600 });
     this.gambler = img;
@@ -323,7 +326,8 @@ export class StoryScene extends Phaser.Scene {
         if (!this.morr && this.textures.exists('art-morr')) {
           const x = PORTRAIT ? W / 2 : W * 0.24;
           this.morr = this.add.image(x - 80, BOX.y + 12, 'art-morr').setOrigin(0.5, 1).setDepth(10).setAlpha(0);
-          this.morr.setScale(PORTRAIT ? 0.8 : 0.82);
+          // phones: as tall as a person in the forge painting (2026-11-30, was 0.8 ≈ 300 px)
+          this.morr.setScale(PORTRAIT ? 520 / this.morr.height : 0.82);
           this.tweens.add({ targets: this.morr, x, alpha: 1, duration: 600, ease: 'Cubic.easeOut' });
         }
         break;
