@@ -19,7 +19,7 @@ export interface GameOverData {
 }
 
 /** What the gambler says when he comes to collect and the purse is empty. */
-const DEBT_LINES = ['약속한 날이다, 대장장이.', '…없다고? 흐흐.', '빚은 몸으로 갚는 거지. 따라와.'];
+const DEBT_LINES = ['약속한 날이다, 대장장이.', '…없다고? 흐흐.', '빚진 만큼 내 도박장에서 일해야겠어. 따라와.'];
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
