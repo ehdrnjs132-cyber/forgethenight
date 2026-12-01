@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import type { GameCore } from '../../core/game';
 import { DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
-import { checkBuyNode, nodeCost, nodeVisible, ownedCount, ownsNode, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
+import { checkBuyNode, nodeBaseCost, nodeCost, nodeVisible, ownedCount, ownsNode, starWealthPrice, starWealthShare, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
 import { itemCount } from '../../core/systems/economy';
 import type { ModalData } from './ModalScene';
 import { C, H, W, css, label } from '../theme';
@@ -397,7 +397,7 @@ export class SkillScene extends Phaser.Scene {
       y += 24 * big;
     }
     const btnY = PORTRAIT ? Math.min(y + 40, PANEL_H - 120) : y + 44;
-    const btn = new Button(this, PANEL_W / 2, btnY, PANEL_W - pad * 2, 62 * big, owned ? '배웠습니다' : `배우기 · ${nodeCost(this.core.state, n.id).toLocaleString()}G`, {
+    const btn = new Button(this, PANEL_W / 2, btnY, PANEL_W - pad * 2, 62 * big, owned ? '배웠습니다' : `배우기 · ${nodeCost(this.core.state, n.id).toLocaleString()}G${this.wealthNote(n.id)}`, {
       variant: block ? 'dark' : 'gold',
       size: 22 * big,
       sub: owned ? undefined : block ? BLOCK_TEXT[block] : PORTRAIT ? undefined : 'Enter',
@@ -445,6 +445,13 @@ export class SkillScene extends Phaser.Scene {
     const books = itemCount(s, 'resetBook');
     this.resetBtn.setLabel(`📕 초기화 · 서적 ${books}권`);
     this.resetBtn.setEnabled(books > 0 && ownedCount(s) > 0 && this.from === 'Evening');
+  }
+
+  /** DAY 25+: " (재산 n%)" when the purse, not the star's own price, sets what it costs. */
+  private wealthNote(id: string): string {
+    const s = this.core.state;
+    if (starWealthPrice(s) <= nodeBaseCost(s, id)) return '';
+    return ` (재산 ${+(starWealthShare(s) * 100).toFixed(2)}%)`;
   }
 
   /** Forget every star and get the gold back, after a confirm. */

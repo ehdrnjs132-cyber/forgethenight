@@ -93,7 +93,8 @@ describe('effects', () => {
     const r = sell(s, 'w1');
     if (!r.ok) throw new Error();
     expect(r.price).toBeGreaterThan(salePrice(20));
-    expect(shopPrice(s, { item: 'protect', price: 1200, left: 1 })).toBe(1080);
+    // 1,200 × 0.9 = 1,080 → shown in hundreds since 2026-12-01
+    expect(shopPrice(s, { item: 'protect', price: 1200, left: 1 })).toBe(1100);
     const row = effectiveRow(20, collectEnhanceMods(s, s.weapons[0]));
     expect(row.success).toBeCloseTo(ENHANCE_TABLE[20].success + 2);
   });

@@ -1,7 +1,7 @@
 // The king's rent (user decisions 2026-11-19/20): he comes every 5 days (7 from 2026-11-26, 5 since 2026-11-27) and the rent rises every day.
 // Rent that cannot be paid ENDS THE RUN (2026-11-20, like Bills Must Be Paid; it used to cost a life),
 // unless 왕의 자비 puts it off once. Pure functions over GameState.
-import { RENT } from '../../config/economy';
+import { RENT, WEALTH, roundGold } from '../../config/economy';
 import { Rng } from '../rng';
 import type { GameState, RentNotice } from '../state/types';
 import { treeEffects } from './skillTree';
@@ -43,13 +43,28 @@ function rentPaid(state: GameState, day: number, paid: number): GameState {
 
 /** Base rent the king asks on `day` (before the tree's discount). */
 export function rentAmount(day: number): number {
-  return Math.round((RENT.base * Math.pow(RENT.growth, Math.max(0, day - 1))) / 10) * 10;
+  return roundGold(RENT.base * Math.pow(RENT.growth, Math.max(0, day - 1)));
 }
 
 /** Rent on `day` for this run, after 왕과의 거래. */
 export function rentFor(state: GameState, day: number): number {
   const cut = Math.min(0.8, treeEffects(state).rentCut);
-  return Math.round((rentAmount(day) * (1 - cut)) / 10) * 10;
+  return roundGold(rentAmount(day) * (1 - cut));
+}
+
+/**
+ * 재산세 (DAY 25+, config WEALTH): a share of the gold above a few rents' reserve, on top of the rent.
+ * It never makes a payable rent unpayable (the reserve is three rents and the share a fifth).
+ */
+export function wealthTax(state: GameState, day: number, gold = state.gold): number {
+  if (day < WEALTH.fromDay) return 0;
+  const over = gold - WEALTH.rentFree * rentFor(state, day);
+  return over > 0 ? roundGold(over * WEALTH.rentShare) : 0;
+}
+
+/** Everything the king takes on `day` with `gold` in the purse. */
+export function rentTotal(state: GameState, day: number, gold = state.gold): number {
+  return rentFor(state, day) + wealthTax(state, day, gold);
 }
 
 /** First visit for a run (or an older save): RENT.firstAfter days from `day`. */
@@ -70,7 +85,7 @@ export function mercyLeft(state: GameState): boolean {
 export function collectRent(prev: GameState): { state: GameState; notice: RentNotice | null } {
   const due = rentDueDay(prev);
   if (prev.day < due) return { state: prev.rentDueDay === undefined ? { ...prev, rentDueDay: due } : prev, notice: null };
-  const amount = rentFor(prev, prev.day);
+  const base = rentFor(prev, prev.day);
   const rng = new Rng(prev.rng);
   // 왕의 총애: every next visit a day later
   const next = prev.day + RENT.minGap + rng.int(RENT.maxGap - RENT.minGap + 1) + treeEffects(prev).rentDelay;
@@ -79,7 +94,7 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
     // (older saves did not keep it: 0 = unknown, and the notice then names no amount).
     const notice: RentNotice = {
       day: prev.day,
-      amount,
+      amount: base,
       paid: prev.rentPrepaidAmount ?? 0,
       lifeLost: false,
       prepaid: true,
@@ -90,22 +105,27 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
     const st = rentPaid({ ...rest, rng: rng.state, rentDueDay: next, lastRent: notice, rentPrepaid: false }, prev.day, notice.paid);
     return { state: st, notice: st.lastRent ?? notice };
   }
-  if (prev.gold >= amount) {
-    const notice: RentNotice = { day: prev.day, amount, paid: amount, lifeLost: false };
+  if (prev.gold >= base) {
+    const wealth = wealthTax(prev, prev.day);
+    const amount = base + wealth;
+    const notice: RentNotice = { day: prev.day, amount, paid: amount, lifeLost: false, ...(wealth > 0 ? { wealth } : {}) };
     const st = rentPaid({ ...prev, gold: prev.gold - amount, rng: rng.state, rentDueDay: next, lastRent: notice }, prev.day, amount);
     return { state: st, notice: st.lastRent ?? notice };
   }
   if (mercyLeft(prev)) {
-    const notice: RentNotice = { day: prev.day, amount, paid: 0, lifeLost: false, mercy: true };
+    const notice: RentNotice = { day: prev.day, amount: base, paid: 0, lifeLost: false, mercy: true };
     return { state: { ...prev, rng: rng.state, rentDueDay: next, lastRent: notice, mercyUsed: true }, notice };
   }
-  const notice: RentNotice = { day: prev.day, amount, paid: 0, lifeLost: true };
+  const notice: RentNotice = { day: prev.day, amount: base, paid: 0, lifeLost: true };
   return { state: { ...prev, lives: 0, rng: rng.state, rentDueDay: next, lastRent: notice }, notice };
 }
 
 /** First line of the morning rent notice: always the amount that actually left the purse. */
 export function rentPaidLine(n: RentNotice): string {
-  if (!n.prepaid) return `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 냈습니다.`;
+  if (!n.prepaid)
+    return n.wealth
+      ? `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 냈습니다. (재산세 ${n.wealth.toLocaleString()}G 포함)`
+      : `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 냈습니다.`;
   if (n.paid <= 0) return `DAY ${n.day} 세금은 미리 내 두었습니다.`; // older save: amount not kept
   const when = n.prepaidDay !== undefined ? `DAY ${n.prepaidDay}에 ` : '';
   return `DAY ${n.day} 세금은 ${when}${n.paid.toLocaleString()}G로 미리 내 두었습니다.`;

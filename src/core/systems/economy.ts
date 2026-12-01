@@ -1,5 +1,5 @@
 // Selling (§14), the merchant Morr (§15) and the consumables he sells. Pure functions over GameState.
-import { SALE_AWAKEN, KEY_BASE_PRICE, ENHANCE_COST_MIN, ENHANCE_COST_RATE, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_MULTIPLIER, SALE_PRICES, SHOP_ORDER, type EnhanceItem, type ItemId } from '../../config/economy';
+import { SALE_AWAKEN, KEY_BASE_PRICE, ENHANCE_COST_MIN, ENHANCE_COST_RATE, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_MULTIPLIER, SALE_PRICES, SHOP_ORDER, WEALTH, roundGold, type EnhanceItem, type ItemId } from '../../config/economy';
 import { INVENTORY_CAP, INVENTORY_START, INVENTORY_STEP } from '../../config/weapons';
 import { Rng } from '../rng';
 import type { GameState, StockEntry } from '../state/types';
@@ -88,7 +88,19 @@ export function sellPrice(state: GameState, level: number, golden = false, curse
 /** What Morr asks today, after 단골 discounts. */
 export function shopPrice(state: GameState, entry: StockEntry): number {
   const d = Math.min(0.5, skillTotals(state, null).discount + treeEffects(state).shopCut);
-  return d > 0 ? Math.round((entry.price * (1 - d)) / 10) * 10 : entry.price;
+  const price = Math.max(entry.price, itemWealthPrice(state, entry.item));
+  return d > 0 ? roundGold(price * (1 - d)) : price;
+}
+
+/** DAY 25+: the share of the gold this item costs at least (config WEALTH; 0 = a fixed price). */
+export function itemWealthShare(state: GameState, item: ItemId): number {
+  return state.day < WEALTH.fromDay ? 0 : (WEALTH.itemShare[item] ?? 0);
+}
+
+/** The purse's floor under the item's price right now (0 before DAY 25 or for fixed-price goods). */
+export function itemWealthPrice(state: GameState, item: ItemId): number {
+  const share = itemWealthShare(state, item);
+  return share > 0 && state.gold > 0 ? roundGold(state.gold * share) : 0;
 }
 
 /** Gold for one enhancement attempt: a share of the weapon's sale value (user decision 2026-11-18). */

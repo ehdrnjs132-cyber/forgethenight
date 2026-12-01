@@ -10,7 +10,7 @@ import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { bestWeapon } from '../../core/systems/weapons';
 import { tonightsRivals } from '../../core/systems/doppelganger';
-import { rentDueDay, rentFor } from '../../core/systems/rent';
+import { rentDueDay, rentFor, wealthTax } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
 import { checkBuyNode, nodeVisible, ownedCount } from '../../core/systems/skillTree';
@@ -547,7 +547,9 @@ export class EveningScene extends Phaser.Scene {
     const s = this.core.state;
     const due = rentDueDay(s);
     const left = Math.max(0, due - s.day);
-    const need = rentFor(s, due);
+    // with the 재산세 (DAY 25+) as it would be on the purse right now
+    const tax = wealthTax(s, due);
+    const need = rentFor(s, due) + tax;
     const short = s.gold < need;
     const alarm = short || left <= 1;
     const c = this.add.container(cx, cy);
@@ -556,7 +558,7 @@ export class EveningScene extends Phaser.Scene {
     g.lineStyle(1.5, alarm ? 0xd1484c : 0x8a6430, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
     c.add(g);
     c.add(label(this, 0, -10 * BIG, `${need.toLocaleString()}G`, 22 * BIG, alarm ? 0xffd0c8 : C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
-    c.add(label(this, 0, 16 * BIG, left <= 0 ? '오늘 아침 수금' : left === 1 ? '내일 아침 수금!' : `${left}일 남음`, 13 * BIG, alarm ? 0xffb0a0 : C.mute, { weight: 900, origin: [0.5, 0.5] }));
+    c.add(label(this, 0, 16 * BIG, `${left <= 0 ? '오늘 아침 수금' : left === 1 ? '내일 아침 수금!' : `${left}일 남음`}${tax > 0 ? ' · 재산세 포함' : ''}`, 13 * BIG, alarm ? 0xffb0a0 : C.mute, { weight: 900, origin: [0.5, 0.5] }));
     if (alarm) {
       // small warnings in the top corners, clear of the amount
       for (const sx of [-1, 1]) c.add(label(this, sx * (w / 2 - 14 * BIG), -h / 2 + 14 * BIG, '⚠', 13 * BIG, 0xffb347, { origin: [0.5, 0.5] }));

@@ -71,6 +71,28 @@ export const WEAPON_BASE_PRICE = 0;
 // settled by an all-in coin flip; 16%/day is about ×2.8 a week.
 export const RENT = { base: 150, growth: 1.16, firstAfter: 5, minGap: 5, maxGap: 5 };
 
+/**
+ * From DAY fromDay the king and Morr price by the purse (user 2026-12-01: one +30–40 sale bought every
+ * star and stone, tools/sim/sell-balance.ts and wealth-tax.ts). Only gold above a reserve is taxed, so a
+ * smith who just keeps the rent at hand pays as before; the floor keeps prices from going below normal.
+ * - rent: the visit's rent + rentShare × (gold − rentFree × that rent)
+ * - star: at least (starShare + starStep × stars owned) × gold — dearer the more of the tree is learned
+ * - Morr's goods: at least itemShare[item] × gold (about the old price at 40,000G held)
+ */
+export const WEALTH = {
+  fromDay: 25,
+  rentShare: 0.2,
+  rentFree: 3,
+  starShare: 0.02,
+  starStep: 0.0005,
+  itemShare: { protect: 0.03, luck: 0.02, master: 0.05, timeStone: 0.08, resetBook: 0.03 } as Partial<Record<ItemId, number>>,
+};
+
+/** Prices shown to the player: tens under 1,000G, hundreds above (user 2026-12-01: "백단위로 깔끔하게"). */
+export function roundGold(v: number): number {
+  return v < 1_000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;
+}
+
 /** Weapons per day (user decision 2026-11-19: up to 6): the morning delivery plus free ones from the forge button. */
 // 2026-11-27: 4 with the rack cut to 4 slots (the morning brings 2, the forge button 2 more)
 export const DAILY_WEAPON_LIMIT = 4;
@@ -138,7 +160,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   master: { name: '장인의 강화석', desc: '켜 두면 다음 강화의 파괴 확률 절반', price: 2_000, perVisit: 1, chance: 0.5, fromDay: 1, color: 0xc89bff },
   timeStone: { name: '시간 역행석', desc: '직전 강화 1회를 되돌림 · 파괴된 무기도 복원', price: 3_000, perVisit: 1, chance: 0.15, fromDay: 15, color: 0x7fe9e0 },
   key: { name: '무기보관함 열쇠', desc: '무기걸이의 잠긴 칸 하나를 엽니다 (최대 4칸)', price: KEY_BASE_PRICE, perVisit: 1, chance: 1, fromDay: 1, color: 0xc8a06a },
-  resetBook: { name: '스킬 초기화 서적', desc: '스킬트리 별을 모두 지우고, 별에 쓴 골드를 전부 돌려받는다', price: 1_000, perVisit: 1, chance: 0.4, fromDay: 1, color: 0xd9c7a0 },
+  resetBook: { name: '스킬 초기화 서적', desc: '스킬트리 별을 모두 지우고, 별의 원래 가격만큼 골드를 돌려받는다', price: 1_000, perVisit: 1, chance: 0.4, fromDay: 1, color: 0xd9c7a0 },
 };
 
 /** Display order in the shop. */

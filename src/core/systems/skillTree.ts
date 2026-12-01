@@ -5,6 +5,7 @@ import type { GameState } from '../state/types';
 import { applyPerks } from '../../config/rentPerks';
 import { consume, itemCount } from './economy';
 import { godHammerCap } from './godHammer';
+import { WEALTH, roundGold } from '../../config/economy';
 
 export function ownsNode(state: GameState, id: string): boolean {
   return id === 'root' || (state.treeNodes ?? []).includes(id);
@@ -20,9 +21,25 @@ export function ownedInLine(state: GameState, dir: TreeNode['dir']): number {
  * gets dearer only as that line is learned).
  */
 export function nodeCost(state: GameState, id: string): number {
+  return Math.max(nodeBaseCost(state, id), starWealthPrice(state));
+}
+
+/** The star's own price, before the purse is looked at (what 스킬 초기화 서적 gives back). */
+export function nodeBaseCost(state: GameState, id: string): number {
   const n = TREE_BY_ID[id];
   if (!n || id === 'root') return 0;
   return starPrice(ownedInLine(state, n.dir) + 1, n.major, FINAL_STARS.has(id));
+}
+
+/** DAY 25+: the share of the gold a star costs at least, rising with every star owned (config WEALTH). */
+export function starWealthShare(state: GameState): number {
+  return state.day < WEALTH.fromDay ? 0 : WEALTH.starShare + WEALTH.starStep * ownedCount(state);
+}
+
+/** The purse's floor under any star's price right now (0 before DAY 25). */
+export function starWealthPrice(state: GameState): number {
+  const share = starWealthShare(state);
+  return share > 0 && state.gold > 0 ? roundGold(state.gold * share) : 0;
 }
 
 /** Owned nodes other than the anvil. */
@@ -63,7 +80,10 @@ export function buyNode(prev: GameState, id: string, atEvening = true): { ok: tr
   const block = checkBuyNode(prev, id, atEvening);
   if (block) return { ok: false, reason: block };
   const cost = nodeCost(prev, id);
-  return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + cost }, cost };
+  // only the star's own price is kept for 스킬 초기화 서적: what the purse added is gone (else learning
+  // stars before the king's visit and forgetting them after would dodge the 재산세)
+  const refundable = nodeBaseCost(prev, id);
+  return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable }, cost };
 }
 
 /**

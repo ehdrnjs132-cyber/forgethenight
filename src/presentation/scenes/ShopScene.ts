@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import type { BuyBlock } from '../../core/systems/economy';
-import { itemCount, shopPrice } from '../../core/systems/economy';
+import { itemCount, itemWealthPrice, itemWealthShare, shopPrice } from '../../core/systems/economy';
 import { isTutorialDone } from '../../core/systems/tutorial';
 import { ITEMS, MERCHANT, type ItemId } from '../../config/economy';
 import { C, H, W, label, panel } from '../theme';
@@ -134,7 +134,10 @@ export class ShopScene extends Phaser.Scene {
       const desc = label(this, x0 + 74, y + 34, def.desc, 12, C.mute);
       const cost = shopPrice(s, e);
       const afford = s.gold >= cost;
-      const price = label(this, x0 + rw - 160, y + ROW_H / 2, `${cost.toLocaleString()}G${cost < e.price ? ` (−${Math.round((1 - cost / e.price) * 100)}%)` : ''}`, 18, afford ? C.goldHi : C.dim, { weight: 900, origin: [1, 0.5] });
+      // DAY 25+: a rich purse sets the price (재산 n%); otherwise the 단골 discount, if any
+      const rich = itemWealthPrice(s, e.item) > e.price;
+      const note = rich ? ` (재산 ${+(itemWealthShare(s, e.item) * 100).toFixed(1)}%)` : cost < e.price ? ` (−${Math.round((1 - cost / e.price) * 100)}%)` : '';
+      const price = label(this, x0 + rw - 160, y + ROW_H / 2, `${cost.toLocaleString()}G${note}`, 18, afford ? C.goldHi : C.dim, { weight: 900, origin: [1, 0.5] });
       const blocked = e.left <= 0 || !afford || (e.item === 'heart' && s.lives >= MERCHANT.maxLives);
       const btn = new Button(this, x0 + rw - 76, y + ROW_H / 2, 128, 46, e.left > 0 ? '구매' : '품절', {
         variant: blocked ? 'dark' : 'gold',

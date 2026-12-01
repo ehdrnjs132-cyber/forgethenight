@@ -128,6 +128,8 @@ export interface RentNotice {
   day: number;
   amount: number;
   paid: number;
+  /** The 재산세 part of `amount` (DAY 25+, config WEALTH). */
+  wealth?: number;
   /** Not paid: the run ends (user decision 2026-11-20; it used to cost one life). */
   lifeLost: boolean;
   /** 왕의 자비 put the unpaid rent off to the next visit. */

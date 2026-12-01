@@ -12,7 +12,7 @@ import { GOD_HAMMER } from '../../config/forgeSkills';
 import { DIVINE_STEP } from '../../config/forgeSkills';
 import { cheapestOpenNode, ownedCount, treeEffects } from '../../core/systems/skillTree';
 import { DIRECTION_INFO, RHYTHM_SECONDS, TREE } from '../../config/skillTree';
-import { rentDueDay, rentFor, rentPaidLine } from '../../core/systems/rent';
+import { rentDueDay, rentPaidLine, rentTotal } from '../../core/systems/rent';
 import { bestWeapon, findWeapon, freeWeaponsLeft, weaponPrice } from '../../core/systems/weapons';
 import { OUTCOMES, OUTCOME_INFO, ENHANCE_TABLE_STATUS, type Outcome } from '../../config/enhancement';
 import { APPEARANCE_STAGES, MILESTONES, WEAPON_SIZE, appearanceStage, weaponSizeScale } from '../../config/appearance';
@@ -1573,7 +1573,7 @@ export class ForgeScene extends Phaser.Scene {
     }
     // the king's next visit
     const due = rentDueDay(st0);
-    this.rentText.setText(due <= st0.day ? '' : `세금 D-${due - st0.day} · ${st0.rentPrepaid ? '선납 완료' : `${rentFor(st0, due).toLocaleString()}G`}`);
+    this.rentText.setText(due <= st0.day ? '' : `세금 D-${due - st0.day} · ${st0.rentPrepaid ? '선납 완료' : `${rentTotal(st0, due).toLocaleString()}G`}`);
   }
 
   /** Stone chips, the time-stone button and the merchant button. */
@@ -2102,8 +2102,8 @@ export class ForgeScene extends Phaser.Scene {
       danger: !!n.mercy,
       title: '왕이 세금을 걷으러 왔다',
       body: n.mercy
-        ? `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 낼 골드가 없었다.\n왕의 자비로 이번 한 번만 넘어간다. 다음엔 없다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentFor(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G`
-        : `${rentPaidLine(n)}\n못 내는 날엔 대장간을 잃는다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentFor(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G${this.godHammerNote()}`,
+        ? `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 낼 골드가 없었다.\n왕의 자비로 이번 한 번만 넘어간다. 다음엔 없다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentTotal(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G`
+        : `${rentPaidLine(n)}\n못 내는 날엔 대장간을 잃는다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentTotal(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G${this.godHammerNote()}`,
       confirmLabel: '알겠다',
       cancelLabel: '닫기',
       onConfirm: () => this.time.delayedCall(150, () => this.kingPerkTalk()),
