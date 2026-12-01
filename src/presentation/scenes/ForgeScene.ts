@@ -258,6 +258,11 @@ export class ForgeScene extends Phaser.Scene {
     }
     this.core = this.registry.get('core') as GameCore;
     this.animating = false;
+    // The scene object is reused: the worn-out 다음 날 from the last visit was destroyed with it, but the flags
+    // said it was still up, so after the lobby and back it never came again (user 2026-12-01: "진행이 안돼")
+    this.restBig = null;
+    this.restCalling = false;
+    this.dayBest = null;
     this.buyPulse = null;
     this.buyGlow = null;
     this.stoneChips = [];
