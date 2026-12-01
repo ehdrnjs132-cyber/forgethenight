@@ -84,7 +84,7 @@ describe('운명의 카드', () => {
   });
 
   it('운명의 무기 카드 (DAY 30): one chosen weapon at stake — O +3 (was +10 until 2026-11-27), X destroyed; the rest safe; once a day', () => {
-    expect(WEAPON_CARD).toEqual({ unlockDay: 30, levels: 3 });
+    expect(WEAPON_CARD).toEqual({ unlockDay: 30, levels: 3, enabled: false });
     const rack = (day: number): GameState => ({ ...runWith([{ level: 3 }, { level: 98 }, { level: 12 }]), day, equippedId: 'w2' });
     expect(checkWeaponCard(rack(29))).toBe('locked');
     expect(checkWeaponCard({ ...rack(30), weapons: [] })).toBe('no-weapons');

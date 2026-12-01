@@ -471,7 +471,7 @@ export class EveningScene extends Phaser.Scene {
     type Item = { kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' };
     const items: Item[] = [{ kind: 'skill' }, { kind: 'rent' }, { kind: 'sleep' }, { kind: 'card' }];
     if (nightUnlocked(s)) items.push({ kind: 'arena' });
-    if (weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
+    if (WEAPON_CARD.enabled && weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
     // 왕성 잠입 (2026-12-01): from DAY 30, a stage a day
     if (s.day >= STAGE_UNLOCK_DAY) items.push({ kind: 'stage' });
     const cols = PORTRAIT ? 2 : items.length;

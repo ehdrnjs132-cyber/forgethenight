@@ -128,7 +128,9 @@ export const GAMBLER = { rescueTries: 2, rescueUntilDay: 10, loanDays: 3 };
  */
 // levels 10 → 3 (2026-11-27, problem #1): the sale price triples every 5 levels, so +10 made a 50/50
 // stake worth ~4.5× the weapon and beat enhancing every day. +3 (≈×1.9) keeps the expected value just under 1.
-export const WEAPON_CARD = { unlockDay: 30, levels: 3 };
+// enabled (2026-12-01, user: "무기 카드 게임은 없애줘"): off — the evening no longer offers it. The rules stay,
+// so setting it back to true brings it back.
+export const WEAPON_CARD = { unlockDay: 30, levels: 3, enabled: false };
 
 /** Rack keys at the merchant: each opens one locked slot; price doubles with each key bought. */
 export const KEY_BASE_PRICE = 300;
