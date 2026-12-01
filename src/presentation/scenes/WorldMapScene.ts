@@ -406,7 +406,34 @@ export class WorldMapScene extends Phaser.Scene {
       cam.scrollX -= dx / cam.zoom;
       cam.scrollY -= dy / cam.zoom;
     });
-    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.canDrag && this.zoomBy(dy > 0 ? 1 / 1.15 : 1.15, p.x, p.y));
+    // PC (2026-12-01, user: "피시에서 클릭 드래그, 스크롤이 안 되네"): the wheel scrolls the map up and down
+    // (shift: sideways); ctrl + wheel (and a trackpad pinch) zooms. The page itself never scrolls under it.
+    if (this.input.mouse) this.input.mouse.preventDefaultWheel = true;
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, dx: number, dy: number) => {
+      if (!this.canDrag) return;
+      const ev = p.event as WheelEvent | undefined;
+      if (ev?.ctrlKey) {
+        this.zoomBy(dy > 0 ? 1 / 1.15 : 1.15, p.x, p.y);
+        return;
+      }
+      const step = ev?.deltaMode === 1 ? 40 : 1; // lines → px
+      if (ev?.shiftKey) cam.scrollX += ((dy || dx) * step) / cam.zoom;
+      else {
+        cam.scrollX += (dx * step) / cam.zoom;
+        cam.scrollY += (dy * step) / cam.zoom;
+      }
+    });
+    // arrow keys move the map too
+    const keys = this.input.keyboard?.createCursorKeys();
+    if (keys)
+      this.events.on(Phaser.Scenes.Events.UPDATE, (_t: number, dt: number) => {
+        if (!this.canDrag) return;
+        const v = (0.9 * dt) / cam.zoom;
+        if (keys.up.isDown) cam.scrollY -= v;
+        if (keys.down.isDown) cam.scrollY += v;
+        if (keys.left.isDown) cam.scrollX -= v;
+        if (keys.right.isDown) cam.scrollX += v;
+      });
     this.input.keyboard?.on('keydown-ESC', () => this.close());
   }
 
