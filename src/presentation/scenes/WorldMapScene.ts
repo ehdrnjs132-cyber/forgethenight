@@ -5,8 +5,9 @@
 //    on the next one. Closing goes back to whoever opened the map.
 import Phaser from 'phaser';
 import type { GameCore } from '../../core/game';
-import { KINGDOM_MAP, currentLand, type MapLand } from '../../config/worldMap';
+import { KINGDOM_MAP, currentLand, type LandArt, type MapLand } from '../../config/worldMap';
 import { STAGES, STAGE_UNLOCK_DAY } from '../../config/stages';
+import { stageBlock } from '../../core/systems/stages';
 import { heroOf } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
@@ -16,6 +17,8 @@ import { PORTRAIT } from '../layout';
 export interface WorldMapData {
   /** The scene to resume when the map closes. */
   returnTo: string;
+  /** Set by the evening: tapping the next stage dot closes the map and starts the 잠입 (2026-12-01). */
+  onStage?: () => void;
 }
 
 const MAX_ZOOM = 2.2;
@@ -58,7 +61,7 @@ export class WorldMapScene extends Phaser.Scene {
       if (sheet && this.textures.exists(`anim-${walk}`) && !this.anims.exists(`anim-${walk}`))
         this.anims.create({ key: `anim-${walk}`, frames: this.anims.generateFrameNumbers(`anim-${walk}`, { start: 0, end: sheet.frames - 1 }), frameRate: sheet.fps, repeat: -1 });
     });
-    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [l.detail.image] : []))];
+    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [this.art(l.detail).image] : []))];
     for (const k of imgs) if (!this.textures.exists(`art-${k}`)) this.load.image(`art-${k}`, `assets/world/${k}.jpg`);
   }
 
@@ -70,7 +73,9 @@ export class WorldMapScene extends Phaser.Scene {
     ui.ignore(this.layer);
     this.cameras.main.ignore(this.hud);
     this.bindInput();
-    this.showKingdom();
+    const land = KINGDOM_MAP.lands[currentLand(this.cleared) - 1];
+    if (this.data0.onStage && land?.detail && !stageBlock(this.core.state)) this.showLand(land);
+    else this.showKingdom();
     this.cameras.main.fadeIn(350, 0, 0, 0);
   }
 
@@ -140,7 +145,8 @@ export class WorldMapScene extends Phaser.Scene {
     this.minZoom = Math.max(W / MW, H / MH);
     cam.setZoom(this.minZoom);
     const focus = at(lands[here - 1].at);
-    cam.centerOn(focus.x, focus.y - 80);
+    // PC shows less of the tall map: look a little higher, so the fog's line sits clear of the title
+    cam.centerOn(focus.x, focus.y - (PORTRAIT ? 80 : 150));
     this.canDrag = true;
     this.zoomBtns.forEach((b) => b.setVisible(true));
     this.backBtn.setVisible(false);
@@ -164,19 +170,23 @@ export class WorldMapScene extends Phaser.Scene {
     });
   }
 
+  /** The land's picture for this screen: the wide one on PC when drawn, else the tall one. */
+  private art(d: NonNullable<MapLand['detail']>): LandArt {
+    return !PORTRAIT && d.wide ? d.wide : d;
+  }
+
   // ───────────────────────── 2. one land's stages, Super-Mario style
   private showLand(l: MapLand) {
-    const d = l.detail!;
+    const d = this.art(l.detail!);
     this.layer.removeAll(true);
     const img = this.add.image(0, 0, `art-${d.image}`).setOrigin(0);
     const MW = img.width;
     const MH = img.height;
     this.layer.add(img);
     const at = (p: { x: number; y: number }) => ({ x: p.x * MW, y: p.y * MH });
-    // the whole land fits between the title and the buttons; marks are sized for the screen (u = one screen px)
-    const top = PORTRAIT ? 150 : 100;
-    const bottom = PORTRAIT ? 190 : 130;
-    const z = Math.min(W / MW, (H - top - bottom) / MH);
+    // the picture fills the whole screen (phone: the tall one, PC: the wide one; 2026-12-01 "정확하게 맞춰서 꽉차게");
+    // marks are sized for the screen (u = one screen px)
+    const z = Math.max(W / MW, H / MH);
     const u = (PORTRAIT ? 1.5 : 1.2) / z;
     const first = (l.n - 1) * 4;
     const ids = [0, 1, 2, 3].map((i) => `${l.n}-${i + 1}`);
@@ -213,13 +223,28 @@ export class WorldMapScene extends Phaser.Scene {
       const num = label(this, p.x, p.y + 1, done ? '✓' : boss ? '👑' : id, (boss ? 18 : 13) * u, done ? 0x2a1606 : 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', done ? 0 : 4 * u);
       // the name beside the dot, on the side away from the road's next turn, so the walker never hides it
       const side = p.x < 450 / 900 * MW ? 1 : -1;
-      const name = label(this, p.x + side * (r + 12 * u), p.y, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [side > 0 ? 0 : 1, 0.5] }).setStroke('#140a05', 5 * u);
+      // on the wide (PC) picture the road runs sideways: the name goes under the dot instead
+      const wide = MW > MH;
+      const name = wide
+        ? label(this, p.x, p.y + r + 16 * u, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u)
+        : label(this, p.x + side * (r + 12 * u), p.y, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [side > 0 ? 0 : 1, 0.5] }).setStroke('#140a05', 5 * u);
       dot.setInteractive({ useHandCursor: true }).on('pointerup', () => {
         if ((this.drag?.moved ?? 0) > 14) return;
         this.sfx.click();
         const day = this.core.state.day;
+        const block = stageBlock(this.core.state);
+        if (next && st && !block && this.data0.onStage) {
+          this.close(this.data0.onStage);
+          return;
+        }
         this.say(
-          !st ? `${id} · 준비 중` : done ? `${id} ${st.place} · 돌파!` : next ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 잠입할 수 있다` : '저녁에 「왕성 잠입」으로'}` : `${id} ${st.place} · 앞 스테이지부터`,
+          !st
+            ? `${id} · 준비 중`
+            : done
+              ? `${id} ${st.place} · 돌파!`
+              : next
+                ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 잠입할 수 있다` : block === 'today' ? '오늘 잠입은 끝 · 내일 저녁에' : block === 'no-weapon' ? '들고 갈 검이 없다' : '저녁에 지도를 열고 이 점을 눌러 잠입'}`
+                : `${id} ${st.place} · 앞 스테이지부터`,
         );
       });
       this.layer.add([dot, num, name]);
@@ -228,18 +253,21 @@ export class WorldMapScene extends Phaser.Scene {
     const target = doneHere < 4 ? stopAt[doneHere] : stopAt[3];
     this.walkHero(road, walkedTo, target, u);
 
-    // the camera: the whole land on screen, between the title and the buttons
+    // the camera: the picture covers the screen, centred on the stage dots; drag to see the rest
     const cam = this.cameras.main;
-    cam.setBounds(-W, -H, MW + W * 2, MH + H * 2);
+    cam.setBounds(0, 0, MW, MH);
+    this.minZoom = z;
     cam.setZoom(z);
-    cam.centerOn(MW / 2, MH / 2 - (top - bottom) / 2 / z);
-    this.canDrag = false;
+    const xs = [home, ...stops].map((p) => p.x);
+    const ys = [home, ...stops].map((p) => p.y);
+    cam.centerOn((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
+    this.canDrag = true;
     this.zoomBtns.forEach((b) => b.setVisible(false));
     this.backBtn.setVisible(true);
     this.closeBtn.x = W / 2 + (PORTRAIT ? 160 : 125);
     this.title.setText(`${l.n} · ${l.name}`);
     this.sub.setText(`스테이지 ${doneHere} / 4 돌파`);
-    this.say('스테이지를 누르면 정보가 나온다');
+    this.say(this.data0.onStage && !stageBlock(this.core.state) ? '빨간 점을 누르면 잠입한다' : '스테이지를 누르면 정보가 나온다');
   }
 
   /**
@@ -398,12 +426,13 @@ export class WorldMapScene extends Phaser.Scene {
     this.tweens.add({ targets: this.info, alpha: 0, delay: 3200, duration: 600 });
   }
 
-  private close() {
+  private close(then?: () => void) {
     const back = this.data0.returnTo;
     this.cameras.main.fadeOut(250, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.stop();
       this.scene.resume(back);
+      then?.();
     });
   }
 }

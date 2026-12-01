@@ -477,9 +477,8 @@ export class EveningScene extends Phaser.Scene {
     const items: Item[] = [{ kind: 'skill' }, { kind: 'rent' }, { kind: 'sleep' }, { kind: 'card' }];
     if (nightUnlocked(s)) items.push({ kind: 'arena' });
     if (WEAPON_CARD.enabled && weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
-    // 왕성 잠입 (2026-12-01): from DAY 30, a stage a day
-    if (s.day >= STAGE_UNLOCK_DAY) items.push({ kind: 'stage' });
-    // the kingdom map (2026-12-01): from the day Morr unrolled it (his 5th visit, DAY 20)
+    // the kingdom map (2026-12-01): from the day Morr unrolled it (his 5th visit, DAY 20). 왕성 잠입 (DAY 30+) is
+    // entered from the map's next stage dot since 2026-12-01 (user: "밤 전투 버튼 없애고 지도를 통해서 들어가는 방식")
     if (s.day >= MAP_FROM_DAY) items.push({ kind: 'map' });
     const cols = PORTRAIT ? 2 : items.length;
     const gap = PORTRAIT ? 14 : 16;
@@ -538,20 +537,26 @@ export class EveningScene extends Phaser.Scene {
         const n = tonightsRivals(s).lineup.length;
         return new Button(this, cx, cy, w, h, '🏟 투기장', { variant: 'danger', size, sub: `상대 ${n}명 · 이기면 ×${NIGHT_STAKE.winMul}`, subSize: sub, onClick: () => this.gamble() });
       }
-      case 'map':
-        return new Button(this, cx, cy, w, h, '🗺 왕국 지도', {
-          variant: 'dark',
+      case 'map': {
+        const st = nextStage(s);
+        const block = s.day >= STAGE_UNLOCK_DAY ? stageBlock(s) : 'early';
+        const ready = !block;
+        const b = new Button(this, cx, cy, w, h, ready && st ? `🗺 잠입 ${st.id}` : '🗺 왕국 지도', {
+          variant: ready ? 'danger' : 'dark',
           size,
-          sub: `지역 ${currentLand(s.stages?.cleared ?? 0)} · 비밀 통로`,
+          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 잠입은 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 비밀 통로`,
           subSize: sub,
           onClick: () => {
             if (this.busy) return;
             this.sfx.click();
-            this.scene.launch('WorldMap', { returnTo: 'Evening' });
+            this.scene.launch('WorldMap', { returnTo: 'Evening', onStage: () => this.askStage() });
             this.scene.bringToTop('WorldMap');
             this.scene.pause();
           },
         });
+        if (ready) this.tweens.add({ targets: b, scale: 1.04, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        return b;
+      }
       case 'stage': {
         const st = nextStage(s);
         const block = stageBlock(s);

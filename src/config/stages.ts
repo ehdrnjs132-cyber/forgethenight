@@ -27,6 +27,23 @@ export const WORLD_MAP = {
   points: Object.fromEntries(Object.entries(LAND1_STOPS).map(([id, i]) => [id, pt(LAND1_ROAD[i])])) as Record<string, { x: number; y: number }>,
   /** The road the apprentice walks, in order. */
   road: LAND1_ROAD.map(pt),
+  /** The PC picture (gen-worldmap land1_wide → land1_map_wide.jpg, 1600×904): the road runs left to right. */
+  wide: (() => {
+    const road: [number, number][] = [
+      [150, 785], [260, 758], [380, 735], [470, 712], [545, 665], [590, 612],
+      [660, 575], [740, 562], [810, 556],
+      [900, 540], [965, 505], [1025, 468], [1062, 445], [1085, 418],
+      [1110, 438], [1200, 428], [1290, 405], [1350, 370], [1395, 335], [1385, 310], [1370, 298],
+    ];
+    const stops: Record<string, number> = { '1-1': 5, '1-2': 8, '1-3': 13, '1-4': 20 };
+    const w = ([x, y]: [number, number]) => ({ x: x / 1600, y: y / 904 });
+    return {
+      image: 'land1_map_wide',
+      start: w(road[0]),
+      points: Object.fromEntries(Object.entries(stops).map(([id, i]) => [id, w(road[i])])) as Record<string, { x: number; y: number }>,
+      road: road.map(w),
+    };
+  })(),
 };
 
 /**

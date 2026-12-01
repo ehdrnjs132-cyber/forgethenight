@@ -94,7 +94,19 @@ PROMPTS.land1 =
   'and at the top a rich walled manor house of the tax collector with a small golden tower, the treasury. ' +
   'Fields, pine trees and the rock cliff on the left, the sea cliffs on the right as in the reference. The road is clearly visible the whole way. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// the PC (landscape) version of land 1 (2026-12-01, user: "지도 두가지 비율 핸드폰 피시 버젼으로 정확하게 맞춰서 꽉차게"):
+// the same village, laid out wide, the road running from the forge on the left to the treasury on the right
+PROMPTS.land1_wide =
+  'Redraw the first reference image (a tall map of a dusk village) as a WIDE landscape composition, in exactly the same art style, colours and buildings ' +
+  '(crisp hand-painted fantasy game art, purple-pink-gold dusk sky glow, warm glowing windows, lanterns and braziers along the road), seen from high above at a gentle tilt. ' +
+  'One clear wide dirt road winds from the bottom-left corner across the whole picture to the right edge, gently curving up and down, and passes, in order from left to right: ' +
+  'at the far left the blacksmith forge with its stone chimney and glowing furnace; then a cluster of village houses around a small tax office with a red banner; ' +
+  'then a lively market square with colourful stalls and a fountain; then a fortified village gatehouse with two towers across the road; ' +
+  'and at the far right a rich walled manor house of the tax collector with a small golden tower, the treasury. ' +
+  'Fields and pine trees, a rock cliff along the top edge, the road clearly visible the whole way and never hidden. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land1_wide: ['public/assets/world/land1_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],
   land1: ['art-samples/kingdom_land1_crop.png', 'public/assets/world/kingdom_dusk.jpg'],
   kingdom_top: ['art-samples/worldmap_kingdom.png'],
   kingdom_game: ['art-samples/worldmap_kingdom_real.png', 'public/assets/world/kingdom_dusk.jpg'],
@@ -103,7 +115,7 @@ const REF: Record<string, string[]> = {
 const key = process.argv[2] ?? 'world1';
 const prompt = PROMPTS[key];
 if (!prompt) throw new Error(`unknown map ${key}`);
-const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', key === 'kingdom' ? '1:1' : key === 'kingdom_top' ? '16:9' : '9:16', '--resolution', key.startsWith('kingdom') ? '4k' : '2k', '--quality', 'high', '--output_format', 'png', '--wait', '--wait-timeout', '15m', ...(REF[key] ?? []).flatMap((r) => ['--image-references', r])];
+const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', key === 'kingdom' ? '1:1' : key === 'kingdom_top' || key.endsWith('_wide') ? '16:9' : '9:16', '--resolution', key.startsWith('kingdom') ? '4k' : '2k', '--quality', 'high', '--output_format', 'png', '--wait', '--wait-timeout', '15m', ...(REF[key] ?? []).flatMap((r) => ['--image-references', r])];
 const url = await new Promise<string>((resolve, reject) => {
   const p = spawn(CLI, args, { shell: true });
   let out = '';
