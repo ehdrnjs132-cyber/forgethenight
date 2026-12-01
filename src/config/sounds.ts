@@ -115,6 +115,8 @@ export const SOUNDS: readonly SoundDef[] = [
   S('DUL-01-light', 'swing_light', '휘두르기 (가벼움)'),
   S('DUL-01-heavy', 'swing_heavy', '휘두르기 (무거움)'),
   S('DUL-02', 'hit', '타격'),
+  // 2026-12-01: a critical hit has its own, bigger sound
+  S('DUL-10-crit', 'crit', '치명타'),
   S('DUL-03', 'hurt', '피격'),
   S('DUL-04', 'dodge', '회피'),
   S('DUL-05', 'kill', '쓰러뜨림'),

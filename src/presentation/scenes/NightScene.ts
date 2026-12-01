@@ -172,6 +172,7 @@ export class NightScene extends Phaser.Scene {
   private queued = false;
   private charging = false;
   private chargeT = 0;
+  private chargeLit = false;
   private heavyCd = 0;
   private dashT = 0;
   private dashCd = 0;
@@ -869,7 +870,7 @@ export class NightScene extends Phaser.Scene {
         s.setVelocity(s.body!.velocity.x * 0.9, s.body!.velocity.y * 0.9);
         if (r.t <= 0) {
           r.state = 'circle';
-          r.t = 0.4;
+          r.t = DOPPEL_AI.afterStagger;
           this.restTint(s);
         }
         break;
@@ -877,7 +878,7 @@ export class NightScene extends Phaser.Scene {
         s.setVelocity(0, 0);
         if (r.t <= 0) {
           r.state = 'circle';
-          r.t = Phaser.Math.FloatBetween(0.5, 1.3) * (1.2 - temper.aggression * 0.6);
+          r.t = Phaser.Math.FloatBetween(...DOPPEL_AI.afterBlow) * (1.2 - temper.aggression * 0.6);
         }
         break;
       case 'approach': {
@@ -887,7 +888,7 @@ export class NightScene extends Phaser.Scene {
           s.setVelocity(Math.cos(toward) * sp, Math.sin(toward) * sp);
         } else {
           r.state = 'circle';
-          r.t = Phaser.Math.FloatBetween(0.3, 1.0) * (1.2 - temper.aggression * 0.7);
+          r.t = Phaser.Math.FloatBetween(...DOPPEL_AI.engage) * (1.2 - temper.aggression * 0.7);
         }
         break;
       }
@@ -901,7 +902,7 @@ export class NightScene extends Phaser.Scene {
         if (r.t <= 0) {
           if (dist <= reach * 1.25 && this.windupsActive() < DOPPEL_AI.maxSimultaneousWindups) this.startWindup(r, toward);
           else if (dist > reach * 1.25) r.state = 'approach';
-          else r.t = 0.3;
+          else r.t = 0.15;
           if (Math.random() < 0.3) r.strafeDir *= -1;
         }
         break;
@@ -1212,14 +1213,20 @@ export class NightScene extends Phaser.Scene {
   private drawCharge() {
     const g = this.chargeRing;
     g.clear();
-    if (!this.charging) return;
+    if (!this.charging) {
+      if (this.chargeLit) {
+        this.chargeLit = false;
+        this.player.clearTint();
+      }
+      return;
+    }
     this.chargeT += this.game.loop.delta / 1000;
+    // no ring around her any more (2026-12-01, user: "캐릭터 주변 원형으로 나오는 연출 이상한 게 있는데 빼야"):
+    // she glows warm once the heavy blow is ready
     const c = Math.min(1, this.chargeT / HEAVY.chargeTime);
-    g.lineStyle(4, c >= 1 ? 0xffffff : this.glowColor, 0.9);
-    g.strokeCircle(this.player.x, this.player.y, 30 + c * 40);
-    if (c >= 1) {
-      g.fillStyle(this.glowColor, 0.15);
-      g.fillCircle(this.player.x, this.player.y, HEAVY.radius);
+    if (c >= 1 && !this.chargeLit) {
+      this.chargeLit = true;
+      this.player.setTint(0xffe2a0);
     }
   }
 
@@ -1385,7 +1392,7 @@ export class NightScene extends Phaser.Scene {
     return this.rivals.filter((r) => r.state !== 'dead');
   }
 
-  private resolveHit(shape: AttackShape, ang: number, mul: number, stagger: number, heavy: boolean, knock = 160) {
+  private resolveHit(shape: AttackShape, ang: number, mul: number, stagger: number, heavy: boolean, knock: number = DOPPEL_AI.knock) {
     let any = false;
     for (const r of this.living()) {
       if (r.state === 'arrive') continue;
@@ -1420,7 +1427,8 @@ export class NightScene extends Phaser.Scene {
     r.hp -= amount;
     this.damageDealt += amount;
     if (this.stage) this.checkSummons(r);
-    this.sfx.hit(1);
+    if (crit) this.sfx.crit();
+    else this.sfx.hit(1);
     this.comboCount++;
     this.comboTimer = COMBO_COUNTER_WINDOW;
     this.bestCombo = Math.max(this.bestCombo, this.comboCount);

@@ -504,8 +504,16 @@
   "DUL-02": {
     "slug": "hit",
     "kind": "sfx",
-    "seconds": 0.6,
-    "prompt": "Sword hitting armor, sharp metallic impact with a punchy thud"
+    "seconds": 0.5,
+    "influence": 0.75,
+    "prompt": "Crisp satisfying action game melee hit on an enemy: a tight punchy blade slash impact with a short meaty thwack, clean and snappy, very short, no reverb, no voice"
+  },
+  "DUL-10-crit": {
+    "slug": "crit",
+    "kind": "sfx",
+    "seconds": 0.8,
+    "influence": 0.75,
+    "prompt": "Powerful critical hit in an action game: a heavy sharp sword slash impact with a bright metallic ring and a deep booming punch, explosive and satisfying, short tail, no voice"
   },
   "DUL-03": {
     "slug": "hurt",

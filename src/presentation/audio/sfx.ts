@@ -240,6 +240,12 @@ export class Sfx {
     this.tone(180, 0.09, { gain: g, slideTo: 90 });
   }
 
+  /** A critical hit: the hit, bigger (DUL-10-crit; falls back to the hit). */
+  crit() {
+    if (this.file('DUL-10-crit')) return;
+    this.hit(6);
+  }
+
   kill() {
     if (this.file('DUL-05')) return;
     this.tone(320 + Math.random() * 80, 0.08, { type: 'square', gain: 0.025, slideTo: 140 });

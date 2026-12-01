@@ -62,5 +62,15 @@ export const DOPPEL_AI = {
   dash: 200,
   /** Seconds between rivals coming through the rift. */
   arrivalGap: 1.1,
+  // 2026-12-01 (user: "적들이 너무 안 때리네"): shorter pauses between blows, and a lighter knock-back so a foe
+  // that is hit stays in reach and answers
+  /** Seconds a foe circles after its own blow before the next one (was 0.5–1.3 × temper). */
+  afterBlow: [0.25, 0.7] as [number, number],
+  /** Seconds a foe that just reached you waits before swinging (was 0.3–1.0 × temper). */
+  engage: [0.1, 0.35] as [number, number],
+  /** Seconds after being staggered before it fights on (was 0.4). */
+  afterStagger: 0.2,
+  /** How far my light blows push a foe back (was 160). */
+  knock: 95,
   arena: { width: 1800, height: 1300 },
 };

@@ -18,12 +18,15 @@ const TARGETS = [
   [/^ENH-(0[89]|1\d)$/, -15],
   [/^SKL-/, -16],
   [/^UI-0[12]$/, -22],
+  // 2026-12-01: a hit under a crit, both clear over the swings
+  [/^DUL-02$/, -19],
+  [/^DUL-10-crit$/, -14],
   [/^DUL-0[6-9]/, -22], // duel stings and throw sounds: present but never blaring (2026-11-30)
   [/^BGM-04$/, -26], // quiet night bed
   [/^AMB-02$/, -32],
 ];
 /** Hard trims (seconds) with a short fade, for sounds that must stay shorter than the API minimum. */
-const TRIM = { 'ENH-01': 0.32, 'UI-01': 0.18 };
+const TRIM = { 'ENH-01': 0.32, 'UI-01': 0.18, 'DUL-02': 0.34 };
 
 function ff(args) {
   return execFileSync('ffmpeg', ['-hide_banner', '-nostats', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
