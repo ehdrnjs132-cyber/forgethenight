@@ -60,8 +60,9 @@ export class HeroSelectScene extends Phaser.Scene {
       plate?.setTint(0x6e5238);
       const frame = this.add.graphics();
       root.add([...(plate ? [plate] : []), frame]);
-      // her duel picture, standing
-      const key = `art-hero_fist${h.suffix}`;
+      // her own portrait (each in her own pose and mood, 2026-12-01); the duel picture as a fallback
+      const card = `art-hero_card${h.suffix}`;
+      const key = this.textures.exists(card) ? card : `art-hero_fist${h.suffix}`;
       let picBottom = -ch / 2 + 18 + ch * 0.5;
       if (this.textures.exists(key)) {
         const img = this.add.image(0, -ch / 2 + 18, key).setOrigin(0.5, 0);

@@ -90,6 +90,42 @@ if (process.argv[2] === 'key') {
   process.exit(0);
 }
 
+// The selection-card portrait (2026-12-01: "표정이 똑같아서 다르게", "4명 모두 포즈도 좀 다르게"): her own pose and
+// expression, full body on flat green → tools/art/process-fighter.ts (… hero_card_<id>). The duel fighters keep their
+// shared stance (the forged weapon sits in the front fist there).
+//   npx.cmd tsx tools/art/gen-cute-smith.ts card <who> "<pose and expression>"
+if (process.argv[2] === 'card') {
+  const who = process.argv[3] ?? 'D';
+  const prompt =
+    `Draw ${KEY_LOOK[who]} as a character-select portrait, in exactly the art style of the first reference (bold hand-painted 2D game art, thick dark ink outlines, ` +
+    `cel shading, warm colours) and with exactly the face, hair and outfit of the second reference. Pose and expression: ${process.argv[4]} ` +
+    'Full body from head to boots, nothing cut off, the whole figure centred and filling most of the height. ' +
+    'Flat solid pure green #00b050 background everywhere, no glow, no shadow, no floor, no text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '3:4', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'art-samples/fighter_rei.png' /* on green: a transparent reference came back on black */, '--image-references', KEY_REF[who] ?? 'art-samples/cute_smith_D.png', '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync(`art-samples/card_${who}.png`, Buffer.from(await res.arrayBuffer()));
+  console.log('done card ' + who);
+  process.exit(0);
+}
+
+// The same picture on chroma green (a card that came back on black with a glow, 2026-12-01: "유미 수정한 거 좋아").
+//   npx.cmd tsx tools/art/gen-cute-smith.ts greenbg <in.png> <out.png>
+if (process.argv[2] === 'greenbg') {
+  const [, , , inPath, outPath] = process.argv;
+  const prompt =
+    'Keep this image exactly the same: the same character, pose, face, expression, colours, outlines and proportions, nothing redrawn. ' +
+    'Only replace the black background and the orange glow around her with a flat solid pure green #00b050 everywhere, clean edges, no glow, no shadow.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '3:4', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', inPath, '--wait', '--wait-timeout', '15m'];
+  const url = await run(args);
+  const res = await fetch(url);
+  writeFileSync(outPath, Buffer.from(await res.arrayBuffer()));
+  console.log('done greenbg ' + outPath);
+  process.exit(0);
+}
+
 // The duel fighter in her look: the same weaponless stance as the old hero_fist (the forged weapon is put in
 // the front fist in code), transparent background → process-fighter.ts.
 if (process.argv[2] === 'fighter') {
@@ -97,12 +133,13 @@ if (process.argv[2] === 'fighter') {
   const prompt =
     'Redraw the first reference image (a weaponless fighter in a 3/4 side view facing right, knees bent in a ready fighting stance, ' +
     'the front fist forward at chest height and the back fist raised, both hands EMPTY and clenched) with exactly the same pose, ' +
-    `but as ${KEY_LOOK[who]}. Determined but cute fighting face. Full body, nothing cut off. ` +
+    `but as ${KEY_LOOK[who]}. ${process.argv[4] ?? 'Determined but cute fighting face.'} Full body, nothing cut off. ` +
     'Hand-drawn game art with thick dark ink outlines and cel shading, warm colours. Flat solid pure green #00b050 background everywhere, no glow, no shadow, no weapon, no text.';
   const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--image-references', 'public/assets/world/hero_fist.png', '--image-references', KEY_REF[who] ?? 'art-samples/cute_smith_D.png', '--wait', '--wait-timeout', '15m'];
   const url = await run(args);
   const res = await fetch(url);
-  writeFileSync(`art-samples/fighter_${who}.png`, Buffer.from(await res.arrayBuffer()));
+  // an optional 4th argument: her own expression (2026-12-01: "표정이 똑같아서 다르게")
+  writeFileSync(`art-samples/fighter_${who}${process.argv[4] ? '_expr' : ''}.png`, Buffer.from(await res.arrayBuffer()));
   console.log('done fighter');
   process.exit(0);
 }
