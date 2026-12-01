@@ -141,7 +141,7 @@ export const STAGES: readonly StageDef[] = [
     id: '1-4',
     place: '징수관 저택 금고',
     goal: '마을의 세금을 쌓아 둔 저택 금고의 주인, 징수관을 쓰러뜨린다',
-    cleared: '징수관이 쓰러졌다 · 월드 1 돌파! 비밀 통로가 숲으로 이어진다',
+    cleared: '징수관이 쓰러졌다 · 월드 1 돌파! 다음은 검은 소나무 숲',
     ground: 'stage_treasury',
     waves: [
       [guard(26, 'spear', 'fire', 6, '관문 중장병', 'halberdier'), guard(26, 'axe', 'ice', 6, '관문 중장병', 'halberdier'), guard(25, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(25, 'sword', 'water', 2, '세금 징수원', 'collector')],

@@ -130,36 +130,37 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
   ],
 };
 
-// ───────────────────────── 모르의 비밀 통로 (user 2026-12-01): visits 4–7 lead up to 왕성 잠입 on DAY 30.
+// ───────────────────────── 모르의 마법 가면 (user 2026-12-01): visits 4–7 lead up to 왕성 잠입 on DAY 30.
+// No tunnel since 2026-12-01 ("대장장이가 정면돌파하는데 적들이 대장장이인 걸 알면 안 되니까 마법 가면과 갑옷"):
+// she walks in through the front, under a magic mask that hides who she is, in armour Morr is having made.
 // Visit n is DAY 4n (MERCHANT.every). Visit 5 unrolls the map.
 export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   4: [
     { speaker: 'morr', text: '쉿… 문부터 닫게.', beat: 'morning' },
     { speaker: 'morr', text: '자네, 왕한테 세금 뜯기는 거 지긋지긋하지 않나?' },
     { speaker: 'me', text: '…매일 밤 꿈에 나옵니다. 왕관 쓴 채로.' },
-    { speaker: 'morr', text: '허허, 나도 그렇다네. 그래서 말인데…' },
-    { speaker: 'morr', text: '장사꾼 친구들이랑 왕궁 밑으로 비밀 통로를 파고 있네.' },
-    { speaker: 'morr', text: '다 뚫리면 그 길로 들어가서… 왕을 끝내는 거지.' },
-    { speaker: 'me', text: '…농담이시죠?' },
-    { speaker: 'morr', text: 'DAY 30쯤이면 뚫릴 걸세. 그때까지 제일 잘 드는 검을 벼려 두게.' },
-    { speaker: 'morr', text: '자, 이 얘긴 못 들은 걸로 하고. 물건이나 보게.' },
+    { speaker: 'morr', text: '허허, 나도 그렇다네. 그래서 말인데… 정면으로 쳐들어가는 거야.' },
+    { speaker: 'me', text: '대장장이가 칼 들고 왕성에요? 바로 잡혀가죠.' },
+    { speaker: 'morr', text: '그러니까 이걸 쓰는 거지. 마법 가면. 쓰면 누구 눈에도 대장장이로 안 보여.' },
+    { speaker: 'morr', text: '가면이랑 몸에 맞는 갑옷을 준비하는 중이네. DAY 30이면 다 될 걸세.' },
+    { speaker: 'morr', text: '그때까지 제일 잘 드는 검을 벼려 두게. 자, 이 얘긴 못 들은 걸로 하고.' },
   ],
   5: [
     { speaker: 'morr', text: '오늘은 물건보다 귀한 걸 가져왔네.', beat: 'morning' },
-    { speaker: 'morr', text: '통로를 파다가 그린 지도야. 왕성까지 가는 길이지.', beat: 'worldmap' },
+    { speaker: 'morr', text: '왕성까지 가는 길을 그린 지도야. 가면 쓰고 걸어갈 길이지.', beat: 'worldmap' },
     { speaker: 'morr', text: '징수소가 있는 마을, 장터, 관문…' },
     { speaker: 'morr', text: '맨 꼭대기 금빛 탑이 징수관이 세금을 쌓아 둔 저택 금고라네.' },
     { speaker: 'me', text: '…저 끝에 왕이 있다는 거죠.' },
-    { speaker: 'morr', text: '그래. 열흘만 기다리게. DAY 30이면 길이 열려.' },
+    { speaker: 'morr', text: '그래. 열흘만 기다리게. DAY 30이면 가면이 완성돼.' },
   ],
   6: [
-    { speaker: 'morr', text: '흙투성이라 미안하네. 밤새 삽질을 했더니 허리가…', beat: 'morning' },
-    { speaker: 'morr', text: '통로가 벌써 성벽 밑까지 왔다네. 거의 다 됐어!' },
-    { speaker: 'morr', text: '경비병 놈들 검이 +15는 넘는다더군. 미리 단단히 강화해 두게.' },
+    { speaker: 'morr', text: '눈이 벌게서 미안하네. 밤새 가면에 주문을 새겼더니…', beat: 'morning' },
+    { speaker: 'morr', text: '거울 앞에서 써 봤는데, 나도 내가 누군지 못 알아보겠더군. 거의 다 됐어!' },
+    { speaker: 'morr', text: '갑옷도 치수 재 뒀네. 경비병 검이 +15는 넘는다니 검도 단단히 강화해 두게.' },
   ],
   7: [
-    { speaker: 'morr', text: '드디어 이틀 뒤면 뚫리네!', beat: 'morning' },
-    { speaker: 'morr', text: 'DAY 30 저녁, 「왕성 잠입」으로 들어가게. 제일 높은 검을 들고 간다네.' },
+    { speaker: 'morr', text: '드디어 이틀 뒤면 가면이랑 갑옷이 나오네!', beat: 'morning' },
+    { speaker: 'morr', text: 'DAY 30 저녁, 지도를 펴고 빨간 점을 누르게. 제일 높은 검을 들고 간다네.' },
     { speaker: 'morr', text: '보호석이랑 장인석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
     { speaker: 'me', text: '…장사 수완 하나는 왕 못지않으시네요.' },
   ],

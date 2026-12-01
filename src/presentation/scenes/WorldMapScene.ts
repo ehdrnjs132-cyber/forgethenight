@@ -115,7 +115,7 @@ export class WorldMapScene extends Phaser.Scene {
         this.tweens.add({ targets: c, x: c.x + 40, duration: 4000 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.layer.add(c);
       }
-      const q = label(this, MW / 2, edge - 220, '??? · 비밀 통로가 아직 닿지 않은 땅', 40, 0xc9b2ff, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
+      const q = label(this, MW / 2, edge - 220, '??? · 아직 가 보지 못한 땅', 40, 0xc9b2ff, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
       this.layer.add(q);
     }
 
@@ -152,7 +152,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.backBtn.setVisible(false);
     this.closeBtn.x = W / 2; // alone in the middle
     this.title.setText('🗺 왕국 지도');
-    this.sub.setText(`비밀 통로를 따라 왕궁까지 · 지역 ${here} / ${lands.length}`);
+    this.sub.setText(`가면을 쓰고 왕궁까지 · 지역 ${here} / ${lands.length}`);
     this.say('지역을 누르면 스테이지 지도가 열린다');
   }
 
@@ -160,7 +160,7 @@ export class WorldMapScene extends Phaser.Scene {
     if ((this.drag?.moved ?? 0) > 14) return;
     this.sfx.click();
     if (!l.detail) {
-      this.say(`${l.n} · ${l.name} — 통로를 파는 중 (준비 중)`);
+      this.say(`${l.n} · ${l.name} — 아직 갈 수 없는 땅 (준비 중)`);
       return;
     }
     this.cameras.main.fadeOut(200, 0, 0, 0);

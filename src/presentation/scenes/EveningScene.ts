@@ -544,7 +544,7 @@ export class EveningScene extends Phaser.Scene {
         const b = new Button(this, cx, cy, w, h, ready && st ? `🗺 잠입 ${st.id}` : '🗺 왕국 지도', {
           variant: ready ? 'danger' : 'dark',
           size,
-          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 잠입은 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 비밀 통로`,
+          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 잠입은 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 왕궁까지`,
           subSize: sub,
           onClick: () => {
             if (this.busy) return;
