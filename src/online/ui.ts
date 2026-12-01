@@ -2,6 +2,7 @@
 // and the ranking page (best enhancement level, top 50 + my rank, my account).
 import { canOfferInstall, installApp } from '../install';
 import { account, googleLogin, ranking, refreshMe, rename, serverConfig, signOut, type RankRow } from './account';
+import { APP_NAME, autoOpenOutside, copyLink, inAppBrowser, isIOS, openOutside, type InApp } from './inApp';
 
 declare global {
   interface Window {
@@ -46,6 +47,12 @@ const CSS = `
 .ol-me { margin-top: 14px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.28); font-size: 14px; }
 .ol-small { font-size: 12px; color: #8a7a5c; }
 @media (max-width: 420px) { .ol-card { padding: 18px 16px; } .ol-title { font-size: 22px; } }
+.ol-inapp { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.ol-warn { padding: 10px 12px; border-radius: 10px; background: rgba(255,154,122,.12); border: 1px solid rgba(255,154,122,.45); color: #ffd9c8; font-size: 14px; line-height: 1.5; }
+.ol-wide { width: 100%; max-width: 320px; white-space: normal; }
+.ol-how { line-height: 1.5; }
+.ol-how b { color: #f1e3c2; }
+.ol-link { background: none; border: 0; color: #8a7a5c; font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 2px; }
 `;
 
 let styled = false;
@@ -99,7 +106,38 @@ async function onCredential(r: { credential: string }) {
   }
 }
 
-async function mountGoogle(el: HTMLElement, text: 'continue_with' | 'signin_with') {
+/**
+ * Inside KakaoTalk, Instagram … Google sign-in cannot work (see online/inApp.ts): instead of the Google
+ * button, a way out to Safari/Chrome — the button, the menu path, and the link to copy.
+ */
+function mountInAppHelp(el: HTMLElement, app: InApp, tryHere: () => void) {
+  const ios = isIOS(navigator.userAgent);
+  const browser = ios ? 'Safari' : 'Chrome';
+  const menu =
+    app === 'kakao'
+      ? `화면 오른쪽 아래 <b>⋮</b> 메뉴 → <b>${ios ? 'Safari로 열기' : '다른 브라우저로 열기'}</b>`
+      : `화면 위쪽 <b>⋯</b> 메뉴 → <b>${ios ? 'Safari로 열기' : '브라우저로 열기'}</b>`;
+  el.innerHTML = `<div class="ol-inapp">
+    <div class="ol-warn">${esc(APP_NAME[app])} 안에서는 구글 로그인이 막혀 있어요.<br><b>${browser}</b>에서 열어 주세요.</div>
+    <button class="ol-btn ol-wide" id="ol-ext">🌐 ${browser}에서 열기</button>
+    <div class="ol-small ol-how">안 열리면: ${menu}</div>
+    <button class="ol-btn ghost ol-wide" id="ol-copy">🔗 링크 복사해서 ${browser}에 붙여넣기</button>
+    <button class="ol-link" id="ol-here">그래도 여기서 로그인해 보기</button>
+  </div>`;
+  el.querySelector('#ol-ext')!.addEventListener('click', () => openOutside(app));
+  const copy = el.querySelector<HTMLButtonElement>('#ol-copy')!;
+  copy.addEventListener('click', () =>
+    void copyLink().then((ok) => (copy.textContent = ok ? `✅ 복사했어요 · ${browser} 주소창에 붙여넣기` : '복사하지 못했어요 · 메뉴로 열어 주세요')),
+  );
+  el.querySelector('#ol-here')!.addEventListener('click', tryHere);
+}
+
+async function mountGoogle(el: HTMLElement, text: 'continue_with' | 'signin_with', anyway = false) {
+  const app = inAppBrowser();
+  if (app && !anyway) {
+    mountInAppHelp(el, app, () => void mountGoogle(el, text, true));
+    return;
+  }
   el.innerHTML = '<span class="ol-small">구글 로그인 준비 중…</span>';
   let ok = await loadGoogle();
   // the free server sleeps: keep trying while this button is still on screen
@@ -130,7 +168,12 @@ export function needsGoogle(): boolean {
 
 export async function showLoginIfNeeded(): Promise<void> {
   if (account.user) void refreshMe();
-  if (needsGoogle()) openLogin();
+  if (!needsGoogle()) return;
+  openLogin();
+  // KakaoTalk / LINE: straight out to the phone's browser, where Google sign-in works (the card stays
+  // here with the button and the menu path in case the app does not let go)
+  const app = inAppBrowser();
+  if (app) autoOpenOutside(app);
 }
 
 /**
@@ -150,7 +193,7 @@ export function openLogin(): void {
     <div class="ol-sub">구글 계정으로 로그인해야 플레이할 수 있습니다<br>기록은 계정에 저장되고 랭킹에 올라갑니다</div>
     <div class="ol-g" id="ol-g"></div>
     <div class="ol-msg" id="ol-msg"></div>
-    ${canOfferInstall() ? '<div class="ol-or">홈 화면에 설치하면 주소창 없이 꽉 찬 화면으로 즐길 수 있어요</div><div class="ol-row" style="justify-content:center"><button class="ol-btn" id="ol-install" style="background:#2f7bff;color:#fff">📲 앱 설치하기</button></div>' : ''}
+    ${canOfferInstall() && !inAppBrowser() ? '<div class="ol-or">홈 화면에 설치하면 주소창 없이 꽉 찬 화면으로 즐길 수 있어요</div><div class="ol-row" style="justify-content:center"><button class="ol-btn" id="ol-install" style="background:#2f7bff;color:#fff">📲 앱 설치하기</button></div>' : ''}
   </div>`;
   document.body.append(back);
   const $ = <T extends HTMLElement>(id: string) => back.querySelector<T>(`#${id}`)!;
