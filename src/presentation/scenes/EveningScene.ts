@@ -602,7 +602,7 @@ export class EveningScene extends Phaser.Scene {
     g.lineStyle(1.5, alarm ? 0xd1484c : 0x8a6430, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
     c.add(g);
     c.add(label(this, 0, -10 * BIG, `${need.toLocaleString()}G`, 22 * BIG, alarm ? 0xffd0c8 : C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
-    c.add(label(this, 0, 16 * BIG, `${left <= 0 ? '오늘 아침 수금' : left === 1 ? '내일 아침 수금!' : `${left}일 남음`}${tax > 0 ? ' · 재산세 포함' : ''}`, 13 * BIG, alarm ? 0xffb0a0 : C.mute, { weight: 900, origin: [0.5, 0.5] }));
+    c.add(label(this, 0, 16 * BIG, `${left <= 0 ? '오늘 아침 수금' : left === 1 ? '내일 아침 수금!' : `${left}일 남음`}`, 13 * BIG, alarm ? 0xffb0a0 : C.mute, { weight: 900, origin: [0.5, 0.5] }));
     if (alarm) {
       // small warnings in the top corners, clear of the amount
       for (const sx of [-1, 1]) c.add(label(this, sx * (w / 2 - 14 * BIG), -h / 2 + 14 * BIG, '⚠', 13 * BIG, 0xffb347, { origin: [0.5, 0.5] }));

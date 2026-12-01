@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import type { GameCore } from '../../core/game';
 import { DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
-import { checkBuyNode, nodeBaseCost, nodeCost, nodeVisible, ownedCount, ownsNode, starWealthPrice, starWealthShare, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
+import { checkBuyNode, nodeCost, nodeVisible, ownedCount, ownsNode, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
 import { itemCount } from '../../core/systems/economy';
 import type { ModalData } from './ModalScene';
 import { C, H, W, css, label } from '../theme';
@@ -447,11 +447,9 @@ export class SkillScene extends Phaser.Scene {
     this.resetBtn.setEnabled(books > 0 && ownedCount(s) > 0 && this.from === 'Evening');
   }
 
-  /** DAY 25+: " (재산 n%)" when the purse, not the star's own price, sets what it costs. */
-  private wealthNote(id: string): string {
-    const s = this.core.state;
-    if (starWealthPrice(s) <= nodeBaseCost(s, id)) return '';
-    return ` (재산 ${+(starWealthShare(s) * 100).toFixed(2)}%)`;
+  /** No note beside the price any more (2026-12-01, user: "옆에 재산세 굳이 안 써도 되니까 빼줘"). */
+  private wealthNote(_id: string): string {
+    return '';
   }
 
   /** Forget every star and get the gold back, after a confirm. */
