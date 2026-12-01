@@ -295,14 +295,20 @@ export class ForgeScene extends Phaser.Scene {
 
     const kb = this.input.keyboard!;
     kb.addCapture('SPACE,UP,DOWN');
-    kb.on('keydown-SPACE', () => this.tryEnhance());
-    kb.on('keydown-UP', () => this.step(-1));
-    kb.on('keydown-DOWN', () => this.step(1));
-    kb.on('keydown-N', () => this.openEvening());
-    kb.on('keydown-Z', () => this.openEvening());
-    kb.on('keydown-S', () => this.trySell());
-    kb.on('keydown-M', () => this.openShop());
-    kb.on('keydown-K', () => this.openSkills());
+    // shortcuts never fire while typing in a text box (chat, names), and selling has none any more
+    // (2026-12-01, user: the "이 무기를 치울까요?" box kept popping up — every S / ㄴ typed opened it)
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    };
+    const key = (k: string, fn: () => void) => kb.on(`keydown-${k}`, () => !typing() && fn());
+    key('SPACE', () => this.tryEnhance());
+    key('UP', () => this.step(-1));
+    key('DOWN', () => this.step(1));
+    key('N', () => this.openEvening());
+    key('Z', () => this.openEvening());
+    key('M', () => this.openShop());
+    key('K', () => this.openSkills());
 
     // the king's theme holds through his whole visit (rent → 하사품 → cursed weapon); the forge briefly resumes
     // between those screens and used to cut it each time (user 2026-11-30: "3번씩 음악이 끊겨")
