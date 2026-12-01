@@ -17,6 +17,7 @@ export const FOE_ART = {
   collector: { fx: 0.923, fy: 0.436, height: 90 },
   halberdier: { fx: 0.912, fy: 0.466, height: 112 },
   warden: { fx: 0.955, fy: 0.482, height: 150 },
+  taxlord: { fx: 0.918, fy: 0.43, height: 176 },
 } as const;
 
 export interface StageFoe {
@@ -46,6 +47,11 @@ export interface StageDef {
   /** Foes come in waves; the next wave once the last one is down. */
   waves: StageFoe[][];
   reward: Partial<Record<ItemId, number>>;
+  /**
+   * A boss stage: the last wave's boss calls these in as its HP falls to `at` (a share of its HP), with a
+   * shout. They count toward the clear like any foe.
+   */
+  summons?: { at: number; line: string; foes: StageFoe[] }[];
 }
 
 const guard = (level: number, cls: WeaponClass, element: Element, hits: number, name = '왕성 경비병', art: StageFoe['art'] = 'guard'): StageFoe => ({ name, level, cls, element, hits, art });
@@ -91,5 +97,21 @@ export const STAGES: readonly StageDef[] = [
       [guard(30, 'axe', 'earth', 22, '성문 수문장', 'warden')],
     ],
     reward: { timeStone: 1, master: 1, protect: 2 },
+  },
+  {
+    id: '1-4',
+    place: '왕실 보물창고',
+    goal: '세금을 쌓아 둔 보물창고의 주인, 왕실 징수관을 쓰러뜨린다',
+    cleared: '왕실 징수관이 쓰러졌다 · 월드 1 돌파!',
+    ground: 'stage_treasury',
+    waves: [
+      [guard(26, 'spear', 'fire', 6, '성문 중장병', 'halberdier'), guard(26, 'axe', 'ice', 6, '성문 중장병', 'halberdier'), guard(25, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(25, 'sword', 'water', 2, '세금 징수원', 'collector')],
+      [guard(33, 'axe', 'lightning', 40, '왕실 징수관 그리드', 'taxlord')],
+    ],
+    summons: [
+      { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [guard(27, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(27, 'spear', 'earth', 2, '세금 징수원', 'collector'), guard(28, 'axe', 'ice', 4)] },
+      { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [guard(29, 'spear', 'water', 6, '성문 중장병', 'halberdier'), guard(29, 'axe', 'fire', 6, '성문 중장병', 'halberdier')] },
+    ],
+    reward: { timeStone: 2, master: 2, protect: 3, luck: 2 },
   },
 ];

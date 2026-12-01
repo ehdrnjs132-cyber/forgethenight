@@ -656,8 +656,8 @@ export class EveningScene extends Phaser.Scene {
     const data: NightData = {
       weapon: { kind: 'weapon', weapon: { ...r.weapon } },
       day: this.core.state.day,
-      lineup: r.waves.flat(),
-      stage: { def: r.stage, waves: r.waves, weaponId: r.weapon.id },
+      lineup: [...r.waves.flat(), ...r.summons.flat()],
+      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id },
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

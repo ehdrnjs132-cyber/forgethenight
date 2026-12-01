@@ -45,7 +45,7 @@ export interface NightData {
   /** Online duel (2026-11-20): the same fight, against another player instead of AI rivals. */
   online?: MatchInfo;
   /** 왕성 잠입 (2026-12-01): a stage instead of the night; `lineup` is every wave in order. */
-  stage?: { def: StageDef; waves: Doppelganger[][]; weaponId: string };
+  stage?: { def: StageDef; waves: Doppelganger[][]; summons?: Doppelganger[][]; weaponId: string };
 }
 
 type AiState = 'arrive' | 'approach' | 'circle' | 'windup' | 'recover' | 'stagger' | 'dash' | 'dead' | 'remote';
@@ -132,6 +132,8 @@ export class NightScene extends Phaser.Scene {
   /** The stage being played, and which of its waves is on the field. */
   private stage: NightData['stage'] | null = null;
   private wave = 0;
+  /** Boss reinforcements already called (index into the stage's summons). */
+  private summoned = new Set<number>();
   private remote = { x: 0, y: 0, aim: 0, act: 'idle', held: true };
   private fightAt = 0;
   private endsAt = 0;
@@ -217,6 +219,7 @@ export class NightScene extends Phaser.Scene {
     this.online = data.online ?? null;
     this.stage = data.stage ?? null;
     this.wave = 0;
+    this.summoned = new Set();
     this.field = this.online ? { width: DUEL_RULES.arena.w, height: DUEL_RULES.arena.h } : ARENA;
     this.prologue = !this.online && !this.stage && inPrologue(this.core.state);
     // duels: both players have the same HP, kept by the server
@@ -1416,6 +1419,7 @@ export class NightScene extends Phaser.Scene {
     const amount = Math.round(raw * (crit ? CRIT_BASE + this.sk.critDamage : 1));
     r.hp -= amount;
     this.damageDealt += amount;
+    if (this.stage) this.checkSummons(r);
     this.sfx.hit(1);
     this.comboCount++;
     this.comboTimer = COMBO_COUNTER_WINDOW;
@@ -1741,6 +1745,29 @@ export class NightScene extends Phaser.Scene {
     foes.forEach((d, i) => this.time.delayedCall(lead + 300 + i * 700, () => this.arrive(d, i, foes.length)));
   }
 
+  /** The boss calls its reinforcements as its HP falls past each mark (all of them if it falls at once). */
+  private checkSummons(r: Rival) {
+    const st = this.stage;
+    const groups = st?.def.summons;
+    if (!st || !groups?.length || !st.summons) return;
+    const boss = st.waves[st.waves.length - 1][0];
+    if (r.d !== boss) return;
+    const frac = Math.max(0, r.hp) / r.maxHp;
+    groups.forEach((g, i) => {
+      if (this.summoned.has(i) || frac > g.at) return;
+      this.summoned.add(i);
+      const foes = st.summons![i];
+      if (r.hp > 0) {
+        void r.bubble.say(g.line.replace(/"/g, ''), r.sprite.x, r.sprite.y - 120, 2.2);
+        this.cameras.main.shake(220, 0.008);
+      }
+      const t = label(this, W / 2, H / 2 - 120, '⚠ 증원이 몰려온다!', 34, C.dangerHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+      t.setStroke('#140a05', 7);
+      this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => t.destroy() });
+      foes.forEach((d, k) => this.time.delayedCall(500 + k * 500, () => this.arrive(d, k, foes.length)));
+    });
+  }
+
   /** Every foe of the current wave has come and gone down, and another wave is waiting. */
   private waveDown(): boolean {
     if (!this.stage || this.wave + 1 >= this.stage.waves.length) return false;
@@ -1776,14 +1803,14 @@ export class NightScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 1, duration: 400 });
     const r = this.core.dispatch({ type: 'STAGE_CLEAR', id: st.id });
     const reward = r.type === 'stageCleared' ? r.reward : {};
-    const got = Object.entries(reward).map(([k, n]) => `${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name} ×${n}`).join(', ');
     this.time.delayedCall(1500, () =>
       this.openModal({
         kind: 'result',
         tone: 'victory',
         title: `${st.id} · ${st.place} 돌파`,
         subtitle: st.cleared,
-        rows: [...this.stageRows(), ...(got ? ([['보상', got]] as [string, string][]) : [])],
+        // one row per reward (a single long row ran out of the card)
+        rows: [...this.stageRows(), ...Object.entries(reward).map(([k, n]) => [`보상 · ${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name}`, `×${n}`] as [string, string])],
         note: nextStage(this.core.state) ? `내일 저녁 ${nextStage(this.core.state)!.id} · ${nextStage(this.core.state)!.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
         buttonLabel: '저녁으로',
         onClose: () => this.backToEvening(),

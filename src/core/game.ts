@@ -24,7 +24,7 @@ import { NIGHT_ARENA } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
 import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
-import { clearStage, enterStage, failStage, stageWaves, type StageBlock } from './systems/stages';
+import { clearStage, enterStage, failStage, stageSummons, stageWaves, type StageBlock } from './systems/stages';
 import type { StageDef } from '../config/stages';
 
 export type Action =
@@ -89,7 +89,7 @@ export type ActionResult =
   | { type: 'splitPending'; candidates: [EnhanceCandidate, EnhanceCandidate] }
   | { type: 'nightStarted'; weapon: NightWeapon; lineup: Doppelganger[] }
   | { type: 'nightBlocked'; reason: NightBlock }
-  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][] }
+  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][] }
   | { type: 'stageBlocked'; reason: StageBlock }
   | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>> }
   | { type: 'stageFailed'; levelBefore: number | null; levelAfter: number | null }
@@ -358,7 +358,7 @@ export class GameCore {
         if (!r.ok) return { type: 'stageBlocked', reason: r.reason };
         this.commit(r.state);
         this.emit('changed', this.state);
-        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage) };
+        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage), summons: stageSummons(r.stage) };
       }
       case 'STAGE_CLEAR': {
         const r = clearStage(this.state, action.id);

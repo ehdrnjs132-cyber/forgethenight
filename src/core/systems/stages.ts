@@ -41,6 +41,11 @@ export function stageWaves(stage: StageDef): Doppelganger[][] {
   );
 }
 
+/** A boss stage's reinforcements, group by group (same fighters as stageWaves). */
+export function stageSummons(stage: StageDef): Doppelganger[][] {
+  return stageWaves({ ...stage, id: `${stage.id}s`, waves: (stage.summons ?? []).map((g) => g.foes) });
+}
+
 /** Entering uses today's try, so leaving the game mid-stage does not give a free retry. */
 export function enterStage(prev: GameState): { ok: true; state: GameState; stage: StageDef; weapon: Weapon } | { ok: false; reason: StageBlock } {
   const block = stageBlock(prev);
