@@ -177,6 +177,11 @@ export interface GameState {
   treeNodes?: string[];
   /** Gold paid for the stars in treeNodes (스킬 초기화 서적 gives it back; absent in older saves = estimated). */
   treeSpent?: number;
+  /**
+   * Per skill line: the price last paid for a star whose price the purse set (DAY 25+). The line's next star
+   * costs at least ×WEALTH.lineStep of it, even if the gold went down since (2026-12-01).
+   */
+  treeLinePaid?: Partial<Record<string, number>>;
   /** 몰아치기: the next enhancement costs nothing. */
   freeEnhance?: boolean;
   /** 왕의 자비 already used this run. */

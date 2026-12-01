@@ -67,4 +67,17 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(shopPrice(s, { item: 'key', price: 600, left: 1 })).toBe(600); // keys keep their own price
     expect(shopPrice(at(30, 20_000), { item: 'protect', price: 1_200, left: 1 })).toBe(1_200);
   });
+
+  it('a line never gets cheaper: its next star costs at least 1.5× the last one the purse priced', () => {
+    const first = TREE.find((n) => n.id === FIRST)!;
+    const next = TREE.find((n) => n.from === FIRST && n.dir === first.dir)!;
+    const other = TREE.find((n) => n.from === 'root' && n.dir !== first.dir)!;
+    const r = buyNode(at(30, 1_000_000), FIRST);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.treeLinePaid?.[first.dir]).toBe(r.cost);
+    // the gold drops: the same line still costs 1.5× what was paid; another line only its usual price
+    const poor = { ...r.state, gold: 200_000 };
+    expect(nodeCost(poor, next.id)).toBe(roundGold(r.cost * WEALTH.lineStep));
+    expect(nodeCost(poor, other.id)).toBeLessThan(r.cost);
+  });
 });

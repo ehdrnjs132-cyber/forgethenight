@@ -81,6 +81,8 @@ export const RENT = { base: 150, growth: 1.16, firstAfter: 5, minGap: 5, maxGap:
  */
 export const WEALTH = {
   fromDay: 25,
+  // 2026-12-01 (user: "그 비율 한번 설정되면 다음 건 1.5배 … 재산이 줄면 싸지는 경우도 없어, 각 라인별로만")
+  lineStep: 1.5,
   rentShare: 0.2,
   rentFree: 3,
   starShare: 0.02,

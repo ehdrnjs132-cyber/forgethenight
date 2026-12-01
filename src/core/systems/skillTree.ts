@@ -21,7 +21,17 @@ export function ownedInLine(state: GameState, dir: TreeNode['dir']): number {
  * gets dearer only as that line is learned).
  */
 export function nodeCost(state: GameState, id: string): number {
-  return Math.max(nodeBaseCost(state, id), starWealthPrice(state));
+  return Math.max(nodeBaseCost(state, id), starWealthPrice(state), lineFloor(state, id));
+}
+
+/**
+ * Once the purse has set a star's price in a line, that line never gets cheaper: its next star costs at least
+ * ×1.5 the last one paid (WEALTH.lineStep), whatever the gold is now. Other lines are not affected.
+ */
+export function lineFloor(state: GameState, id: string): number {
+  const n = TREE_BY_ID[id];
+  const last = n ? state.treeLinePaid?.[n.dir] : undefined;
+  return last ? roundGold(last * WEALTH.lineStep) : 0;
 }
 
 /** The star's own price, before the purse is looked at (what 스킬 초기화 서적 gives back). */
@@ -83,7 +93,10 @@ export function buyNode(prev: GameState, id: string, atEvening = true): { ok: tr
   // only the star's own price is kept for 스킬 초기화 서적: what the purse added is gone (else learning
   // stars before the king's visit and forgetting them after would dodge the 재산세)
   const refundable = nodeBaseCost(prev, id);
-  return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable }, cost };
+  // the line remembers a price the purse set (or that its own floor set), for its next star
+  const dir = TREE_BY_ID[id].dir;
+  const linePaid = cost > refundable ? { ...(prev.treeLinePaid ?? {}), [dir]: cost } : prev.treeLinePaid;
+  return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable, ...(linePaid ? { treeLinePaid: linePaid } : {}) }, cost };
 }
 
 /**
@@ -116,7 +129,7 @@ export function resetTree(prev: GameState, atEvening = true): { ok: true; state:
   if (itemCount(prev, 'resetBook') <= 0) return { ok: false, reason: 'no-book' };
   if (ownedCount(prev) === 0) return { ok: false, reason: 'nothing' };
   const refunded = treeSpent(prev);
-  let state: GameState = consume({ ...prev, gold: prev.gold + refunded, treeNodes: [], treeSpent: 0, splitArmed: false }, 'resetBook');
+  let state: GameState = consume({ ...prev, gold: prev.gold + refunded, treeNodes: [], treeSpent: 0, treeLinePaid: {}, splitArmed: false }, 'resetBook');
   // a 신의 망치 charge above the cap the tree gave goes (the charges themselves came from rent)
   const g = state.godHammer;
   if (g && g.charges > godHammerCap(state)) state = { ...state, godHammer: { ...g, charges: godHammerCap(state) } };
