@@ -35,6 +35,7 @@ import { DUEL_RULES, duel, type DuelFx, type DuelMsg, type MatchInfo } from '../
 import { ChatBox } from '../ui/chat';
 import { weaponLookTexture, type WeaponLook } from '../weaponArt';
 import { FOE_ART, type StageDef } from '../../config/stages';
+import { nextStage } from '../../core/systems/stages';
 import { ITEMS as ITEM_DEFS } from '../../config/economy';
 
 export interface NightData {
@@ -1781,9 +1782,9 @@ export class NightScene extends Phaser.Scene {
         kind: 'result',
         tone: 'victory',
         title: `${st.id} · ${st.place} 돌파`,
-        subtitle: '성벽으로 가는 길이 열렸다',
+        subtitle: st.cleared,
         rows: [...this.stageRows(), ...(got ? ([['보상', got]] as [string, string][]) : [])],
-        note: '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
+        note: nextStage(this.core.state) ? `내일 저녁 ${nextStage(this.core.state)!.id} · ${nextStage(this.core.state)!.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
         buttonLabel: '저녁으로',
         onClose: () => this.backToEvening(),
       }),

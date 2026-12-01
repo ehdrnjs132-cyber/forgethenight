@@ -14,6 +14,9 @@ export const STAGE_UNLOCK_DAY = 30;
 export const FOE_ART = {
   guard: { fx: 0.907, fy: 0.467, height: 100 },
   captain: { fx: 0.923, fy: 0.435, height: 132 },
+  collector: { fx: 0.923, fy: 0.436, height: 90 },
+  halberdier: { fx: 0.912, fy: 0.466, height: 112 },
+  warden: { fx: 0.955, fy: 0.482, height: 150 },
 } as const;
 
 export interface StageFoe {
@@ -36,6 +39,8 @@ export interface StageDef {
   place: string;
   /** One line under the title. */
   goal: string;
+  /** Said when it is cleared (under the result title). */
+  cleared: string;
   /** The ground tile (public/assets/world/<ground>.jpg); the night's own without it. */
   ground?: string;
   /** Foes come in waves; the next wave once the last one is down. */
@@ -50,6 +55,7 @@ export const STAGES: readonly StageDef[] = [
     id: '1-1',
     place: '성 밖 마을',
     goal: '세금 징수소를 지키는 경비병을 쓰러뜨리고 성벽으로 가는 길을 연다',
+    cleared: '징수소가 무너졌다 · 마을 장터로 가는 길이 열렸다',
     ground: 'stage_village',
     waves: [
       [guard(14, 'spear', 'earth', 3), guard(14, 'sword', 'fire', 3)],
@@ -57,5 +63,33 @@ export const STAGES: readonly StageDef[] = [
       [guard(22, 'axe', 'lightning', 14, '징수소 경비대장', 'captain')],
     ],
     reward: { protect: 2, master: 1 },
+  },
+  {
+    id: '1-2',
+    place: '마을 장터',
+    goal: '장터의 세금을 쓸어 담는 징수원들과 경비병을 몰아낸다',
+    cleared: '징수원들이 달아났다 · 성문 앞까지 길이 트였다',
+    ground: 'stage_market',
+    waves: [
+      [guard(17, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(17, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(17, 'spear', 'ice', 2, '세금 징수원', 'collector')],
+      [guard(19, 'spear', 'water', 4), guard(19, 'axe', 'fire', 4), guard(18, 'sword', 'lightning', 2, '세금 징수원', 'collector')],
+      [guard(20, 'sword', 'ice', 4), guard(20, 'spear', 'earth', 4), guard(20, 'axe', 'water', 4), guard(19, 'sword', 'fire', 2, '세금 징수원', 'collector')],
+      [guard(25, 'spear', 'fire', 16, '장터 경비대장', 'captain'), guard(20, 'sword', 'earth', 2, '세금 징수원', 'collector')],
+    ],
+    reward: { luck: 2, protect: 2 },
+  },
+  {
+    id: '1-3',
+    place: '성문 앞',
+    goal: '성문을 지키는 중장 경비병과 수문장을 쓰러뜨리고 성 안으로 들어간다',
+    cleared: '수문장이 쓰러졌다 · 성문이 열렸다',
+    ground: 'stage_gate',
+    waves: [
+      [guard(22, 'spear', 'earth', 6, '성문 중장병', 'halberdier'), guard(21, 'sword', 'fire', 4)],
+      [guard(23, 'spear', 'ice', 6, '성문 중장병', 'halberdier'), guard(23, 'axe', 'lightning', 6, '성문 중장병', 'halberdier'), guard(22, 'sword', 'water', 4)],
+      [guard(24, 'spear', 'fire', 6, '성문 중장병', 'halberdier'), guard(24, 'spear', 'earth', 6, '성문 중장병', 'halberdier'), guard(23, 'axe', 'ice', 4), guard(23, 'sword', 'lightning', 4)],
+      [guard(30, 'axe', 'earth', 22, '성문 수문장', 'warden')],
+    ],
+    reward: { timeStone: 1, master: 1, protect: 2 },
   },
 ];
