@@ -147,8 +147,8 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   5: [
     { speaker: 'morr', text: '오늘은 물건보다 귀한 걸 가져왔네.', beat: 'morning' },
     { speaker: 'morr', text: '통로를 파다가 그린 지도야. 왕성까지 가는 길이지.', beat: 'worldmap' },
-    { speaker: 'morr', text: '징수소가 있는 마을, 장터, 성문…' },
-    { speaker: 'morr', text: '맨 꼭대기 금빛 탑이 세금을 쌓아 둔 보물창고라네.' },
+    { speaker: 'morr', text: '징수소가 있는 마을, 장터, 관문…' },
+    { speaker: 'morr', text: '맨 꼭대기 금빛 탑이 징수관이 세금을 쌓아 둔 저택 금고라네.' },
     { speaker: 'me', text: '…저 끝에 왕이 있다는 거죠.' },
     { speaker: 'morr', text: '그래. 열흘만 기다리게. DAY 30이면 길이 열려.' },
   ],
