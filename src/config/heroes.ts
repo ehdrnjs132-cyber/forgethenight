@@ -2,7 +2,7 @@
 // Each is a forge apprentice with her own art and a small, permanent change to the enhancement odds.
 // The names were picked for now ("이름은 일단 랜덤으로").
 
-export type HeroId = 'ruby' | 'sera' | 'mio';
+export type HeroId = 'ruby' | 'sera' | 'mio' | 'rei';
 
 export interface Hero {
   id: HeroId;
@@ -31,12 +31,12 @@ export const HEROES: readonly Hero[] = [
   },
   {
     id: 'sera',
-    name: '세라',
+    name: '유미',
     title: '행운을 부르는 손',
     ability: '대성공 확률 +2%p',
     mods: { great: 2 },
     suffix: '_sera',
-    fist: { fx: 0.9, fy: 0.42 },
+    fist: { fx: 0.912, fy: 0.465 },
   },
   {
     id: 'mio',
@@ -46,6 +46,16 @@ export const HEROES: readonly Hero[] = [
     mods: { destroy: -1.5, down: -1 },
     suffix: '_mio',
     fist: { fx: 0.9, fy: 0.43 },
+  },
+  // the fourth (2026-12-01: "이 캐릭터 이름 레이로")
+  {
+    id: 'rei',
+    name: '레이',
+    title: '느긋한 행운아',
+    ability: '대성공 확률 +1%p · 하락 확률 −1.5%p',
+    mods: { great: 1, down: -1.5 },
+    suffix: '_rei',
+    fist: { fx: 0.878, fy: 0.473 },
   },
 ];
 
@@ -58,7 +68,7 @@ export function heroOf(state: { hero?: HeroId }): Hero {
 
 /** The character an animation sheet belongs to ('forge_rest_mio' → 'mio'); 루비's sheets have no suffix (null). */
 export function sheetHero(key: string): HeroId | null {
-  const m = /_(sera|mio)$/.exec(key);
+  const m = /_(sera|mio|rei)$/.exec(key);
   return m ? (m[1] as HeroId) : null;
 }
 

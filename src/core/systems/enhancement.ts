@@ -40,7 +40,7 @@ export function collectEnhanceMods(state: GameState, weapon: Weapon, rhythm = fa
     ...(success ? { success } : {}),
     ...(destroy ? { destroy } : {}),
   };
-  // the character's own touch (2026-11-30): 루비 성공, 세라 대성공, 미오 파괴·하락
+  // the character's own touch (2026-11-30): 루비 성공, 유미(id sera) 대성공, 미오 파괴·하락, 레이 대성공·하락
   // (only once chosen: runs from before the choice keep their odds)
   const hm = state.hero ? heroOf(state).mods : {};
   if (hm.great) mods.great = (mods.great ?? 0) + hm.great;

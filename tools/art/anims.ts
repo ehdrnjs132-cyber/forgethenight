@@ -157,13 +157,16 @@ const BLINK =
   'the little blacksmith girl holds completely still in the same pose with the hammer raised over her head, only her eyes blink twice naturally ' +
   'and her chest rises with a small breath; the hammer, the arms and the feet do not move; the anvil itself never moves';
 const SLAM_AT: Record<string, number> = {
-  forge_strike_side_sera: 12 / 28,
-  forge_strike_jump_sera: 16 / 26,
+  // 유미 (the id stays sera) since 2026-12-01
+  forge_strike_side_sera: 18 / 28,
+  forge_strike_jump_sera: 15 / 26,
+  forge_strike_side_rei: 21 / 28,
+  forge_strike_jump_rei: 14 / 26,
   forge_strike_side_mio: 22 / 28,
   forge_strike_jump_mio: 17 / 26,
 };
 const FORGE_CLIPS = ['forge_strike_side', 'forge_strike_jump', 'forge_rest', 'forge_tired'];
-for (const h of ['sera', 'mio']) {
+for (const h of ['sera', 'mio', 'rei']) {
   for (const k of FORGE_CLIPS) {
     const base = ANIMS.find((a) => a.key === k)!;
     // slamAt measured on the processed sheets (the frame where the hammer meets the anvil)
@@ -171,6 +174,6 @@ for (const h of ['sera', 'mio']) {
     ANIMS.push({ ...base, key: `${k}_${h}`, subject: `smith_side_${h}`, boxGroup: `smith_${h}`, ...(slamAt !== undefined ? { slamAt } : {}) });
   }
 }
-for (const [suffix, subject, group] of [['', 'smith_side', 'smith'], ['_sera', 'smith_side_sera', 'smith_sera'], ['_mio', 'smith_side_mio', 'smith_mio']]) {
+for (const [suffix, subject, group] of [['', 'smith_side', 'smith'], ['_sera', 'smith_side_sera', 'smith_sera'], ['_mio', 'smith_side_mio', 'smith_mio'], ['_rei', 'smith_side_rei', 'smith_rei']]) {
   ANIMS.push({ key: `forge_blink${suffix}`, subject, loop: false, blink: true, frames: 8, fps: 24, chroma: '00b050', cellH: 440, resolution: '720p', boxGroup: group, action: BLINK });
 }

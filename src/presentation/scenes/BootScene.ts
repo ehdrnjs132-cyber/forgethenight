@@ -13,7 +13,7 @@ import { H, W } from '../theme';
 export const WORLD_ART = [
   'forge_bg', 'night_ground', 'anvil', 'smith_raise', 'smith_strike', 'skeleton', 'slime', 'player_top', 'morr',
   'prop_0', 'prop_1', 'prop_2', 'prop_3', 'prop_4', 'prop_5',
-  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x', 'gambler', 'hero_fist_sera', 'hero_fist_mio',
+  'forge_rack_bg', 'smith_anvil', 'rack_slot', 'padlock', 'lock_key', 'hero_sword', 'hero_spear', 'hero_axe', 'hero_hammer', 'hero_fist', 'smith_rest', 'smith_tired', 'king', 'card_back', 'card_o', 'card_x', 'gambler', 'hero_fist_sera', 'hero_fist_mio', 'hero_fist_rei',
 ] as const;
 export const PROP_COUNT = 6;
 

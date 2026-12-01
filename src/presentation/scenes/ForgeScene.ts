@@ -87,7 +87,7 @@ const STRIKE_VARIANTS = ['forge_strike_side', 'forge_strike_jump'];
  * Where each character's rest and exhausted clips start (the frames before swing the hammer toward the anvil
  * or raise it again), by sheet suffix: measured on the sheets (2026-11-30).
  */
-const HERO_CLIP_FROM: Record<string, Record<'rest' | 'tired', number>> = { '': { rest: 7, tired: 9 }, _sera: { rest: 6, tired: 4 }, _mio: { rest: 8, tired: 5 } };
+const HERO_CLIP_FROM: Record<string, Record<'rest' | 'tired', number>> = { '': { rest: 7, tired: 9 }, _sera: { rest: 10, tired: 4 }, _mio: { rest: 8, tired: 5 }, _rei: { rest: 6, tired: 6 } };
 const WINDUP_MS: Record<string, number> = { forge_strike_side: 200, forge_strike_spin: 380, forge_strike_jump: 440, forge_strike_double: 520 };
 // phones: bigger since 2026-11-30 ("그림이 너무 작아") — the smith stands right on the weapon card
 const STAGE = PORTRAIT ? { x: 350, bottom: CARD.y - 4, height: SHORT ? 470 : 440 + EXTRA * 0.25 } : { x: 600, bottom: 702, height: 420 };
@@ -708,7 +708,7 @@ export class ForgeScene extends Phaser.Scene {
       // Strike variants (2026-11-30: "랜덤으로"): every sheet of the smith box group that is loaded. They share
       // one crop box (tools/art/process-anims.ts), so the anvil sits on the same spot in each.
       // the character's sheets carry her suffix ('' for 루비)
-      const hs = /_(sera|mio)$/.exec(key)?.[0] ?? '';
+      const hs = /_(sera|mio|rei)$/.exec(key)?.[0] ?? '';
       const variants = STRIKE_VARIANTS.map((v) => `anim-${v}${hs}`).filter((v) => v === key || (this.textures.exists(v) && this.textures.get(v).get(0).width === cellW));
       const info = (v: string) => manifest.find((m) => `anim-${m.key}` === v) as { frames: number; slamAt?: number } | undefined;
       for (const v of variants) {

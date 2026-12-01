@@ -40,19 +40,22 @@ export class HeroSelectScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400, 0, 0, 0);
 
     const big = PORTRAIT ? 1.15 : 1;
-    // the cards, then the button below them, centred on tall phones
-    const ch = PORTRAIT ? Math.min(560, H - 560) : 470;
-    const top = PORTRAIT ? Math.max(210, Math.round((H - ch - 170) / 2) + 40) : 132;
+    // four cards (2026-12-01, 레이): a 2 × 2 grid on phones, one row on wide screens; the button below,
+    // everything centred on tall phones
+    const cols = PORTRAIT ? 2 : 4;
+    const rows = Math.ceil(HEROES.length / cols);
+    const gap = PORTRAIT ? 16 : 20;
+    const ch = PORTRAIT ? Math.min(500, Math.round((H - 440) / 2)) : 470;
+    const gridH = rows * ch + (rows - 1) * gap;
+    const top = PORTRAIT ? Math.max(190, Math.round((H - gridH - 170) / 2) + 40) : 132;
     label(this, W / 2, PORTRAIT ? top - 100 : 60, '누구와 함께 대장간을 지킬까?', 34 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7);
     label(this, W / 2, PORTRAIT ? top - 50 : 98, '견습생마다 강화 확률이 조금씩 다릅니다 · 이번 판 내내 함께합니다', 16 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 });
 
-    // three cards side by side
-    const gap = PORTRAIT ? 12 : 26;
-    const cw = PORTRAIT ? (W - 32 - gap * 2) / 3 : 330;
-    const x0 = W / 2 - (cw * 3 + gap * 2) / 2;
+    const cw = PORTRAIT ? (W - 32 - gap * (cols - 1)) / cols : 280;
+    const x0 = W / 2 - (cw * cols + gap * (cols - 1)) / 2;
     HEROES.forEach((h, i) => {
-      const cx = x0 + cw / 2 + i * (cw + gap);
-      const root = this.add.container(cx, top + ch / 2);
+      const cx = x0 + cw / 2 + (i % cols) * (cw + gap);
+      const root = this.add.container(cx, top + ch / 2 + Math.floor(i / cols) * (ch + gap));
       const plate = skinBox(this, 'panel', 0, 0, cw, ch, 26);
       plate?.setTint(0x6e5238);
       const frame = this.add.graphics();
@@ -62,12 +65,12 @@ export class HeroSelectScene extends Phaser.Scene {
       let picBottom = -ch / 2 + 18 + ch * 0.5;
       if (this.textures.exists(key)) {
         const img = this.add.image(0, -ch / 2 + 18, key).setOrigin(0.5, 0);
-        img.setScale(Math.min((cw - 16) / img.width, (ch * 0.6) / img.height));
+        img.setScale(Math.min((cw - 16) / img.width, (ch * (PORTRAIT ? 0.52 : 0.6)) / img.height));
         root.add(img);
         picBottom = img.y + img.displayHeight;
         this.tweens.add({ targets: img, y: img.y - 6, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
-      const ny = picBottom + 46 * big;
+      const ny = picBottom + 36 * big;
       root.add(label(this, 0, ny, h.name, 30 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6));
       root.add(label(this, 0, ny + 38 * big, h.title, 15 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: cw - 20 }));
       // the ability, on a little gold pill
@@ -85,7 +88,7 @@ export class HeroSelectScene extends Phaser.Scene {
     });
     this.pick('ruby', cw, ch);
 
-    const by = PORTRAIT ? top + ch + 90 : top + ch + 60;
+    const by = PORTRAIT ? top + gridH + 80 : top + gridH + 60;
     new Button(this, W / 2, by, PORTRAIT ? 460 : 380, PORTRAIT ? 92 : 64, '이 견습생으로 시작', {
       variant: 'gold',
       size: PORTRAIT ? 32 : 26,

@@ -60,15 +60,20 @@ const KEY_LOOK: Record<string, string> = {
     'a soot smudge on the cheek, brass goggles on the forehead, oversized leather apron with tools in the pocket, thick brown gloves, ' +
     'cream shirt, baggy trousers and buckled boots, bright confident grin',
   // the two friends (2026-11-30: "게임 첫 시작시 3명 중 선택"), from their approved samples
+  // 세라 became 유미 with another friend's look (2026-12-01: "세라를 이 캐릭터 이미지로 바꿔주고 유미로"); the id stays 'sera'
   sera:
-    'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: long thick wavy dark-brown hair past the shoulders, ' +
-    'almond eyes with eyeliner, rosy cheeks, small closed smile), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
+    'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: dark-brown hair to the shoulders with loose strands, ' +
+    'tied loosely at the back, bright almond eyes, rosy blushing cheeks, a big cheerful toothy grin), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
   mio:
     'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: short wavy dark-brown bob to the jaw with side-swept bangs, ' +
     'calm gentle eyes, small soft smile), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
+  // the fourth (2026-12-01: "이 캐릭터 이름 레이로")
+  rei:
+    'the cute chibi apprentice blacksmith girl from the second reference image (keep her face exactly: long straight black hair past the shoulders with long side-parted bangs, ' +
+    'round full cheeks with a light blush, eyes that curve into crescents, relaxed easy-going smile), brass goggles on the head, cream shirt, oversized leather apron with tools, thick brown gloves, buckled boots',
 };
 /** Look reference per character. */
-const KEY_REF: Record<string, string> = { sera: 'art-samples/hero_sera_sample.png', mio: 'art-samples/hero_mio_sample.png' };
+const KEY_REF: Record<string, string> = { sera: 'art-samples/hero_yumi_sample.png', mio: 'art-samples/hero_mio_sample.png', rei: 'art-samples/hero_rei_sample.png' };
 if (process.argv[2] === 'key') {
   const who = process.argv[3] ?? 'C';
   const prompt =

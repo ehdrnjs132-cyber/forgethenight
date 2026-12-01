@@ -6,12 +6,14 @@ import { runWith } from './helpers';
 
 describe('heroes', () => {
   it('three to pick from, each with a different touch', () => {
-    expect(HEROES.map((h) => h.id)).toEqual(['ruby', 'sera', 'mio']);
+    expect(HEROES.map((h) => h.id)).toEqual(['ruby', 'sera', 'mio', 'rei']);
     const s = runWith([{ level: 5 }]);
-    const row = (hero?: 'ruby' | 'sera' | 'mio') => effectiveRow(5, collectEnhanceMods({ ...s, hero }, s.weapons[0]));
+    const row = (hero?: 'ruby' | 'sera' | 'mio' | 'rei') => effectiveRow(5, collectEnhanceMods({ ...s, hero }, s.weapons[0]));
     const base = row();
     expect(row('ruby').success).toBeCloseTo(base.success + 3);
     expect(row('sera').great).toBeCloseTo(base.great + 2);
+    expect(row('rei').great).toBeCloseTo(base.great + 1);
+    expect(row('rei').down).toBeLessThan(base.down);
     expect(row('mio').down).toBeCloseTo(base.down - 1);
     expect(row('mio').destroy).toBeLessThanOrEqual(base.destroy);
   });

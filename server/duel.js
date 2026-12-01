@@ -345,7 +345,7 @@ function cleanWeapon(w) {
     element: ['fire', 'earth', 'lightning', 'water', 'ice'].includes(w?.element) ? w.element : 'fire',
     name: String(w?.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 24),
     // the character they play (2026-11-30)
-    hero: ['ruby', 'sera', 'mio'].includes(w?.hero) ? w.hero : 'ruby',
+    hero: ['ruby', 'sera', 'mio', 'rei'].includes(w?.hero) ? w.hero : 'ruby',
   };
 }
 
