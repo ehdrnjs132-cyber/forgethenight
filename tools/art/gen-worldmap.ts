@@ -16,10 +16,82 @@ const PROMPTS: Record<string, string> = {
     'Rich colours, crisp pixel clusters, painterly retro game key art. No text, no letters, no numbers, no characters, no UI.',
 };
 
+// the whole kingdom (2026-12-01, user: "40 스테이지, 드래그·확대할 만큼 큰 왕국 대륙맵"): 10 regions, 4 stages each,
+// from the forge's village in the south-west corner to the royal capital in the far north, reached through
+// the secret passage
+PROMPTS.kingdom =
+  'A huge detailed fantasy kingdom continent map, seen from high above at a slight tilt, painted like a richly illustrated 3D game world map, ' +
+  'with ten clearly different regions along one long winding route: ' +
+  '(1) bottom-left: a small farming village with red roofs and a tiny glowing blacksmith forge, ' +
+  '(2) a dark pine forest, (3) a misty river delta with wooden bridges and swamps, (4) rocky hills with old mine entrances and tunnels, ' +
+  '(5) a dry red canyon badland, (6) snowy frozen peaks with a frozen lake, (7) a smoking volcanic wasteland with lava rivers, ' +
+  '(8) a grand cathedral city with white towers, (9) enormous fortified castle walls with gatehouses ringing the capital, ' +
+  '(10) at the top centre: a gigantic dark royal palace with golden spires on a mountain, glowing ominously. ' +
+  'A faint glowing dotted underground tunnel line runs beneath the land from the village to the palace (the secret passage). ' +
+  'Rivers, coastline and sea around the edges, roads, little landmark buildings, clouds at the corners. ' +
+  'Rich colours, crisp detail that stays sharp when zoomed in. No text, no letters, no numbers, no labels, no UI, no characters.';
+
+// the same kingdom as a tall aerial view (2026-12-01, user's reference: a photo-like aerial valley with the
+// castle on the mountain at the top): phones drag up from the forge at the bottom to the palace
+PROMPTS.kingdom_tall =
+  'Breathtaking aerial view of a vast fantasy kingdom seen from very high above, tall vertical composition, painterly semi-realistic matte painting, ' +
+  'soft golden daylight, light clouds drifting at the edges. A long winding river and road lead from the bottom to the top through ten distinct lands: ' +
+  'at the very bottom a tiny farming village with a small blacksmith forge among patchwork fields, then a dark pine forest, a misty river delta with bridges, ' +
+  'rocky hills with mine entrances, a red rock canyon, snowy frozen peaks with a frozen lake, a smoking volcanic valley with lava, ' +
+  'a large white cathedral city, huge fortified walls ringing the capital city, and at the very top a gigantic royal castle with golden spires on a great mountain. ' +
+  'Every land clearly separate from bottom to top, many small towns, farms and forests, sharp detail that stays clear when zoomed in. ' +
+  'No text, no letters, no numbers, no labels, no UI, no characters.';
+
+// a straight top-down hand-drawn atlas page (2026-12-01, user: "위에서 쳐다보는 느낌, AI 티 안 나게"): an original
+// continent, inked and watercoloured on old paper; the place names are written in code, not in the picture
+PROMPTS.kingdom_atlas =
+  'An antique hand-drawn fantasy atlas map of an original kingdom, viewed straight from above (orthographic top-down), tall vertical page. ' +
+  'Traditional cartography: fine brown ink linework with soft watercolour washes on aged cream parchment, subtle paper grain, slight stains and worn edges, ' +
+  'muted natural colours, restrained and hand-made, like a real printed map from an old book. ' +
+  'One long continent of an original, irregular shape filling the page, surrounded by sea drawn with fine wave hatching and a few small sailing ships. ' +
+  'Ten distinct lands from the far south to the far north: farmland with a small village in the south, a dark pine forest, a marshy river delta, ' +
+  'hills with mines, a red-ochre canyon desert, white snowy mountains drawn as little hatched peaks, a dark volcanic land, a large walled cathedral city, ' +
+  'a ring of great fortress walls, and in the far north a royal capital with a castle drawn as a small detailed ink illustration. ' +
+  'Forests drawn as many tiny trees, mountains as small shaded peaks, rivers as thin blue lines, roads as faint dotted lines, tiny town and castle icons. ' +
+  'A decorative compass rose in one corner and an ornamental border. No text, no letters, no words, no numbers, no labels, no legend.';
+
+// B's look from higher up (2026-12-01, user picked B "이런 느낌" + "위에서 쳐다보는 느낌"): the same rich illustrated
+// style, seen almost straight down so the stage dots sit well, wide, the route running across the land
+PROMPTS.kingdom_top =
+  'Redraw the reference fantasy kingdom map in the same rich illustrated style and the same ten lands, but seen from much higher, ' +
+  'almost straight top-down (a slight tilt only), as a wide landscape map. The land lies flat like a real map: ' +
+  'the farming village with the glowing blacksmith forge in the bottom-left, then the pine forest, the misty river delta with wooden walkways, ' +
+  'the hills with mine entrances, the red canyon, the snowy peaks with a frozen lake, the volcanic land with lava, the white cathedral city, ' +
+  'the great ring of castle walls, and the dark royal palace with golden spires in the top-right. ' +
+  'One clear winding road and a faint glowing underground tunnel line link them all in order. Coastline and sea around the edges. ' +
+  'Natural, slightly softer colours, hand-painted texture, crisp small details. No text, no letters, no numbers, no labels, no UI, no characters.';
+// a photo-like aerial view (2026-12-01, user's reference: a long kingdom of towns and white palaces between a cliff
+// and the sea, seen from a hilltop path)
+PROMPTS.kingdom_real =
+  'Breathtaking photorealistic aerial view from very high above of a long narrow fantasy kingdom stretching into the distance, tall vertical composition, ' +
+  'natural daylight, deep blue sea along the right side with surf breaking at the foot of towering sea cliffs, a huge sheer rock cliff wall on the left. ' +
+  'From the bottom to the far top, many lands one after another: green farm hills with a small village and a blacksmith forge at the bottom, a pine forest, ' +
+  'a river delta, hills with mines, a red rock canyon, snowy peaks, a smoking volcano, a dense red-roofed city with a white cathedral palace, ' +
+  'great fortress walls, and at the far distant top a giant white royal palace on a mountain. A winding road links them all. ' +
+  'Realistic matte painting, real-world textures and light, not cartoonish. No text, no letters, no numbers, no labels, no UI, no people.';
+// E's layout in the game's own painting style (2026-12-01, user: the morning/dusk kingdom screen "그림체는 이걸로
+// 뚜렷하게"): crisp hand-painted game art, purple-gold dusk sky, warm glowing windows
+PROMPTS.kingdom_game =
+  'Redraw the first reference image (a tall aerial view of a long kingdom between a huge rock cliff on the left and the sea on the right, ' +
+  'from a village with a blacksmith forge at the bottom, through a pine forest, a river delta, hills with mines, a red canyon, snowy peaks, a smoking volcano, ' +
+  'a walled cathedral city and fortress walls, up to a royal palace on a mountain at the very top) with the same layout and lands, ' +
+  'but in exactly the art style of the second reference image: crisp hand-painted fantasy game background art with clean defined shapes and clear outlines, ' +
+  'warm purple, pink and gold dusk sky, glowing warm windows, braziers and lanterns, carved stone with gold trim, clear readable silhouettes, sharp and vivid, not blurry. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+const REF: Record<string, string[]> = {
+  kingdom_top: ['art-samples/worldmap_kingdom.png'],
+  kingdom_game: ['art-samples/worldmap_kingdom_real.png', 'public/assets/world/kingdom_dusk.jpg'],
+};
+
 const key = process.argv[2] ?? 'world1';
 const prompt = PROMPTS[key];
 if (!prompt) throw new Error(`unknown map ${key}`);
-const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '9:16', '--resolution', '2k', '--quality', 'high', '--output_format', 'png', '--wait', '--wait-timeout', '15m'];
+const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', key === 'kingdom' ? '1:1' : key === 'kingdom_top' ? '16:9' : '9:16', '--resolution', key.startsWith('kingdom') ? '4k' : '2k', '--quality', 'high', '--output_format', 'png', '--wait', '--wait-timeout', '15m', ...(REF[key] ?? []).flatMap((r) => ['--image-references', r])];
 const url = await new Promise<string>((resolve, reject) => {
   const p = spawn(CLI, args, { shell: true });
   let out = '';

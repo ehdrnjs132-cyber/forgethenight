@@ -20,6 +20,7 @@ import { StoryScene } from './presentation/scenes/StoryScene';
 import { LobbyScene } from './presentation/scenes/LobbyScene';
 import { DuelLobbyScene, myDuelInfo } from './presentation/scenes/DuelLobbyScene';
 import { keepPresence } from './online/presence';
+import { WorldMapScene } from './presentation/scenes/WorldMapScene';
 import { duel } from './online/duel';
 import { setupInvites } from './presentation/ui/invite';
 import { H, W } from './presentation/theme';
@@ -118,7 +119,7 @@ async function boot() {
     fps: new URLSearchParams(location.search).has('timer') ? { forceSetTimeOut: true, target: 60 } : undefined,
     physics: { default: 'arcade', arcade: { debug: false } },
     // Lobby sits under Modal in the draw order so its confirm/rules pop-ups appear on top
-    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene],
+    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene, WorldMapScene],
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
   initBank(game, Sfx.globalMuted);

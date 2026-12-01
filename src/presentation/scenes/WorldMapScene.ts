@@ -1,0 +1,326 @@
+// The kingdom map (user 2026-12-01, with the team's idea): two views.
+// 1. The kingdom: the ten lands from the forge to the palace. Only the lands reached so far are clear; the rest
+//    lie under a fog that lifts as worlds are cleared. Drag up and down (and pinch / wheel / ＋－ to zoom).
+// 2. Tap a land: its own stage map, Super-Mario style — the stage dots on a dotted road, the apprentice standing
+//    on the next one. Closing goes back to whoever opened the map.
+import Phaser from 'phaser';
+import type { GameCore } from '../../core/game';
+import { KINGDOM_MAP, currentLand, type MapLand } from '../../config/worldMap';
+import { STAGES, STAGE_UNLOCK_DAY } from '../../config/stages';
+import { heroOf } from '../../config/heroes';
+import { C, H, W, label } from '../theme';
+import { Button } from '../ui/button';
+import { Sfx } from '../audio/sfx';
+import { PORTRAIT } from '../layout';
+
+export interface WorldMapData {
+  /** The scene to resume when the map closes. */
+  returnTo: string;
+}
+
+const MAX_ZOOM = 2.2;
+
+export class WorldMapScene extends Phaser.Scene {
+  private data0!: WorldMapData;
+  private core!: GameCore;
+  private sfx = new Sfx();
+  private layer!: Phaser.GameObjects.Container;
+  private hud!: Phaser.GameObjects.Container;
+  private title!: Phaser.GameObjects.Text;
+  private sub!: Phaser.GameObjects.Text;
+  private info!: Phaser.GameObjects.Text;
+  private backBtn!: Button;
+  private closeBtn!: Button;
+  private zoomBtns: Button[] = [];
+  private minZoom = 0.2;
+  private canDrag = true;
+  private drag: { x: number; y: number; moved: number } | null = null;
+  private pinch: number | null = null;
+
+  constructor() {
+    super('WorldMap');
+  }
+
+  init(data: WorldMapData) {
+    this.data0 = data ?? { returnTo: 'Forge' };
+    this.drag = null;
+    this.pinch = null;
+  }
+
+  preload() {
+    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [l.detail.image] : []))];
+    for (const k of imgs) if (!this.textures.exists(`art-${k}`)) this.load.image(`art-${k}`, `assets/world/${k}.jpg`);
+  }
+
+  create() {
+    this.core = this.registry.get('core') as GameCore;
+    this.layer = this.add.container(0, 0);
+    this.buildHud();
+    const ui = this.cameras.add(0, 0, W, H);
+    ui.ignore(this.layer);
+    this.cameras.main.ignore(this.hud);
+    this.bindInput();
+    this.showKingdom();
+    this.cameras.main.fadeIn(350, 0, 0, 0);
+  }
+
+  private get cleared(): number {
+    return this.core.state.stages?.cleared ?? 0;
+  }
+
+  // ───────────────────────── 1. the kingdom
+  private showKingdom() {
+    this.layer.removeAll(true);
+    const img = this.add.image(0, 0, `art-${KINGDOM_MAP.image}`).setOrigin(0);
+    const MW = img.width;
+    const MH = img.height;
+    const at = ([x, y]: [number, number]) => ({ x: x * MW, y: y * MH });
+    this.layer.add(img);
+    const here = currentLand(this.cleared);
+    const lands = KINGDOM_MAP.lands;
+
+    // the road walked so far: forge → each reached land
+    const road = this.add.graphics();
+    const reached = [at(KINGDOM_MAP.forge), ...lands.filter((l) => l.n <= here).map((l) => at(l.at))];
+    road.lineStyle(9, 0xffd27a, 0.95);
+    for (let i = 1; i < reached.length; i++) this.dashed(road, reached[i - 1], reached[i], 30);
+    this.layer.add(road);
+
+    // the fog over every land not reached yet: dark from the top down to just above the current land
+    const next = lands.find((l) => l.n === here + 1);
+    if (next) {
+      const edge = ((next.at[1] + lands[here - 1].at[1]) / 2) * MH;
+      const fog = this.add.graphics();
+      fog.fillStyle(0x0b0614, 0.88).fillRect(0, 0, MW, edge - 120);
+      for (let i = 0; i < 12; i++) fog.fillStyle(0x0b0614, 0.88 * (1 - i / 12)).fillRect(0, edge - 120 + i * 20, MW, 20);
+      this.layer.add(fog);
+      // drifting clouds along the fog's edge
+      for (let i = 0; i < 7; i++) {
+        const c = this.add.ellipse((i + 0.5) * (MW / 7), edge - 60, MW / 4, 140, 0x2a1d3a, 0.55);
+        this.tweens.add({ targets: c, x: c.x + 40, duration: 4000 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.layer.add(c);
+      }
+      const q = label(this, MW / 2, edge - 220, '??? · 비밀 통로가 아직 닿지 않은 땅', 40, 0xc9b2ff, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
+      this.layer.add(q);
+    }
+
+    // the forge and the reached lands
+    const home = at(KINGDOM_MAP.forge);
+    this.layer.add([this.add.circle(home.x, home.y, 26, 0xffd27a).setStrokeStyle(5, 0x2a1606), label(this, home.x, home.y - 52, '대장간', 34, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 9)]);
+    for (const l of lands) {
+      if (l.n > here) continue;
+      const p = at(l.at);
+      const now = l.n === here;
+      const done = l.n < here;
+      if (now) {
+        const ring = this.add.circle(p.x, p.y, 70, 0xff5a3a, 0.4);
+        this.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 1200, repeat: -1 });
+        this.layer.add(ring);
+      }
+      const dot = this.add.circle(p.x, p.y, 44, done ? 0xe9b65c : 0xff5a3a).setStrokeStyle(6, 0x1a0c04);
+      const num = label(this, p.x, p.y + 1, done ? '✓' : String(l.n), 40, done ? 0x2a1606 : 0xffffff, { display: true, weight: 900, origin: [0.5, 0.5] });
+      const name = label(this, p.x, p.y + 82, `${l.n} · ${l.name}`, 38, 0xfff1d0, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
+      dot.setInteractive({ useHandCursor: true }).on('pointerup', () => this.tapLand(l));
+      this.layer.add([dot, num, name]);
+    }
+
+    // the camera: fit the width, start at the current land, drag up and down
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, MW, MH);
+    this.minZoom = Math.max(W / MW, H / MH);
+    cam.setZoom(this.minZoom);
+    const focus = at(lands[here - 1].at);
+    cam.centerOn(focus.x, focus.y - 80);
+    this.canDrag = true;
+    this.zoomBtns.forEach((b) => b.setVisible(true));
+    this.backBtn.setVisible(false);
+    this.closeBtn.x = W / 2; // alone in the middle
+    this.title.setText('🗺 왕국 지도');
+    this.sub.setText(`비밀 통로를 따라 왕궁까지 · 지역 ${here} / ${lands.length}`);
+    this.say('지역을 누르면 스테이지 지도가 열린다');
+  }
+
+  private tapLand(l: MapLand) {
+    if ((this.drag?.moved ?? 0) > 14) return;
+    this.sfx.click();
+    if (!l.detail) {
+      this.say(`${l.n} · ${l.name} — 통로를 파는 중 (준비 중)`);
+      return;
+    }
+    this.cameras.main.fadeOut(200, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.showLand(l);
+      this.cameras.main.fadeIn(250, 0, 0, 0);
+    });
+  }
+
+  // ───────────────────────── 2. one land's stages, Super-Mario style
+  private showLand(l: MapLand) {
+    const d = l.detail!;
+    this.layer.removeAll(true);
+    const img = this.add.image(0, 0, `art-${d.image}`).setOrigin(0);
+    const MW = img.width;
+    const MH = img.height;
+    this.layer.add(img);
+    const at = (p: { x: number; y: number }) => ({ x: p.x * MW, y: p.y * MH });
+    // the whole land fits between the title and the buttons; marks are sized for the screen (u = one screen px)
+    const top = PORTRAIT ? 150 : 100;
+    const bottom = PORTRAIT ? 190 : 130;
+    const z = Math.min(W / MW, (H - top - bottom) / MH);
+    const u = (PORTRAIT ? 1.5 : 1.2) / z;
+    const first = (l.n - 1) * 4;
+    const ids = [0, 1, 2, 3].map((i) => `${l.n}-${i + 1}`);
+    const path = [at(d.start), ...ids.map((id) => at(d.points[id]))];
+    const road = this.add.graphics();
+    this.layer.add(road);
+    for (let i = 1; i < path.length; i++) {
+      const walked = first + i - 1 < this.cleared;
+      road.lineStyle((walked ? 7 : 5) * u, walked ? 0xffd27a : 0x1a0c04, walked ? 1 : 0.6);
+      this.dashed(road, path[i - 1], path[i], 14 * u);
+    }
+    const home = path[0];
+    this.layer.add([this.add.circle(home.x, home.y, 12 * u, 0xffd27a).setStrokeStyle(3 * u, 0x2a1606), label(this, home.x, home.y - 28 * u, '대장간', 16 * u, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7)]);
+    let standAt = home;
+    ids.forEach((id, i) => {
+      const p = path[i + 1];
+      const k = first + i;
+      const done = k < this.cleared;
+      const next = k === this.cleared;
+      const st = STAGES.find((s) => s.id === id);
+      const boss = i === 3;
+      const r = (boss ? 22 : 17) * u;
+      if (next && st) {
+        standAt = p;
+        const ring = this.add.circle(p.x, p.y, r + 9 * u, 0xff5a3a, 0.45);
+        this.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
+        this.layer.add(ring);
+      }
+      const dot = this.add.circle(p.x, p.y, r, done ? 0xe9b65c : next ? 0xff5a3a : st ? 0xc7b08a : 0x5a5048).setStrokeStyle(4 * u, 0x1a0c04);
+      const num = label(this, p.x, p.y + 1, done ? '✓' : boss ? '👑' : id, (boss ? 18 : 13) * u, done ? 0x2a1606 : 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', done ? 0 : 4 * u);
+      const name = label(this, p.x, p.y + r + 15 * u, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u);
+      dot.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        if ((this.drag?.moved ?? 0) > 14) return;
+        this.sfx.click();
+        const day = this.core.state.day;
+        this.say(
+          !st ? `${id} · 준비 중` : done ? `${id} ${st.place} · 돌파!` : next ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 잠입할 수 있다` : '저녁에 「왕성 잠입」으로'}` : `${id} ${st.place} · 앞 스테이지부터`,
+        );
+      });
+      this.layer.add([dot, num, name]);
+    });
+    // the apprentice stands on the next stage (or at the forge before the first)
+    const hero = heroOf(this.core.state);
+    const card = this.textures.exists(`art-hero_card${hero.suffix}`) ? `art-hero_card${hero.suffix}` : `art-hero_fist${hero.suffix}`;
+    if (this.textures.exists(card)) {
+      const me = this.add.image(standAt.x, standAt.y - 22 * u, card).setOrigin(0.5, 1);
+      me.setScale((70 * u) / me.height);
+      this.tweens.add({ targets: me, y: me.y - 8 * u, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.layer.add(me);
+    }
+
+    // the camera: the whole land on screen, between the title and the buttons
+    const cam = this.cameras.main;
+    cam.setBounds(-W, -H, MW + W * 2, MH + H * 2);
+    cam.setZoom(z);
+    cam.centerOn(MW / 2, MH / 2 - (top - bottom) / 2 / z);
+    this.canDrag = false;
+    this.zoomBtns.forEach((b) => b.setVisible(false));
+    this.backBtn.setVisible(true);
+    this.closeBtn.x = W / 2 + (PORTRAIT ? 160 : 125);
+    this.title.setText(`${l.n} · ${l.name}`);
+    const doneHere = Math.max(0, Math.min(4, this.cleared - first));
+    this.sub.setText(`스테이지 ${doneHere} / 4 돌파`);
+    this.say('스테이지를 누르면 정보가 나온다');
+  }
+
+  // ───────────────────────── shared
+  private dashed(g: Phaser.GameObjects.Graphics, a: { x: number; y: number }, b: { x: number; y: number }, step: number) {
+    const n = Math.max(4, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    for (let j = 0; j < n; j += 2) g.lineBetween(a.x + ((b.x - a.x) * j) / n, a.y + ((b.y - a.y) * j) / n, a.x + ((b.x - a.x) * (j + 1)) / n, a.y + ((b.y - a.y) * (j + 1)) / n);
+  }
+
+  private buildHud() {
+    const big = PORTRAIT ? 1.2 : 1;
+    const bar = this.add.graphics();
+    bar.fillGradientStyle(0x07050a, 0x07050a, 0x07050a, 0x07050a, 0.9, 0.9, 0, 0).fillRect(0, 0, W, PORTRAIT ? 170 : 120);
+    this.title = label(this, W / 2, PORTRAIT ? 52 : 36, '', 30 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7);
+    this.sub = label(this, W / 2, PORTRAIT ? 100 : 74, '', 15 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 });
+    this.info = label(this, W / 2, H - (PORTRAIT ? 150 : 100), '', 18 * big, 0xfff1d0, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setStroke('#140a05', 6);
+    const bw = PORTRAIT ? 300 : 230;
+    const by = H - (PORTRAIT ? 70 : 46);
+    const close = (this.closeBtn = new Button(this, W / 2 + (PORTRAIT ? 160 : 125), by, bw, PORTRAIT ? 72 : 56, '지도 접기', { variant: 'gold', size: 22 * big, onClick: () => this.close() }));
+    this.backBtn = new Button(this, W / 2 - (PORTRAIT ? 160 : 125), by, bw, PORTRAIT ? 72 : 56, '← 왕국 지도', { variant: 'dark', size: 22 * big, onClick: () => this.toKingdom() });
+    const zx = W - (PORTRAIT ? 64 : 52);
+    this.zoomBtns = [
+      new Button(this, zx, H / 2 - 50, 76, 76, '＋', { variant: 'dark', size: 34, onClick: () => this.zoomBy(1.35) }),
+      new Button(this, zx, H / 2 + 40, 76, 76, '－', { variant: 'dark', size: 34, onClick: () => this.zoomBy(1 / 1.35) }),
+    ];
+    this.hud = this.add.container(0, 0, [bar, this.title, this.sub, this.info, close, this.backBtn, ...this.zoomBtns]);
+  }
+
+  private toKingdom() {
+    this.sfx.click();
+    this.cameras.main.fadeOut(200, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.showKingdom();
+      this.cameras.main.fadeIn(250, 0, 0, 0);
+    });
+  }
+
+  private bindInput() {
+    const cam = this.cameras.main;
+    this.input.addPointer(1);
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.drag = { x: p.x, y: p.y, moved: 0 }));
+    this.input.on('pointerup', () => {
+      if (!this.input.pointer1.isDown && !this.input.pointer2.isDown) this.time.delayedCall(0, () => (this.drag = null));
+      this.pinch = null;
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.canDrag) return;
+      const p1 = this.input.pointer1;
+      const p2 = this.input.pointer2;
+      if (p1.isDown && p2.isDown) {
+        const d = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+        if (this.pinch) this.zoomBy(d / this.pinch, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        this.pinch = d;
+        if (this.drag) this.drag.moved = 99;
+        return;
+      }
+      if (!p.isDown || !this.drag) return;
+      const dx = p.x - this.drag.x;
+      const dy = p.y - this.drag.y;
+      this.drag.moved += Math.abs(dx) + Math.abs(dy);
+      this.drag.x = p.x;
+      this.drag.y = p.y;
+      cam.scrollX -= dx / cam.zoom;
+      cam.scrollY -= dy / cam.zoom;
+    });
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.canDrag && this.zoomBy(dy > 0 ? 1 / 1.15 : 1.15, p.x, p.y));
+    this.input.keyboard?.on('keydown-ESC', () => this.close());
+  }
+
+  /** Zoom by a factor, keeping the map point under (sx, sy) in place. */
+  private zoomBy(f: number, sx = W / 2, sy = H / 2) {
+    const cam = this.cameras.main;
+    const before = cam.getWorldPoint(sx, sy);
+    cam.setZoom(Phaser.Math.Clamp(cam.zoom * f, this.minZoom, MAX_ZOOM));
+    const after = cam.getWorldPoint(sx, sy);
+    cam.scrollX += before.x - after.x;
+    cam.scrollY += before.y - after.y;
+  }
+
+  private say(t: string) {
+    this.info.setText(t).setAlpha(1);
+    this.tweens.killTweensOf(this.info);
+    this.tweens.add({ targets: this.info, alpha: 0, delay: 3200, duration: 600 });
+  }
+
+  private close() {
+    const back = this.data0.returnTo;
+    this.cameras.main.fadeOut(250, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.stop();
+      this.scene.resume(back);
+    });
+  }
+}

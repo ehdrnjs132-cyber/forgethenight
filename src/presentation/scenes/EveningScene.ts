@@ -15,6 +15,11 @@ import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocke
 import { nightUnlocked } from '../../core/systems/daynight';
 import { nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
 import { STAGE_UNLOCK_DAY } from '../../config/stages';
+import { currentLand } from '../../config/worldMap';
+import { MERCHANT } from '../../config/economy';
+
+/** Morr unrolls the map on his 5th visit. */
+const MAP_FROM_DAY = MERCHANT.every * 5;
 import { checkBuyNode, nodeVisible, ownedCount } from '../../core/systems/skillTree';
 import { dayLog } from '../../core/systems/dayLog';
 import { TREE } from '../../config/skillTree';
@@ -468,12 +473,14 @@ export class EveningScene extends Phaser.Scene {
   /** The row of simple choices (the user's reference: a few plain boxes under the panels). */
   private buildButtons(root: Phaser.GameObjects.Container) {
     const s = this.core.state;
-    type Item = { kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' };
+    type Item = { kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' | 'map' };
     const items: Item[] = [{ kind: 'skill' }, { kind: 'rent' }, { kind: 'sleep' }, { kind: 'card' }];
     if (nightUnlocked(s)) items.push({ kind: 'arena' });
     if (WEAPON_CARD.enabled && weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
     // 왕성 잠입 (2026-12-01): from DAY 30, a stage a day
     if (s.day >= STAGE_UNLOCK_DAY) items.push({ kind: 'stage' });
+    // the kingdom map (2026-12-01): from the day Morr unrolled it (his 5th visit, DAY 20)
+    if (s.day >= MAP_FROM_DAY) items.push({ kind: 'map' });
     const cols = PORTRAIT ? 2 : items.length;
     const gap = PORTRAIT ? 14 : 16;
     const left = PORTRAIT ? 28 : 150;
@@ -489,7 +496,7 @@ export class EveningScene extends Phaser.Scene {
     });
   }
 
-  private choice(kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage', cx: number, cy: number, w: number, h: number): Phaser.GameObjects.GameObject {
+  private choice(kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' | 'map', cx: number, cy: number, w: number, h: number): Phaser.GameObjects.GameObject {
     const s = this.core.state;
     const size = 22 * BIG;
     const sub = 12.5 * BIG;
@@ -531,6 +538,20 @@ export class EveningScene extends Phaser.Scene {
         const n = tonightsRivals(s).lineup.length;
         return new Button(this, cx, cy, w, h, '🏟 투기장', { variant: 'danger', size, sub: `상대 ${n}명 · 이기면 ×${NIGHT_STAKE.winMul}`, subSize: sub, onClick: () => this.gamble() });
       }
+      case 'map':
+        return new Button(this, cx, cy, w, h, '🗺 왕국 지도', {
+          variant: 'dark',
+          size,
+          sub: `지역 ${currentLand(s.stages?.cleared ?? 0)} · 비밀 통로`,
+          subSize: sub,
+          onClick: () => {
+            if (this.busy) return;
+            this.sfx.click();
+            this.scene.launch('WorldMap', { returnTo: 'Evening' });
+            this.scene.bringToTop('WorldMap');
+            this.scene.pause();
+          },
+        });
       case 'stage': {
         const st = nextStage(s);
         const block = stageBlock(s);
