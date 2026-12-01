@@ -40,9 +40,9 @@ import { isTutorialDone } from '../../core/systems/tutorial';
 import { DAILY_WEAPON_LIMIT, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_CONFIRM_LEVEL, type EnhanceItem } from '../../config/economy';
 import { StoneChip } from '../ui/stoneChip';
 import { formatDamage, weaponDamage } from '../../combat/rules';
-import { merchantGreeting, merchantTalkDue } from '../../core/systems/merchantTalk';
+import { merchantGreeting, merchantTalkDue, merchantVisitNo } from '../../core/systems/merchantTalk';
 import { goldRecovery, goldRecoveryText } from '../../core/systems/recovery';
-import { gamblerLoanPaidLines, KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS } from '../../config/story';
+import { gamblerLoanPaidLines, KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS, MERCHANT_PLOT } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import type { PerkData } from './PerkScene';
 
@@ -2061,7 +2061,9 @@ export class ForgeScene extends Phaser.Scene {
     if (this.leaving || !merchantTalkDue(s)) return;
     this.sfx.cue('MRC-01');
     const first = !this.core.hasSeen(MERCHANT_FIRST_SEEN_ID);
-    const lines = first ? MERCHANT_FIRST : MERCHANT_GREETINGS[merchantGreeting(s)];
+    // visits 4–7: the secret passage to the king (2026-12-01); the first visit still introduces the shop
+    const plot = first ? undefined : MERCHANT_PLOT[merchantVisitNo(s)];
+    const lines = first ? MERCHANT_FIRST : plot ?? MERCHANT_GREETINGS[merchantGreeting(s)];
     this.core.dispatch({ type: 'MERCHANT_TALKED' }); // once a visit, even if the page is closed mid-talk
     const data: StoryData = {
       next: 'Forge',

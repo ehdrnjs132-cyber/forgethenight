@@ -14,6 +14,7 @@ import { Sfx } from '../audio/sfx';
 import { PORTRAIT } from '../layout';
 import { RENT } from '../../config/economy';
 import { drawKing, type KingParts } from '../fx/kingArt';
+import { STAGES, WORLD_MAP } from '../../config/stages';
 
 export interface StoryData {
   /** Scene to start afterwards (or, with `overlay`, the paused scene to resume). */
@@ -361,6 +362,9 @@ export class StoryScene extends Phaser.Scene {
         }
         break;
       }
+      case 'worldmap':
+        this.showWorldMap();
+        break;
       case 'stamp': {
         // the same D-day the evening screen shows from now on
         const cx = PORTRAIT ? W / 2 : W * 0.62;
@@ -391,6 +395,77 @@ export class StoryScene extends Phaser.Scene {
         break;
       }
     }
+  }
+
+  /**
+   * Morr's map to the royal castle (2026-12-01): it unrolls above the talk, then the road lights up from the
+   * forge to each stage dot, ending on the gold treasury tower. It stays until the talk ends.
+   */
+  private showWorldMap() {
+    const key = `art-${WORLD_MAP.image}`;
+    if (!this.textures.exists(key)) {
+      this.load.image(key, `assets/world/${WORLD_MAP.image}.jpg`);
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.textures.exists(key) && this.showWorldMap());
+      this.load.start();
+      return;
+    }
+    const top = PORTRAIT ? 70 : 24;
+    const maxH = BOX.y - top - 24;
+    const maxW = PORTRAIT ? W - 60 : W * 0.5;
+    const img = this.add.image(0, 0, key);
+    const k = Math.min(maxW / img.width, maxH / img.height);
+    const w = img.width * k;
+    const h = img.height * k;
+    const cx = PORTRAIT ? W / 2 : W * 0.62;
+    const cy = top + h / 2;
+    const map = this.add.container(cx, cy).setDepth(25);
+    img.setScale(k);
+    const frame = this.add.graphics();
+    frame.fillStyle(0x000000, 0.55).fillRoundedRect(-w / 2 - 8, -h / 2 - 8 + 10, w + 16, h + 16, 14);
+    frame.fillStyle(0x3a2410, 1).fillRoundedRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, 14);
+    frame.lineStyle(3, 0xe9b65c, 1).strokeRoundedRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, 14);
+    map.add([frame, img]);
+    const at = (p: { x: number; y: number }) => ({ x: (p.x - 0.5) * w, y: (p.y - 0.5) * h });
+    // the road: forge → 1-1 → … → 1-4, drawn dot by dot
+    const ids = STAGES.map((s) => s.id).filter((id) => WORLD_MAP.points[id]);
+    const path = [at(WORLD_MAP.forge), ...ids.map((id) => at(WORLD_MAP.points[id]))];
+    const road = this.add.graphics();
+    map.add(road);
+    const big = PORTRAIT ? 1.25 : 1;
+    const home = this.add.container(path[0].x, path[0].y);
+    home.add([this.add.circle(0, 0, 13 * big, 0xffd27a).setStrokeStyle(3, 0x2a1606), label(this, 0, -30 * big, '🔨 대장간', 15 * big, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5)]);
+    map.add(home);
+    // unroll from the top
+    map.setScale(1, 0.04).setAlpha(0);
+    this.tweens.add({ targets: map, scaleY: 1, alpha: 1, duration: 650, ease: 'Cubic.easeOut' });
+    this.sfx.either('STY-01', () => this.sfx.click());
+    ids.forEach((id, i) => {
+      const a = path[i];
+      const b = path[i + 1];
+      const boss = i === ids.length - 1;
+      this.time.delayedCall(800 + i * 650, () => {
+        // dashed road segment
+        road.lineStyle(4 * big, 0xffe2a0, 0.9);
+        const n = 9;
+        for (let j = 0; j < n; j += 2) road.lineBetween(a.x + ((b.x - a.x) * j) / n, a.y + ((b.y - a.y) * j) / n, a.x + ((b.x - a.x) * (j + 1)) / n, a.y + ((b.y - a.y) * (j + 1)) / n);
+        const st = STAGES.find((s) => s.id === id)!;
+        const dot = this.add.container(b.x, b.y);
+        const r = (boss ? 22 : 17) * big;
+        const ring = this.add.circle(0, 0, r + 8, boss ? 0xff4a3a : 0xffd27a, 0.35);
+        const core = this.add.circle(0, 0, r, boss ? 0xc0281e : 0xe9b65c).setStrokeStyle(3, 0x1a0c04);
+        const num = label(this, 0, 1, boss ? '👑' : id, (boss ? 18 : 14) * big, boss ? 0xffffff : 0x2a1606, { weight: 900, origin: [0.5, 0.5] });
+        const name = label(this, 0, r + 16 * big, `${boss ? id + ' ' : ''}${st.place}`, 14 * big, boss ? 0xffb0a0 : C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5);
+        dot.add([ring, core, num, name]);
+        map.add(dot);
+        dot.setScale(0.2).setAlpha(0);
+        this.tweens.add({ targets: dot, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: ring, scale: 1.5, alpha: 0, duration: 1100, repeat: -1 });
+        if (boss) {
+          this.cameras.main.shake(200, 0.006);
+          this.sfx.either('KNG-04', () => this.sfx.slam());
+        } else this.sfx.click();
+      });
+    });
   }
 
   private stampObj: Phaser.GameObjects.Container | null = null;

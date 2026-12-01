@@ -8,6 +8,21 @@ import type { ItemId } from './economy';
 export const STAGE_UNLOCK_DAY = 30;
 
 /**
+ * World 1's map (tools/art/gen-worldmap.ts → public/assets/world/worldmap_world1.jpg), shown by Morr on his
+ * 5th visit: where the forge and each stage sit, as shares of the picture.
+ */
+export const WORLD_MAP = {
+  image: 'worldmap_world1',
+  forge: { x: 0.33, y: 0.885 },
+  points: {
+    '1-1': { x: 0.48, y: 0.66 },
+    '1-2': { x: 0.58, y: 0.52 },
+    '1-3': { x: 0.595, y: 0.31 },
+    '1-4': { x: 0.83, y: 0.085 },
+  } as Record<string, { x: number; y: number }>,
+};
+
+/**
  * Foe pictures (tools/art/gen-stage.ts → process-fighter.ts): where the front fist is, as a share of the
  * picture, and how tall it stands in the fight (the plain fighters are 96).
  */

@@ -100,7 +100,8 @@ export const SOUNDS: readonly SoundDef[] = [
   S('MRC-02', 'shop_buy', '상점 구매'),
   // ── cutscenes, lobby, misc
   S('STY-01', 'line_next', '대사 넘김', 0.6),
-  S('STY-02', 'morning', '아침이 밝음'),
+  // softer (2026-12-01, user: "닭소리는 줄여주고"): it plays on every Morr visit
+  S('STY-02', 'morning', '아침이 밝음', 0.25),
   S('STY-03-king', 'voice_king', '보이스 블립 · 왕', 0.6),
   S('STY-03-morr', 'voice_morr', '보이스 블립 · 모르', 0.6),
   S('STY-03-gambler', 'voice_gambler', '보이스 블립 · 도박꾼', 0.6),

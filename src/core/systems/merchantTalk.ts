@@ -4,6 +4,7 @@ import type { MerchantGreeting } from '../../config/story';
 import type { GameState } from '../state/types';
 import { merchantHere } from './economy';
 import { rentDueDay } from './rent';
+import { MERCHANT } from '../../config/economy';
 
 /** Rent this close (days) makes Morr warn about it. */
 export const RENT_WARN_DAYS = 2;
@@ -25,6 +26,11 @@ export function merchantGreeting(state: GameState): MerchantGreeting {
   if (state.merchantTalkDestroyed !== undefined && state.stats.destroyed > state.merchantTalkDestroyed) return 'broke';
   if (state.weapons.some((w) => w.level >= BIG_LEVEL)) return 'big';
   return 'basic';
+}
+
+/** Which visit this is (DAY 4 is the 1st): the plot visits (4–7) have their own lines. */
+export function merchantVisitNo(state: GameState): number {
+  return Math.round(state.day / MERCHANT.every);
 }
 
 /** He has talked today; remember how many weapons were broken by then (for the next "broke" check). */
