@@ -34,7 +34,7 @@ import type { ModalData, ModalRequest } from './ModalScene';
 import { DUEL_RULES, duel, type DuelFx, type DuelMsg, type MatchInfo } from '../../online/duel';
 import { ChatBox } from '../ui/chat';
 import { weaponLookTexture, type WeaponLook } from '../weaponArt';
-import type { StageDef } from '../../config/stages';
+import { FOE_ART, type StageDef } from '../../config/stages';
 import { ITEMS as ITEM_DEFS } from '../../config/economy';
 
 export interface NightData {
@@ -99,7 +99,11 @@ function fighterOf(scene: Phaser.Scene, hero: Hero): string {
   const k = `art-hero_fist${hero.suffix}`;
   return scene.textures.exists(k) ? k : 'art-hero_fist';
 }
-const FIST_BY_TEXTURE: Record<string, { fx: number; fy: number }> = Object.fromEntries(HEROES.map((h) => [`art-hero_fist${h.suffix}`, h.fist]));
+const FIST_BY_TEXTURE: Record<string, { fx: number; fy: number }> = {
+  ...Object.fromEntries(HEROES.map((h) => [`art-hero_fist${h.suffix}`, h.fist])),
+  // 왕성 잠입 foes (2026-12-01)
+  ...Object.fromEntries(Object.entries(FOE_ART).map(([k, v]) => [`art-foe_${k}`, v])),
+};
 /** Blade angle at rest in the fist (radians, facing right): tip up and forward. */
 const HOLD_ANGLE = -0.95;
 /**
@@ -226,6 +230,14 @@ export class NightScene extends Phaser.Scene {
     });
   }
 
+  /** A stage's own ground and foes, loaded only when that stage is played. */
+  preload() {
+    const st = this.nd?.stage;
+    if (!st) return;
+    if (st.def.ground && !this.textures.exists(`art-${st.def.ground}`)) this.load.image(`art-${st.def.ground}`, `assets/world/${st.def.ground}.jpg`);
+    for (const d of st.waves.flat()) if (d.art && !this.textures.exists(`art-foe_${d.art}`)) this.load.image(`art-foe_${d.art}`, `assets/world/foe_${d.art}.png`);
+  }
+
   private get glowColor(): number {
     return this.element ? ELEMENT_INFO[this.element].glow : 0xd8d0bb;
   }
@@ -244,8 +256,10 @@ export class NightScene extends Phaser.Scene {
       this.add.tileSprite(0, 0, F.width, F.height, art ? 'art-night_ground' : 'ground').setOrigin(0).setAlpha(0.5);
       this.add.image(F.width / 2, F.height / 2, 'art-duel_floor').setDisplaySize(F.width, F.height);
     } else {
-      this.add.tileSprite(0, 0, F.width, F.height, art ? 'art-night_ground' : 'ground').setOrigin(0);
-      if (art) this.scatterProps();
+      const sg = this.stage?.def.ground ? `art-${this.stage.def.ground}` : null;
+      this.add.tileSprite(0, 0, F.width, F.height, sg && this.textures.exists(sg) ? sg : art ? 'art-night_ground' : 'ground').setOrigin(0);
+      // the night's props (graves, crystals) do not belong in a stage's village
+      if (art && !sg) this.scatterProps();
     }
     const edge = this.add.graphics();
     edge.lineStyle(10, this.online ? 0xd13f3f : 0x6b3fd1, 0.35);
@@ -536,7 +550,7 @@ export class NightScene extends Phaser.Scene {
           r.hp = m.hp[1 - mine];
           this.number(r.sprite.x, r.sprite.y - 30, formatDamage(m.dmg), m.dmg >= 30 ? 0xff5a2a : 0xfff0b8, m.dmg >= 30 ? 30 : 24);
           r.sprite.setTintFill(0xffffff);
-          this.time.delayedCall(60, () => r.sprite.setTint(RIVAL_TINT));
+          this.time.delayedCall(60, () => this.restTint(r.sprite));
         }
         break;
       }
@@ -635,6 +649,14 @@ export class NightScene extends Phaser.Scene {
   }
 
   /** Scale a sheet sprite to `height` px and give it a feet-level circle body of `radius` px. */
+  /** A fighter's colour at rest: the other-world tint, or none for a stage foe in its own picture. */
+  private restTint(s: Phaser.GameObjects.Sprite) {
+    const t = s.getData('restTint') as number | null | undefined;
+    s.clearTint();
+    if (t !== null) s.setTint(t ?? RIVAL_TINT);
+    return s;
+  }
+
   private fitBody(s: Phaser.Physics.Arcade.Sprite, height: number, radius: number) {
     const k = height / s.height;
     s.setScale(k);
@@ -732,9 +754,14 @@ export class NightScene extends Phaser.Scene {
 
     const anim = !this.rig && this.textures.exists(`anim-hero_${d.weapon.cls}_walk`) ? `hero_${d.weapon.cls}` : '';
     // online: the other player's own character; the night's rivals: 루비's picture in the rival tint
-    const rigKey = this.online ? fighterOf(this, heroById(this.online.sides[1 - this.online.you].hero)) : 'art-hero_fist';
-    const s = this.physics.add.sprite(x, y, this.rig ? rigKey : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9).setTint(RIVAL_TINT);
-    this.fitBody(s, 96, 17);
+    const foeKey = d.art ? `art-foe_${d.art}` : null;
+    const own = !!foeKey && this.textures.exists(foeKey);
+    const rigKey = own ? foeKey! : this.online ? fighterOf(this, heroById(this.online.sides[1 - this.online.you].hero)) : 'art-hero_fist';
+    const s = this.physics.add.sprite(x, y, this.rig || own ? rigKey : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9);
+    // a stage foe in its own colours; the night's smiths in the other-world tint
+    s.setData('restTint', own ? null : RIVAL_TINT);
+    this.restTint(s);
+    this.fitBody(s, own ? FOE_ART[d.art as keyof typeof FOE_ART].height : 96, own && (d.hits ?? 0) >= 8 ? 22 : 17);
     s.setCollideWorldBounds(true);
     if (anim) s.play({ key: `anim-${anim}_walk`, startFrame: Phaser.Math.Between(0, 8) });
     s.setAlpha(0);
@@ -839,7 +866,7 @@ export class NightScene extends Phaser.Scene {
         if (r.t <= 0) {
           r.state = 'circle';
           r.t = 0.4;
-          s.clearTint().setTint(RIVAL_TINT);
+          this.restTint(s);
         }
         break;
       case 'recover':
@@ -965,7 +992,7 @@ export class NightScene extends Phaser.Scene {
 
   private strikeRival(r: Rival) {
     r.telegraph.clear();
-    r.sprite.setTint(RIVAL_TINT);
+    this.restTint(r.sprite);
     if (r.anim) r.sprite.play({ key: `anim-${r.anim}_attack`, timeScale: 2 });
     this.sfx.swing(r.heavy);
     const s = r.sprite;
@@ -1403,7 +1430,7 @@ export class NightScene extends Phaser.Scene {
     }
     if (!r.revealed && r.hp / r.maxHp < REVEAL.hpBelow) this.reveal(r, '궁지에 몰리자 숨긴 힘이 드러났다');
     r.sprite.setTintFill(0xffffff);
-    this.time.delayedCall(60, () => r.state !== 'dead' && r.sprite.setTint(r.state === 'windup' && r.heavy ? 0xff8a8a : RIVAL_TINT));
+    this.time.delayedCall(60, () => r.state !== 'dead' && (r.state === 'windup' && r.heavy ? r.sprite.setTint(0xff8a8a) : this.restTint(r.sprite)));
     r.sprite.setVelocity(Math.cos(ang) * knock, Math.sin(ang) * knock);
     r.flinch = 0.15;
     // heavy blows and combo finishers break a wind-up: the reward for reading it

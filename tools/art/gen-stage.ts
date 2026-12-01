@@ -1,0 +1,51 @@
+// 왕성 잠입 stage art (user 2026-12-01: "1-1 그림부터"), with the Higgsfield CLI. Samples land in art-samples/.
+//   npx.cmd tsx tools/art/gen-stage.ts guard <name> "<look>"     a foe in the duel fighters' weaponless stance, on green
+//                                                               → process-fighter.ts art-samples/stage_<name>.png <fx> <fy> foe_<name>
+//   npx.cmd tsx tools/art/gen-stage.ts ground <name> "<what>"    a seamless top-down ground tile in the night ground's style
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const CLI = process.platform === 'win32' ? 'higgsfield.cmd' : 'higgsfield';
+const STYLE = 'Hand-drawn game art with thick dark ink outlines and cel shading, warm colours, matching the reference style.';
+
+function run(args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(CLI, args, { shell: true });
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (out += d));
+    p.on('close', (code) => {
+      const url = out.match(/https:\/\/\S+?\.(png|jpg|jpeg|webp)/)?.[0];
+      if (code === 0 && url) resolve(url);
+      else reject(new Error(`exit ${code}\n${out.slice(-600)}`));
+    });
+  });
+}
+
+async function save(url: string, path: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`download ${res.status}`);
+  writeFileSync(path, Buffer.from(await res.arrayBuffer()));
+  console.log(`done ${path}`);
+}
+
+const [mode, name, what] = process.argv.slice(2);
+if (!mode || !name || !what) throw new Error('usage: guard|ground <name> "<description>"');
+
+if (mode === 'guard') {
+  const prompt =
+    'Redraw the reference image (a weaponless fighter in a 3/4 side view facing right, knees bent in a ready fighting stance, ' +
+    'the front fist forward at chest height and the back fist raised, both hands EMPTY and clenched) with exactly the same pose and size, ' +
+    `but as ${what}. Full body, nothing cut off. ${STYLE} ` +
+    'Flat solid pure green #00b050 background everywhere, no glow, no shadow, no weapon in the hands, no text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'public/assets/world/hero_fist.png', '--wait', '--wait-timeout', '15m'];
+  await save(await run(args), `art-samples/stage_${name}.png`);
+} else if (mode === 'ground') {
+  const prompt =
+    `Seamless tileable top-down ground texture for a game map: ${what}. Low contrast so characters stand out, no large objects, ` +
+    `evenly distributed detail, edges wrap seamlessly, seen straight from above. ${STYLE} No characters, no text.`;
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'public/assets/world/night_ground.png', '--wait', '--wait-timeout', '15m'];
+  await save(await run(args), `art-samples/stage_${name}.png`);
+} else throw new Error(`unknown mode ${mode}`);

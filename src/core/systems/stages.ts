@@ -36,6 +36,7 @@ export function stageWaves(stage: StageDef): Doppelganger[][] {
       weapon: { cls: f.cls, element: f.element, level: f.level },
       record: { attempts: 0, great: 0, success: 0, keep: 0, down: 0, destroyedWeapons: 0, lostAttempts: 0, lastStep: null, path: [] },
       hits: f.hits,
+      ...(f.art ? { art: f.art } : {}),
     })),
   );
 }
