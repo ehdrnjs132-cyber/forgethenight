@@ -34,6 +34,8 @@ import type { ModalData, ModalRequest } from './ModalScene';
 import { DUEL_RULES, duel, type DuelFx, type DuelMsg, type MatchInfo } from '../../online/duel';
 import { ChatBox } from '../ui/chat';
 import { weaponLookTexture, type WeaponLook } from '../weaponArt';
+import type { StageDef } from '../../config/stages';
+import { ITEMS as ITEM_DEFS } from '../../config/economy';
 
 export interface NightData {
   weapon: NightWeapon;
@@ -41,6 +43,8 @@ export interface NightData {
   lineup: Doppelganger[];
   /** Online duel (2026-11-20): the same fight, against another player instead of AI rivals. */
   online?: MatchInfo;
+  /** 왕성 잠입 (2026-12-01): a stage instead of the night; `lineup` is every wave in order. */
+  stage?: { def: StageDef; waves: Doppelganger[][]; weaponId: string };
 }
 
 type AiState = 'arrive' | 'approach' | 'circle' | 'windup' | 'recover' | 'stagger' | 'dash' | 'dead' | 'remote';
@@ -120,6 +124,9 @@ export class NightScene extends Phaser.Scene {
   private prologue = false;
   /** Online duel: the match, where the other player is according to the network, and the clock. */
   private online: MatchInfo | null = null;
+  /** The stage being played, and which of its waves is on the field. */
+  private stage: NightData['stage'] | null = null;
+  private wave = 0;
   private remote = { x: 0, y: 0, aim: 0, act: 'idle', held: true };
   private fightAt = 0;
   private endsAt = 0;
@@ -203,8 +210,10 @@ export class NightScene extends Phaser.Scene {
     this.baseDamage = Math.round(raw * (1 + this.sk.damage + this.sk.mastery + high));
     this.levelGlow = w.kind === 'weapon' ? glowStrength(w.weapon.level) : 0;
     this.online = data.online ?? null;
+    this.stage = data.stage ?? null;
+    this.wave = 0;
     this.field = this.online ? { width: DUEL_RULES.arena.w, height: DUEL_RULES.arena.h } : ARENA;
-    this.prologue = !this.online && inPrologue(this.core.state);
+    this.prologue = !this.online && !this.stage && inPrologue(this.core.state);
     // duels: both players have the same HP, kept by the server
     this.maxHp = this.online ? DUEL_RULES.hp : Math.round(PLAYER_COMBAT.maxHp + this.sk.maxHp);
     this.myBlade = null;
@@ -303,6 +312,7 @@ export class NightScene extends Phaser.Scene {
     this.buildHud();
     this.intro();
     if (this.online) this.startDuel(this.online);
+    else if (this.stage) this.sendWave(0);
     else this.nd.lineup.forEach((d, i) => this.time.delayedCall(900 + i * DOPPEL_AI.arrivalGap * 1000, () => this.arrive(d, i)));
   }
 
@@ -657,7 +667,7 @@ export class NightScene extends Phaser.Scene {
     const hpText = fix(label(this, 32, 22, '', 14, C.text, { weight: 700 }));
     fix(label(this, 32, 66, name, 15, this.glowColor, { weight: 900 }));
     fix(label(this, 32, 86, `기본 피해 ${formatDamage(this.baseDamage)} · ${COMBOS[this.cls].steps.length}연타 콤보`, 12, C.mute, { weight: 700 }));
-    fix(label(this, W / 2, 20 + TITLE_Y, this.online ? `온라인 결투 · 판돈 ${this.online.bet.toLocaleString()}G` : `DAY ${this.nd.day} · 왕의 투기장`, 12, C.mute, { weight: 700, origin: [0.5, 0] }));
+    fix(label(this, W / 2, 20 + TITLE_Y, this.online ? `온라인 결투 · 판돈 ${this.online.bet.toLocaleString()}G` : this.stage ? `DAY ${this.nd.day} · 왕성 잠입 · ${this.stage.def.place}` : `DAY ${this.nd.day} · 왕의 투기장`, 12, C.mute, { weight: 700, origin: [0.5, 0] }));
     const rivals = fix(label(this, W / 2, 46 + TITLE_Y, '', 22, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
     const combo = fix(label(this, W - 40, 150, '', 40, C.goldHi, { display: true, weight: 900, origin: [1, 0.5] }));
     combo.setStroke('#140a05', 8);
@@ -687,6 +697,18 @@ export class NightScene extends Phaser.Scene {
       this.tweens.add({ targets: t, alpha: 0, delay: 2600, duration: 500, onComplete: () => t.destroy() });
       return;
     }
+    if (this.stage) {
+      const st = this.stage.def;
+      const t = label(this, W / 2, H / 2 - 80, st.id, 64, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+      const s = label(this, W / 2, H / 2 - 28, `왕성 잠입 · ${st.place}`, 22, C.text, { weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+      const s2 = label(this, W / 2, H / 2 + 8, st.goal, 15, 0xc9b2ff, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110);
+      for (const o of [t, s, s2]) {
+        o.setStroke('#140a05', 6).setAlpha(0);
+        this.tweens.add({ targets: o, alpha: 1, duration: 300 });
+        this.tweens.add({ targets: o, alpha: 0, delay: 2200, duration: 500, onComplete: () => o.destroy() });
+      }
+      return;
+    }
     const t = label(this, W / 2, H / 2 - 70, `DAY ${this.nd.day} · 밤`, 46, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
     const s = label(this, W / 2, H / 2 - 22, `왕의 투기장 문이 열린다 — 왕국의 대장장이 ${this.nd.lineup.length}명`, 18, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110);
     const s2 = label(this, W / 2, H / 2 + 8, this.prologue ? NARRATOR_LINES.prologueNight : '머리 위 숫자가 상대 무기의 강화 단계다', 15, 0xc9b2ff, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110);
@@ -698,9 +720,9 @@ export class NightScene extends Phaser.Scene {
   }
 
   // ───────────────────────── rivals
-  private arrive(d: Doppelganger, i: number) {
+  private arrive(d: Doppelganger, i: number, of = this.nd.lineup.length) {
     if (this.ended) return;
-    const ang = -Math.PI / 2 + (i - (this.nd.lineup.length - 1) / 2) * 0.8;
+    const ang = -Math.PI / 2 + (i - (of - 1) / 2) * 0.8;
     const x = Phaser.Math.Clamp(this.player.x + Math.cos(ang) * 420, 80, this.field.width - 80);
     const y = Phaser.Math.Clamp(this.player.y + Math.sin(ang) * 380, 80, this.field.height - 80);
     // the rift
@@ -745,7 +767,8 @@ export class NightScene extends Phaser.Scene {
     // the scripted first night cannot be won: rivals take 20× the HP
     // gamble nights (2026-11-19): rival levels are random +1..+50 any day, so strength follows the weapon
     // only (no extra growth per day); the scripted first night cannot be won (20× HP)
-    const maxHp = Math.round(DOPPEL_COMBAT.hp.base * Math.pow(DOPPEL_COMBAT.hp.levelGrowth, d.weapon.level) * (this.prologue ? 20 : 1));
+    // a stage's foe: HP in blows of the player's own sword (2026-12-01)
+    const maxHp = d.hits ? Math.round(d.hits * this.baseDamage) : Math.round(DOPPEL_COMBAT.hp.base * Math.pow(DOPPEL_COMBAT.hp.levelGrowth, d.weapon.level) * (this.prologue ? 20 : 1));
     const shape = COMBOS[d.weapon.cls].steps[0].shape;
     const r: Rival = {
       d, sprite: s, aura, telegraph, plate, levelTag, bubble, nextTaunt: this.elapsed + 1.5 + i * 1.3, hpBar, sparks, hp: maxHp, maxHp, state: 'arrive', t: 0.6, heavy: false, aim: 0,
@@ -1407,8 +1430,13 @@ export class NightScene extends Phaser.Scene {
     const xp = Math.round(DOPPEL_COMBAT.xp * (1 + r.d.weapon.level * 0.1) * (1 + this.sk.xp));
     this.gainXp(xp);
     this.defeated.push(r.d);
-    this.recordCard(r.d);
-    if (this.living().length === 0 && this.rivals.length === this.nd.lineup.length) this.time.delayedCall(900, () => this.dawn());
+    if (!this.stage) this.recordCard(r.d);
+    if (this.living().length === 0 && this.rivals.length === this.nd.lineup.length) this.time.delayedCall(900, () => (this.stage ? this.stageClear() : this.dawn()));
+    else if (this.stage && this.waveDown()) {
+      const next = this.wave + 1;
+      this.wave = next; // at once, so a second kill in the same moment cannot send it twice
+      this.time.delayedCall(900, () => this.sendWave(next));
+    }
   }
 
   /** Spec §3.6: the honest forge record of the smith you just beat. */
@@ -1507,7 +1535,8 @@ export class NightScene extends Phaser.Scene {
       h.rivals.setText(`남은 시간 ${sec}초`);
     } else {
       const left = this.nd.lineup.length - this.kills;
-      h.rivals.setText(left > 0 ? `남은 대장장이 ${left}` : '새벽이 온다');
+      if (this.stage) h.rivals.setText(left > 0 ? `${this.stage.def.id} · ${this.wave + 1}/${this.stage.waves.length} 웨이브 · 남은 경비병 ${left}` : '돌파!');
+      else h.rivals.setText(left > 0 ? `남은 대장장이 ${left}` : '새벽이 온다');
     }
     h.combo.setText(this.comboCount >= 3 ? `${this.comboCount} COMBO` : '');
     h.combo.setScale(1 + Math.min(0.4, this.comboCount * 0.01));
@@ -1561,6 +1590,21 @@ export class NightScene extends Phaser.Scene {
       });
       return;
     }
+    if (this.stage) {
+      this.openModal({
+        kind: 'confirm',
+        title: '잠입을 포기할까요?',
+        body: '포기하면 실패로 처리됩니다.\n들고 온 검이 한 단계 내려가고, 오늘은 다시 도전할 수 없습니다.',
+        confirmLabel: '포기하기',
+        cancelLabel: '계속 싸우기',
+        danger: true,
+        onConfirm: () => {
+          this.ended = true;
+          this.stageFail('abandon');
+        },
+      });
+      return;
+    }
     const lives = this.core.state.lives;
     this.openModal({
       kind: 'confirm',
@@ -1598,6 +1642,10 @@ export class NightScene extends Phaser.Scene {
   }
 
   private lose(reason: 'death' | 'abandon') {
+    if (this.stage) {
+      this.stageFail(reason);
+      return;
+    }
     const r = this.core.dispatch({ type: 'NIGHT_LOST', reason, kills: this.kills, seconds: this.elapsed });
     if (r.type !== 'nightLost') {
       this.scene.start('Forge');
@@ -1646,6 +1694,90 @@ export class NightScene extends Phaser.Scene {
           ? this.scene.start('GameOver', { summary, reason: 'debt', loan: this.core.gameOverLoan })
           : this.scene.start('GameOver', { summary, reason: 'died' }),
     );
+  }
+
+  // ───────────────────────── 왕성 잠입 stages (2026-12-01)
+  /** The next wave: a banner, then its guards one after another. */
+  private sendWave(n: number) {
+    if (this.ended || !this.stage) return;
+    this.wave = n;
+    const waves = this.stage.waves;
+    const foes = waves[n];
+    const boss = foes.some((d) => (d.hits ?? 0) >= 8);
+    const txt = boss ? `⚠ ${foes[0].name}` : `${n + 1} / ${waves.length} 웨이브`;
+    const t = label(this, W / 2, H / 2 - 120, txt, boss ? 40 : 34, boss ? C.dangerHi : C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+    t.setStroke('#140a05', 7).setAlpha(0);
+    const lead = n === 0 ? 2400 : 0;
+    this.tweens.add({ targets: t, alpha: 1, duration: 250, delay: lead });
+    this.tweens.add({ targets: t, alpha: 0, delay: lead + 1500, duration: 400, onComplete: () => t.destroy() });
+    foes.forEach((d, i) => this.time.delayedCall(lead + 300 + i * 700, () => this.arrive(d, i, foes.length)));
+  }
+
+  /** Every foe of the current wave has come and gone down, and another wave is waiting. */
+  private waveDown(): boolean {
+    if (!this.stage || this.wave + 1 >= this.stage.waves.length) return false;
+    const came = this.stage.waves.slice(0, this.wave + 1).reduce((n, w) => n + w.length, 0);
+    return this.rivals.length === came && this.living().length === 0;
+  }
+
+  private stageRows(): [string, string][] {
+    const m = Math.floor(this.elapsed / 60);
+    const s = String(Math.floor(this.elapsed % 60)).padStart(2, '0');
+    return [
+      ['전투 시간', `${m}:${s}`],
+      ['쓰러뜨린 경비병', `${this.kills} / ${this.nd.lineup.length}`],
+      ['최고 콤보', `${this.bestCombo}`],
+    ];
+  }
+
+  /** Back to the evening of the same day (the forge opens it again). */
+  private backToEvening() {
+    this.registry.set('reopenEvening', true);
+    this.scene.start('Forge');
+  }
+
+  private stageClear() {
+    if (this.ended || !this.stage) return;
+    this.ended = true;
+    this.player.setVelocity(0, 0);
+    this.sfx.dawn();
+    this.cameras.main.flash(700, 255, 240, 200);
+    const st = this.stage.def;
+    const t = label(this, W / 2, H / 2 - 40, `${st.id} 클리어!`, 52, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+    t.setStroke('#140a05', 8).setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 400 });
+    const r = this.core.dispatch({ type: 'STAGE_CLEAR', id: st.id });
+    const reward = r.type === 'stageCleared' ? r.reward : {};
+    const got = Object.entries(reward).map(([k, n]) => `${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name} ×${n}`).join(', ');
+    this.time.delayedCall(1500, () =>
+      this.openModal({
+        kind: 'result',
+        tone: 'victory',
+        title: `${st.id} · ${st.place} 돌파`,
+        subtitle: '성벽으로 가는 길이 열렸다',
+        rows: [...this.stageRows(), ...(got ? ([['보상', got]] as [string, string][]) : [])],
+        note: '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
+        buttonLabel: '저녁으로',
+        onClose: () => this.backToEvening(),
+      }),
+    );
+  }
+
+  private stageFail(reason: 'death' | 'abandon') {
+    if (!this.stage) return;
+    const st = this.stage.def;
+    const r = this.core.dispatch({ type: 'STAGE_FAIL', weaponId: this.stage.weaponId });
+    const rows = this.stageRows();
+    if (r.type === 'stageFailed' && r.levelBefore !== null) rows.unshift(['들고 간 검', `+${r.levelBefore} → +${r.levelAfter}`]);
+    this.openModal({
+      kind: 'result',
+      tone: 'defeat',
+      title: reason === 'death' ? `${st.id} 실패 · 쓰러졌습니다` : `${st.id} 잠입을 포기했습니다`,
+      subtitle: '검이 한 단계 내려갔다 · 내일 다시 도전할 수 있다',
+      rows,
+      buttonLabel: '저녁으로',
+      onClose: () => this.backToEvening(),
+    });
   }
 
   private dawn() {

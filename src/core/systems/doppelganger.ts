@@ -40,6 +40,8 @@ export interface Doppelganger {
   temperament: Temperament;
   weapon: { cls: WeaponClass; element: Element; level: number };
   record: ForgeRecord;
+  /** A stage's foe: blows of the player's sword it takes to fell (its HP follows the player's sword). */
+  hits?: number;
 }
 
 const emptyRecord = (): ForgeRecord => ({ attempts: 0, great: 0, success: 0, keep: 0, down: 0, destroyedWeapons: 0, lostAttempts: 0, lastStep: null, path: [] });

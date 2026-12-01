@@ -24,12 +24,18 @@ import { NIGHT_ARENA } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
 import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
+import { clearStage, enterStage, failStage, stageWaves, type StageBlock } from './systems/stages';
+import type { StageDef } from '../config/stages';
 
 export type Action =
   | { type: 'ENHANCE'; weaponId: string; confirmLast?: boolean; rhythm?: boolean }
   | { type: 'EQUIP'; weaponId: string }
   | { type: 'COMPLETE_TUTORIAL'; id: TutorialId }
   | { type: 'START_NIGHT' }
+  /** 왕성 잠입 (2026-12-01): enter today's stage, then how it ended. */
+  | { type: 'STAGE_ENTER' }
+  | { type: 'STAGE_CLEAR'; id: string }
+  | { type: 'STAGE_FAIL'; weaponId: string }
   | ({ type: 'NIGHT_WON'; xp: number } & NightReport)
   | ({ type: 'NIGHT_LOST'; reason: 'death' | 'abandon' } & NightReport)
   /** freshStart: the lobby's 처음부터 하기 — every cutscene and tip plays again as on the first run (2026-11-30). */
@@ -83,6 +89,10 @@ export type ActionResult =
   | { type: 'splitPending'; candidates: [EnhanceCandidate, EnhanceCandidate] }
   | { type: 'nightStarted'; weapon: NightWeapon; lineup: Doppelganger[] }
   | { type: 'nightBlocked'; reason: NightBlock }
+  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][] }
+  | { type: 'stageBlocked'; reason: StageBlock }
+  | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>> }
+  | { type: 'stageFailed'; levelBefore: number | null; levelAfter: number | null }
   | { type: 'nightWon'; day: number; levelBefore: number; level: number; levelsGained: number; granted: number; cleared: boolean; goldBefore: number; goldAfter: number; gameOver: GameOverSummary | null }
   | { type: 'nightLost'; livesLeft: number; gameOver: GameOverSummary | null; prologue?: boolean; goldBefore?: number; goldAfter?: number }
   | { type: 'slept'; day: number; rent: RentNotice | null; gameOver: GameOverSummary | null }
@@ -341,6 +351,26 @@ export class GameCore {
         this.commit(completeTutorial(this.state, action.id));
         this.emit('changed', this.state);
         return { type: 'ok' };
+      }
+      case 'STAGE_ENTER': {
+        if (this.state.pendingSplit) return { type: 'stageBlocked', reason: 'night' };
+        const r = enterStage({ ...this.state, lastEnhance: null });
+        if (!r.ok) return { type: 'stageBlocked', reason: r.reason };
+        this.commit(r.state);
+        this.emit('changed', this.state);
+        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage) };
+      }
+      case 'STAGE_CLEAR': {
+        const r = clearStage(this.state, action.id);
+        this.commit(r.state);
+        this.emit('changed', this.state);
+        return { type: 'stageCleared', reward: r.reward };
+      }
+      case 'STAGE_FAIL': {
+        const r = failStage(this.state, action.weaponId);
+        this.commit(r.state);
+        this.emit('changed', this.state);
+        return { type: 'stageFailed', levelBefore: r.levelBefore, levelAfter: r.levelAfter };
       }
       case 'START_NIGHT': {
         if (this.state.pendingSplit) return { type: 'nightBlocked', reason: 'not-day' };

@@ -258,6 +258,11 @@ export class ForgeScene extends Phaser.Scene {
     }
     this.core = this.registry.get('core') as GameCore;
     this.animating = false;
+    // back from a 왕성 잠입 stage: the same evening again (2026-12-01)
+    if (this.registry.get('reopenEvening')) {
+      this.registry.set('reopenEvening', false);
+      this.time.delayedCall(450, () => this.openEvening());
+    }
     // The scene object is reused: the worn-out 다음 날 from the last visit was destroyed with it, but the flags
     // said it was still up, so after the lobby and back it never came again (user 2026-12-01: "진행이 안돼")
     this.restBig = null;

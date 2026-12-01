@@ -13,6 +13,8 @@ import { tonightsRivals } from '../../core/systems/doppelganger';
 import { rentDueDay, rentFor, wealthTax } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
+import { nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
+import { STAGE_UNLOCK_DAY } from '../../config/stages';
 import { checkBuyNode, nodeVisible, ownedCount } from '../../core/systems/skillTree';
 import { dayLog } from '../../core/systems/dayLog';
 import { TREE } from '../../config/skillTree';
@@ -466,10 +468,12 @@ export class EveningScene extends Phaser.Scene {
   /** The row of simple choices (the user's reference: a few plain boxes under the panels). */
   private buildButtons(root: Phaser.GameObjects.Container) {
     const s = this.core.state;
-    type Item = { kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' };
+    type Item = { kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' };
     const items: Item[] = [{ kind: 'skill' }, { kind: 'rent' }, { kind: 'sleep' }, { kind: 'card' }];
     if (nightUnlocked(s)) items.push({ kind: 'arena' });
     if (weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
+    // 왕성 잠입 (2026-12-01): from DAY 30, a stage a day
+    if (s.day >= STAGE_UNLOCK_DAY) items.push({ kind: 'stage' });
     const cols = PORTRAIT ? 2 : items.length;
     const gap = PORTRAIT ? 14 : 16;
     const left = PORTRAIT ? 28 : 150;
@@ -485,7 +489,7 @@ export class EveningScene extends Phaser.Scene {
     });
   }
 
-  private choice(kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons', cx: number, cy: number, w: number, h: number): Phaser.GameObjects.GameObject {
+  private choice(kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage', cx: number, cy: number, w: number, h: number): Phaser.GameObjects.GameObject {
     const s = this.core.state;
     const size = 22 * BIG;
     const sub = 12.5 * BIG;
@@ -526,6 +530,20 @@ export class EveningScene extends Phaser.Scene {
       case 'arena': {
         const n = tonightsRivals(s).lineup.length;
         return new Button(this, cx, cy, w, h, '🏟 투기장', { variant: 'danger', size, sub: `상대 ${n}명 · 이기면 ×${NIGHT_STAKE.winMul}`, subSize: sub, onClick: () => this.gamble() });
+      }
+      case 'stage': {
+        const st = nextStage(s);
+        const block = stageBlock(s);
+        const sw = stageWeapon(s);
+        const b = new Button(this, cx, cy, w, h, st ? `🗡 잠입 ${st.id}` : '🗡 왕성 잠입', {
+          variant: block ? 'dark' : 'danger',
+          size,
+          sub: !st ? '다음 스테이지 준비 중' : block === 'today' ? '오늘은 끝 · 내일 다시' : block === 'no-weapon' ? '들고 갈 검이 없다' : `${st.place} · +${sw?.level ?? 0}`,
+          subSize: sub,
+          onClick: () => this.askStage(),
+        });
+        b.setEnabled(!block);
+        return b;
       }
       case 'weapons': {
         const played = weaponCardPlayedToday(s);
@@ -600,6 +618,47 @@ export class EveningScene extends Phaser.Scene {
     if (r.type !== 'nightStarted') return;
     this.busy = true;
     const data: NightData = { weapon: r.weapon, day: this.core.state.day, lineup: r.lineup };
+    this.cameras.main.fadeOut(400, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.stop('Forge');
+      this.scene.start('Night', data);
+    });
+  }
+
+  /** 왕성 잠입: confirm (which sword goes, what failing costs), then the stage in the arena's fight. */
+  private askStage() {
+    if (this.busy) return;
+    const s = this.core.state;
+    const st = nextStage(s);
+    const w = stageWeapon(s);
+    if (!st || !w || stageBlock(s)) return;
+    this.sfx.click();
+    const data: ModalData = {
+      kind: 'confirm',
+      returnTo: 'Evening',
+      danger: true,
+      title: `${st.id} · ${st.place}`,
+      body: `${st.goal}\n\n들고 갈 검: +${w.level} ${weaponDisplayName(w)}\n경비병 ${st.waves.flat().length}명 · ${st.waves.length}웨이브\n실패하면 이 검이 한 단계 내려간다 · 하루 한 번`,
+      confirmLabel: '잠입한다',
+      cancelLabel: '그만두기',
+      onConfirm: () => this.startStage(),
+    };
+    this.scene.launch('Modal', data);
+    this.scene.bringToTop('Modal');
+    this.scene.pause();
+  }
+
+  private startStage() {
+    if (this.busy) return;
+    const r = this.core.dispatch({ type: 'STAGE_ENTER' });
+    if (r.type !== 'stageEntered') return;
+    this.busy = true;
+    const data: NightData = {
+      weapon: { kind: 'weapon', weapon: { ...r.weapon } },
+      day: this.core.state.day,
+      lineup: r.waves.flat(),
+      stage: { def: r.stage, waves: r.waves, weaponId: r.weapon.id },
+    };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.stop('Forge');
