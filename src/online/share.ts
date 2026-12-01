@@ -98,21 +98,37 @@ export function gameUrl(loc: { origin: string; pathname: string; hostname?: stri
 }
 
 /**
- * The card's picture: the weapon's own PNG, published with the game (public/assets/weapons/<cls>_<element>.png),
- * so Kakao's servers can fetch it from the deployed site with no upload. Unknown kinds get the game icon.
+ * The card's picture: an 800×400 share card of the weapon, published with the game
+ * (public/assets/share/<cls>_<element>.png, made by tools/art/gen-share-cards.ts), so Kakao's servers fetch
+ * it from the deployed site with no upload. The bare weapon PNGs are long strips (a spear is 7:1) and Kakao
+ * showed only their middle (user 2026-12-01). Unknown kinds get the game icon.
  * (Played locally, `base` is already the deployed game, so the picture comes from there too.)
  */
 export function shareImageUrl(look: { cls: string; element: string }, base: string): string {
-  const known = /^(sword|spear|axe)$/.test(look.cls) && /^(fire|earth|lightning|water|ice)$/.test(look.element);
-  return new URL(known ? `assets/weapons/${look.cls}_${look.element}.png` : 'icons/icon-512.png', base).href;
+  return new URL(shareImagePath(look) ?? 'icons/icon-512.png', base).href;
 }
+
+function shareImagePath(look: { cls: string; element: string }): string | null {
+  const known = /^(sword|spear|axe)$/.test(look.cls) && /^(fire|earth|lightning|water|ice)$/.test(look.element);
+  return known ? `assets/share/${look.cls}_${look.element}.png` : null;
+}
+
+/** The share cards' size, so Kakao shows the whole 2:1 picture instead of cropping it. */
+export const SHARE_IMAGE = { width: 800, height: 400 };
 
 /** The feed template for `Kakao.Share.sendDefault`. */
 export function kakaoFeed(card: ShareCard) {
   const link = { mobileWebUrl: card.url, webUrl: card.url };
   return {
     objectType: 'feed',
-    content: { title: card.title, description: card.description, imageUrl: card.imageUrl, link },
+    content: {
+      title: card.title,
+      description: card.description,
+      imageUrl: card.imageUrl,
+      // the icon fallback is square; the share cards are 2:1
+      ...(card.imageUrl.includes('/assets/share/') ? { imageWidth: SHARE_IMAGE.width, imageHeight: SHARE_IMAGE.height } : {}),
+      link,
+    },
     buttons: [{ title: '나도 강화하러 가기', link }],
   };
 }

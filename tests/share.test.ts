@@ -4,7 +4,7 @@ import { gameUrl, kakaoFeed, kakaoKey, shareImageUrl, shareText, type ShareCard 
 const card: ShareCard = {
   title: '오늘의 최고 작품 +12 화염의 검',
   description: 'FORGE THE NIGHT · DAY 5 · 오늘 30번 두드려 만든 한 자루',
-  imageUrl: 'https://forge-the-night.onrender.com/assets/weapons/axe_fire.png',
+  imageUrl: 'https://forge-the-night.onrender.com/assets/share/axe_fire.png',
   url: 'https://forge-the-night.onrender.com/',
 };
 
@@ -23,13 +23,15 @@ describe('share', () => {
     expect(f.objectType).toBe('feed');
     expect(f.content.title).toBe(card.title);
     expect(f.content.imageUrl).toBe(card.imageUrl);
+    // the whole 2:1 card, not Kakao's crop
+    expect(f.content).toMatchObject({ imageWidth: 800, imageHeight: 400 });
     expect(f.content.link).toEqual({ mobileWebUrl: card.url, webUrl: card.url });
     expect(f.buttons[0].link.webUrl).toBe(card.url);
   });
 
   it('pictures the weapon with its published PNG, else the game icon', () => {
     const base = 'https://forge-the-night.onrender.com/';
-    expect(shareImageUrl({ cls: 'axe', element: 'fire' }, base)).toBe(`${base}assets/weapons/axe_fire.png`);
+    expect(shareImageUrl({ cls: 'axe', element: 'fire' }, base)).toBe(`${base}assets/share/axe_fire.png`);
     expect(shareImageUrl({ cls: 'hammer', element: 'fire' }, base)).toBe(`${base}icons/icon-512.png`);
   });
 
