@@ -205,6 +205,8 @@ export interface GameState {
   perks?: Record<string, number>;
   /** The gambler's free rescue bet (once a run): its evening, X cards so far, and how it ended. */
   gamblerRescue?: { day: number; losses: number; result?: 'won' | 'lost' };
+  /** The gambler opened his card table this run (the DAY 7 talk; per run since 2026-12-01). */
+  gamblerIntro?: boolean;
   /** The gambler's loan (once a run): paid back on the morning of dueDay. */
   loan?: { amount: number; dueDay: number } | null;
   loanUsed?: boolean;

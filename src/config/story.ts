@@ -16,7 +16,8 @@ export type Beat =
   | 'cardsFlip' // they turn: one O, one X
   | 'perkCards' // three glowing reward cards rise behind the king
   | 'gamblerEnters' // a card flies in and stops the king's blow; he steps back
-  | 'gamblerLeaves'; // the gambler slips away
+  | 'gamblerLeaves' // the gambler slips away
+  | 'execute'; // the king's hand comes down: red, then dark (the rescue lost, 2026-12-01)
 
 export interface StoryLine {
   speaker: Speaker;
@@ -180,19 +181,25 @@ export const GAMBLER_KING_RESCUE: readonly StoryLine[] = [
   { speaker: 'king', text: '…재미있군. 단, X가 나오면 그 자리에서 끝이다.' },
   { speaker: 'gambler', topic: '구원의 카드', text: '자, 대장장이. 한 장 골라. 판돈은 필요 없어.' },
 ];
+// Both play on in the same room, the king still there (user 2026-12-01: "장면전환 없이 바로"): won → the
+// morning forge, lost → the execution and the game-over screen.
 export const GAMBLER_RESCUE_WON: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '보셨습니까, 폐하? O입니다.', beat: 'kingEnters' },
-  { speaker: 'king', text: '…운 좋은 놈들.' },
+  { speaker: 'gambler', text: '보셨습니까, 폐하? O입니다.' },
+  { speaker: 'king', text: '…흥. 운 좋은 놈이로군.' },
   { speaker: 'gambler', text: '약속대로 이 친구 세금은 제가 치르지요.' },
-  { speaker: 'king', text: '다음 수금 땐 도박꾼도 없을 것이다.', beat: 'kingLeaves' },
+  { speaker: 'narration', text: '도박꾼이 묵직한 금화 주머니를 왕의 발치에 던졌다.' },
+  { speaker: 'king', text: '세금만 들어온다면야, 누구 돈이든 상관없다.' },
+  { speaker: 'king', text: '허나 대장장이, 다음 수금 날엔 네 손으로 내야 할 것이다.', beat: 'kingLeaves' },
   { speaker: 'gambler', text: '후후… 다음엔 내 도박장으로 와라.' },
   { speaker: 'gambler', text: '네 목숨값으로 한 판 더 해 보는 것도 나쁘지 않잖아?' },
 ];
 export const GAMBLER_RESCUE_LOST: readonly StoryLine[] = [
-  { speaker: 'gambler', text: '두 번 연속이라니…', beat: 'kingEnters' },
+  { speaker: 'gambler', text: '두 번 연속 X라니…' },
   { speaker: 'gambler', text: '죽는 게 운명이구나.' },
   { speaker: 'narration', text: '도박꾼은 어둠 속으로 사라졌다.', beat: 'gamblerLeaves' },
   { speaker: 'king', text: '…이제 방해꾼은 없다.', beat: 'kingGrins' },
+  { speaker: 'king', text: '약속은 약속. 대장간도, 네 목숨도 거두어 가마.' },
+  { speaker: 'narration', text: '왕의 손이 내려왔다—', beat: 'execute' },
 ];
 export const GAMBLER_TRY_CARDS: readonly StoryLine[] = [
   { speaker: 'gambler', text: '내일 세금이 모자라 보이는군.' },

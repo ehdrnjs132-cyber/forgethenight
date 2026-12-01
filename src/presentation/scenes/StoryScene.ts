@@ -28,6 +28,10 @@ export interface StoryData {
   morning?: boolean;
   /** Called once when it ends (played to the end or skipped). */
   onDone?: () => void;
+  /** The king is already in the room (it carries on from his visit): no door bursting open again. */
+  kingPresent?: boolean;
+  /** Instead of resuming `next`: call this at the end (it opens the next screen itself) with the screen dark. */
+  then?: () => void;
 }
 
 const BOX = PORTRAIT ? { x: 24, w: W - 48, h: 250, y: H - 280 } : { x: 120, w: W - 240, h: 170, y: H - 196 };
@@ -100,6 +104,16 @@ export class StoryScene extends Phaser.Scene {
     for (let i = 24; i >= 1; i--) this.glow.fillStyle(0x7a0808, 0.022).fillEllipse(W / 2, kingY - 160 * k, 240 * k + i * 48 * k, 200 * k + i * 36 * k);
     this.king = drawKing(this, W / 2, kingY);
     this.king.king.setScale(k * 0.85).setAlpha(0);
+    if (this.opts.kingPresent) {
+      const { king, rim, eyes, eyeGlow } = this.king;
+      this.kingBg?.setAlpha(0.85);
+      this.glow.setAlpha(1);
+      king.setScale(k).setAlpha(1);
+      eyes.setScale(eyes.scaleX, 1);
+      eyeGlow.setAlpha(1);
+      this.tweens.add({ targets: rim, alpha: { from: 0.6, to: 1 }, duration: 160, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: eyeGlow, alpha: 0.55, duration: 420, yoyo: true, repeat: -1 });
+    }
 
     this.buildBox();
     new Button(this, W - (PORTRAIT ? 100 : 90), PORTRAIT ? 50 : 34, PORTRAIT ? 170 : 150, PORTRAIT ? 52 : 40, '건너뛰기 ▶▶', {
@@ -316,6 +330,21 @@ export class StoryScene extends Phaser.Scene {
       case 'gamblerLeaves':
         if (this.gambler) this.tweens.add({ targets: this.gambler, alpha: 0, x: this.gambler.x + 80, duration: 700, ease: 'Sine.easeIn' });
         break;
+      case 'execute': {
+        // the blow: he looms, the room goes red, then dark; the game-over screen follows by itself
+        this.sfx.roar(1.5);
+        this.tweens.add({ targets: mouth, alpha: 1, duration: 120 });
+        this.cameras.main.shake(600, 0.02);
+        this.tweens.killTweensOf(king);
+        this.tweens.add({ targets: king, scale: k * 1.3, y: king.y + 40 * k, duration: 900, ease: 'Cubic.easeIn' });
+        const red = this.add.rectangle(W / 2, H / 2, W, H, 0x8a0000, 0).setDepth(30);
+        const dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setDepth(31);
+        this.tweens.add({ targets: red, fillAlpha: 0.6, duration: 450, delay: 500 });
+        this.time.delayedCall(700, () => this.sfx.shriek());
+        this.tweens.add({ targets: dark, fillAlpha: 1, duration: 800, delay: 1000 });
+        this.time.delayedCall(2100, () => this.finish());
+        break;
+      }
       case 'kingLeaves':
         this.tweens.add({ targets: [king, this.glow, ...(this.kingBg ? [this.kingBg] : [])], alpha: 0, duration: 900, ease: 'Sine.easeIn' });
         break;
@@ -437,6 +466,15 @@ export class StoryScene extends Phaser.Scene {
     this.done = true;
     const seen = this.opts.seenId ?? (this.opts.lines ? undefined : STORY_SEEN_ID);
     if (seen) (this.registry.get('core') as GameCore).markSeen(seen);
+    if (this.opts.then) {
+      const then = this.opts.then;
+      this.cameras.main.fadeOut(250, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.stop();
+        then();
+      });
+      return;
+    }
     if (this.opts.overlay) {
       // back to the paused scene; onDone after it resumed, so it may open the next screen (왕의 하사품)
       this.tweens.killAll();

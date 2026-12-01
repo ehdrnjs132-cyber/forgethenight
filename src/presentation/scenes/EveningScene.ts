@@ -62,6 +62,9 @@ export class EveningScene extends Phaser.Scene {
   private core!: GameCore;
   private root!: Phaser.GameObjects.Container;
   private busy = false;
+  /** 카드 내기 glows (right after the gambler opened his table, user 2026-12-01). */
+  private cardCall = false;
+  private cardBtn: Button | null = null;
   private sfx = new Sfx();
   private bg!: { dusk: Phaser.GameObjects.Image | null; night: Phaser.GameObjects.Image | null; shade: Phaser.GameObjects.Rectangle; warm: Phaser.GameObjects.Rectangle };
 
@@ -74,6 +77,8 @@ export class EveningScene extends Phaser.Scene {
     new Sfx().cue('EVE-01');
     this.core = this.registry.get('core') as GameCore;
     this.busy = false;
+    this.cardCall = false;
+    this.cardBtn = null;
     const day = this.core.state.day;
     // back from the cards or the skill tree: gold and stars may have changed
     this.events.off(Phaser.Scenes.Events.RESUME);
@@ -105,8 +110,8 @@ export class EveningScene extends Phaser.Scene {
   }
 
   /** A short talk over the evening, then `after`. */
-  private talk(lines: readonly StoryLine[], after?: () => void) {
-    const data: StoryData = { next: 'Evening', lines, overlay: true, onDone: after };
+  private talk(lines: readonly StoryLine[], after?: () => void, more?: Partial<StoryData>) {
+    const data: StoryData = { next: 'Evening', lines, overlay: true, onDone: after, ...more };
     this.scene.launch('Story', data);
     this.scene.bringToTop('Story');
     this.scene.pause();
@@ -160,19 +165,56 @@ export class EveningScene extends Phaser.Scene {
       onClose: () => {
         this.scene.resume();
         const r = this.core.state.gamblerRescue;
-        // either way the morning comes straight after: paid by the gambler, or the king's wrath
-        if (r?.result === 'won') this.talk(GAMBLER_RESCUE_WON, () => this.time.delayedCall(200, () => this.sleep('…도박꾼이 세금을 치렀다')));
-        else if (r?.result === 'lost') this.talk(GAMBLER_RESCUE_LOST, () => this.time.delayedCall(200, () => this.sleep()));
+        // it plays on in the king's room, no night passing and no second visit (user 2026-12-01): won → the
+        // morning forge, lost → the execution, then the game-over screen
+        if (r?.result === 'won' || r?.result === 'lost') {
+          this.talk(r.result === 'won' ? GAMBLER_RESCUE_WON : GAMBLER_RESCUE_LOST, undefined, { kingPresent: true, then: () => this.pastCollection() });
+        }
       },
     });
     this.scene.bringToTop('Cards');
     this.scene.pause();
   }
 
+  /** The collection is over (the rescue played out): the night has passed; on to that morning or the end. */
+  private pastCollection() {
+    this.busy = true;
+    const r = this.core.dispatch({ type: 'SLEEP' });
+    this.scene.stop('Forge');
+    if (r.type === 'slept' && r.gameOver) this.scene.start('GameOver', { summary: r.gameOver, reason: 'died' });
+    else this.scene.start('Forge');
+  }
+
+  /** 카드 내기 glows and pulses until it is played (after the gambler's talk). */
+  private callCards() {
+    this.cardCall = true;
+    this.glowCards();
+  }
+
+  private glowCards() {
+    const b = this.cardBtn;
+    const s = this.core.state;
+    if (!this.cardCall || !b?.active || !cardUnlocked(s) || cardPlayedToday(s) || s.gold < 1) return;
+    b.setHighlight(true);
+    this.tweens.add({ targets: b, scale: 1.06, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   /** 도박꾼의 카드 내기 (user 2026-11-27): the first evening the cards open (DAY 7), the gambler explains them. */
   private gamblerTalk() {
-    if (!cardUnlocked(this.core.state) || this.core.hasSeen(GAMBLER_SEEN_ID)) return;
-    const data: StoryData = { next: 'Evening', lines: gamblerFirstLines(this.core.state.gamblerRescue?.result === 'won'), overlay: true, seenId: GAMBLER_SEEN_ID };
+    const s = this.core.state;
+    // once a run (user 2026-12-01: a new run after a game over never saw it again, the record said "seen");
+    // runs already past it before the per-run flag only when it is still about DAY 7
+    if (!cardUnlocked(s) || s.gamblerIntro || (this.core.hasSeen(GAMBLER_SEEN_ID) && s.day > CARD_GAME.unlockDay + 3)) return;
+    const data: StoryData = {
+      next: 'Evening',
+      lines: gamblerFirstLines(s.gamblerRescue?.result === 'won'),
+      overlay: true,
+      seenId: GAMBLER_SEEN_ID,
+      onDone: () => {
+        this.core.dispatch({ type: 'GAMBLER_INTRO' });
+        this.callCards();
+      },
+    };
     this.scene.launch('Story', data);
     this.scene.bringToTop('Story');
     this.scene.pause();
@@ -414,6 +456,9 @@ export class EveningScene extends Phaser.Scene {
           onClick: () => this.openCards(),
         });
         b.setEnabled(can);
+        this.cardBtn = b;
+        // the summary is rebuilt on resume: keep the glow on the new button
+        this.time.delayedCall(0, () => this.glowCards());
         return b;
       }
       case 'arena': {

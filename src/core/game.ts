@@ -72,6 +72,8 @@ export type Action =
   | { type: 'RESCUE_BET'; pick: 0 | 1 }
   /** Borrow the missing rent from the gambler (once a run). */
   | { type: 'TAKE_LOAN' }
+  /** The gambler's card-table talk played this run. */
+  | { type: 'GAMBLER_INTRO' }
   /** Online duel settled by the server: the bet won (+) or lost (−). */
   | { type: 'DUEL_GOLD'; delta: number };
 
@@ -406,6 +408,10 @@ export class GameCore {
         this.commit(r.state); // saved before the card turns
         this.emit('changed', this.state);
         return { type: 'rescuePlayed', win: r.win, faces: r.faces, gift: r.gift, losses: r.losses, over: r.over };
+      }
+      case 'GAMBLER_INTRO': {
+        this.commit({ ...this.state, gamblerIntro: true });
+        return { type: 'ok' };
       }
       case 'TAKE_LOAN': {
         const r = takeLoan(this.state);
