@@ -19,6 +19,9 @@ declare global {
 
 const CSS = `
 .ol-back { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: rgba(4,3,6,.78); font-family: "Noto Sans KR", sans-serif; }
+.ol-back * { box-sizing: border-box; }
+/* border-box (2026-12-01, user: "핸드폰에서 구글 로그인창 규격이 안 맞아"): padding and border used to add 52 px to the
+   width, so on a 375 px phone the card ran off the right edge */
 .ol-card { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 24px; border-radius: 16px;
   background: linear-gradient(#21170f, #160f0a); border: 2px solid #b8873f; color: #f1e3c2; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .ol-title { font: 800 26px Cinzel, serif; color: #ffd27a; text-align: center; letter-spacing: .04em; }
@@ -42,6 +45,7 @@ const CSS = `
 .ol-table td.w { color: #bfae8c; font-size: 12px; }
 .ol-me { margin-top: 14px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.28); font-size: 14px; }
 .ol-small { font-size: 12px; color: #8a7a5c; }
+@media (max-width: 420px) { .ol-card { padding: 18px 16px; } .ol-title { font-size: 22px; } }
 `;
 
 let styled = false;
@@ -109,7 +113,9 @@ async function mountGoogle(el: HTMLElement, text: 'continue_with' | 'signin_with
     return;
   }
   el.innerHTML = '';
-  window.google!.accounts.id.renderButton(el, { theme: 'filled_blue', size: 'large', shape: 'pill', text, width: 280, locale: 'ko' });
+  // never wider than the card on a narrow phone
+  const width = Math.max(200, Math.min(280, Math.floor(el.clientWidth || 280)));
+  window.google!.accounts.id.renderButton(el, { theme: 'filled_blue', size: 'large', shape: 'pill', text, width, locale: 'ko' });
 }
 
 // ───────────────────────── login screen (first launch)
