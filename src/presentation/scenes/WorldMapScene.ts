@@ -170,34 +170,40 @@ export class WorldMapScene extends Phaser.Scene {
     const u = (PORTRAIT ? 1.5 : 1.2) / z;
     const first = (l.n - 1) * 4;
     const ids = [0, 1, 2, 3].map((i) => `${l.n}-${i + 1}`);
-    const path = [at(d.start), ...ids.map((id) => at(d.points[id]))];
-    const road = this.add.graphics();
-    this.layer.add(road);
-    for (let i = 1; i < path.length; i++) {
-      const walked = first + i - 1 < this.cleared;
-      road.lineStyle((walked ? 7 : 5) * u, walked ? 0xffd27a : 0x1a0c04, walked ? 1 : 0.6);
-      this.dashed(road, path[i - 1], path[i], 14 * u);
+    // the painted road (or straight lines between the stops when a land has none traced)
+    const stops = ids.map((id) => at(d.points[id]));
+    const road = (d.road ?? [d.start, ...ids.map((id) => d.points[id])]).map(at);
+    const near = (q: { x: number; y: number }) => road.reduce((bi, r, i) => (Math.hypot(r.x - q.x, r.y - q.y) < Math.hypot(road[bi].x - q.x, road[bi].y - q.y) ? i : bi), 0);
+    const stopAt = stops.map(near);
+    const doneHere = Math.max(0, Math.min(4, this.cleared - first));
+    const walkedTo = doneHere > 0 ? stopAt[doneHere - 1] : 0;
+    const g = this.add.graphics();
+    this.layer.add(g);
+    for (let i = 1; i < road.length; i++) {
+      const walked = i <= walkedTo;
+      g.lineStyle((walked ? 7 : 5) * u, walked ? 0xffd27a : 0x1a0c04, walked ? 1 : 0.55);
+      this.dashed(g, road[i - 1], road[i], 12 * u);
     }
-    const home = path[0];
-    this.layer.add([this.add.circle(home.x, home.y, 12 * u, 0xffd27a).setStrokeStyle(3 * u, 0x2a1606), label(this, home.x, home.y - 28 * u, '대장간', 16 * u, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7)]);
-    let standAt = home;
+    const home = road[0];
+    this.layer.add([this.add.circle(home.x, home.y, 12 * u, 0xffd27a).setStrokeStyle(3 * u, 0x2a1606), label(this, home.x + 46 * u, home.y + 4 * u, '대장간', 16 * u, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u)]);
     ids.forEach((id, i) => {
-      const p = path[i + 1];
+      const p = stops[i];
       const k = first + i;
       const done = k < this.cleared;
       const next = k === this.cleared;
-      const st = STAGES.find((s) => s.id === id);
+      const st = STAGES.find((x) => x.id === id);
       const boss = i === 3;
       const r = (boss ? 22 : 17) * u;
       if (next && st) {
-        standAt = p;
         const ring = this.add.circle(p.x, p.y, r + 9 * u, 0xff5a3a, 0.45);
         this.tweens.add({ targets: ring, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
         this.layer.add(ring);
       }
       const dot = this.add.circle(p.x, p.y, r, done ? 0xe9b65c : next ? 0xff5a3a : st ? 0xc7b08a : 0x5a5048).setStrokeStyle(4 * u, 0x1a0c04);
       const num = label(this, p.x, p.y + 1, done ? '✓' : boss ? '👑' : id, (boss ? 18 : 13) * u, done ? 0x2a1606 : 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', done ? 0 : 4 * u);
-      const name = label(this, p.x, p.y + r + 15 * u, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u);
+      // the name beside the dot, on the side away from the road's next turn, so the walker never hides it
+      const side = p.x < 450 / 900 * MW ? 1 : -1;
+      const name = label(this, p.x + side * (r + 12 * u), p.y, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [side > 0 ? 0 : 1, 0.5] }).setStroke('#140a05', 5 * u);
       dot.setInteractive({ useHandCursor: true }).on('pointerup', () => {
         if ((this.drag?.moved ?? 0) > 14) return;
         this.sfx.click();
@@ -208,15 +214,9 @@ export class WorldMapScene extends Phaser.Scene {
       });
       this.layer.add([dot, num, name]);
     });
-    // the apprentice stands on the next stage (or at the forge before the first)
-    const hero = heroOf(this.core.state);
-    const card = this.textures.exists(`art-hero_card${hero.suffix}`) ? `art-hero_card${hero.suffix}` : `art-hero_fist${hero.suffix}`;
-    if (this.textures.exists(card)) {
-      const me = this.add.image(standAt.x, standAt.y - 22 * u, card).setOrigin(0.5, 1);
-      me.setScale((70 * u) / me.height);
-      this.tweens.add({ targets: me, y: me.y - 8 * u, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.layer.add(me);
-    }
+    // the apprentice walks the road from the last stage cleared to the next one, feet on the ground
+    const target = doneHere < 4 ? stopAt[doneHere] : stopAt[3];
+    this.walkHero(road, walkedTo, target, u);
 
     // the camera: the whole land on screen, between the title and the buttons
     const cam = this.cameras.main;
@@ -228,9 +228,73 @@ export class WorldMapScene extends Phaser.Scene {
     this.backBtn.setVisible(true);
     this.closeBtn.x = W / 2 + (PORTRAIT ? 160 : 125);
     this.title.setText(`${l.n} · ${l.name}`);
-    const doneHere = Math.max(0, Math.min(4, this.cleared - first));
     this.sub.setText(`스테이지 ${doneHere} / 4 돌파`);
     this.say('스테이지를 누르면 정보가 나온다');
+  }
+
+  /**
+   * The apprentice on the road: her fighter picture standing with its feet on the path (origin at the feet),
+   * walking from road point `from` to `to` with a stepping sway and a small squash — never lifted off the
+   * ground — then breathing in place. She turns to face the way she walks, with a soft shadow under her.
+   */
+  private walkHero(road: { x: number; y: number }[], from: number, to: number, u: number) {
+    const hero = heroOf(this.core.state);
+    const key = this.textures.exists(`art-hero_fist${hero.suffix}`) ? `art-hero_fist${hero.suffix}` : 'art-hero_fist';
+    if (!this.textures.exists(key)) return;
+    const shadow = this.add.ellipse(0, 0, 40 * u, 12 * u, 0x000000, 0.35);
+    const me = this.add.image(0, 0, key).setOrigin(0.5, 1);
+    const k = (66 * u) / me.height;
+    me.setScale(k);
+    this.layer.add([shadow, me]);
+    // the route, as lengths along the road
+    const pts = road.slice(Math.min(from, to), Math.max(from, to) + 1);
+    if (from > to) pts.reverse();
+    const lens = [0];
+    for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const total = lens[lens.length - 1];
+    const place = (dist: number) => {
+      let i = 1;
+      while (i < lens.length - 1 && lens[i] < dist) i++;
+      const a = pts[i - 1] ?? pts[0];
+      const b = pts[i] ?? pts[0];
+      const seg = Math.max(1e-6, lens[i] - lens[i - 1]);
+      const t = Phaser.Math.Clamp((dist - lens[i - 1]) / seg, 0, 1);
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      if (Math.abs(b.x - a.x) > 0.5) me.setFlipX(b.x < a.x);
+      me.setPosition(x, y);
+      shadow.setPosition(x, y);
+    };
+    place(0);
+    let walking = total > 1;
+    const step = { d: 0 };
+    if (walking)
+      this.tweens.add({
+        targets: step,
+        d: total,
+        delay: 450,
+        duration: Math.min(4200, Math.max(900, (total / u) * 9)),
+        ease: 'Sine.easeInOut',
+        onUpdate: () => place(step.d),
+        onComplete: () => (walking = false),
+      });
+    // every frame: the stepping sway while walking, slow breathing at rest; the feet stay on the road
+    const tick = () => {
+      if (!me.active) return;
+      const t = this.time.now / 1000;
+      if (walking) {
+        const sw = Math.sin(t * 13);
+        me.setRotation(sw * 0.07);
+        const sq = 1 - Math.abs(sw) * 0.05;
+        me.setScale(k * (2 - sq) ** 0.5, k * sq);
+      } else {
+        me.setRotation(0);
+        const br = 1 + Math.sin(t * 3) * 0.015;
+        me.setScale(k * (2 - br) ** 0.5, k * br);
+      }
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, tick);
+    me.once(Phaser.GameObjects.Events.DESTROY, () => this.events.off(Phaser.Scenes.Events.UPDATE, tick));
   }
 
   // ───────────────────────── shared

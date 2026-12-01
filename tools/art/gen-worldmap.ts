@@ -83,7 +83,19 @@ PROMPTS.kingdom_game =
   'but in exactly the art style of the second reference image: crisp hand-painted fantasy game background art with clean defined shapes and clear outlines, ' +
   'warm purple, pink and gold dusk sky, glowing warm windows, braziers and lanterns, carved stone with gold trim, clear readable silhouettes, sharp and vivid, not blurry. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 1's own stage map in the kingdom map's look (2026-12-01, user: "1탄 대장간 마을 그림이 전체 지도와 안 맞아"):
+// a closer view of the same village, the road climbing past the four stage places
+PROMPTS.land1 =
+  'A closer, more detailed view of the village area of the first reference image, in exactly the same art style and colours as both references ' +
+  '(crisp hand-painted fantasy game art, purple-pink-gold dusk sky, warm glowing windows, lanterns and braziers along the road), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear wide dirt road winds from the bottom to the top and passes, in order: ' +
+  'at the bottom the blacksmith forge with its stone chimney and glowing furnace; then a cluster of village houses around a small tax office with a red banner; ' +
+  'then a lively market square with colourful stalls and a fountain; then a fortified village gatehouse with two towers across the road; ' +
+  'and at the top a rich walled manor house of the tax collector with a small golden tower, the treasury. ' +
+  'Fields, pine trees and the rock cliff on the left, the sea cliffs on the right as in the reference. The road is clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land1: ['art-samples/kingdom_land1_crop.png', 'public/assets/world/kingdom_dusk.jpg'],
   kingdom_top: ['art-samples/worldmap_kingdom.png'],
   kingdom_game: ['art-samples/worldmap_kingdom_real.png', 'public/assets/world/kingdom_dusk.jpg'],
 };

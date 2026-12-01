@@ -9,14 +9,14 @@ export interface MapLand {
   /** Where the land sits on the kingdom map. */
   at: [number, number];
   /** Its own stage map, once drawn (the lands after it are still under the fog). */
-  detail?: { image: string; start: { x: number; y: number }; points: Record<string, { x: number; y: number }> };
+  detail?: { image: string; start: { x: number; y: number }; points: Record<string, { x: number; y: number }>; road?: { x: number; y: number }[] };
 }
 
 export const KINGDOM_MAP = {
   image: 'kingdom_map',
   forge: [0.66, 0.91] as [number, number],
   lands: [
-    { n: 1, name: '대장간 마을', at: [0.37, 0.83], detail: { image: WORLD_MAP.image, start: WORLD_MAP.forge, points: WORLD_MAP.points } },
+    { n: 1, name: '대장간 마을', at: [0.37, 0.83], detail: { image: WORLD_MAP.image, start: WORLD_MAP.forge, points: WORLD_MAP.points, road: WORLD_MAP.road } },
     { n: 2, name: '검은 소나무 숲', at: [0.33, 0.68] },
     { n: 3, name: '안개 강 삼각주', at: [0.62, 0.575] },
     { n: 4, name: '폐광 언덕', at: [0.34, 0.47] },

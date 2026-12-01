@@ -7,19 +7,26 @@ import type { ItemId } from './economy';
 
 export const STAGE_UNLOCK_DAY = 30;
 
+/** The painted road of land 1's map, forge to manor, traced on the 900 × 1600 picture (px). */
+const LAND1_ROAD: [number, number][] = [
+  [430, 1520], [360, 1460], [280, 1390], [240, 1300], [280, 1210], [370, 1160], [460, 1110], [525, 1050],
+  [555, 985], [520, 925], [450, 880], [400, 830], [420, 770],
+  [330, 720], [300, 650], [330, 580], [385, 530], [400, 480],
+  [392, 400], [390, 330], [345, 290], [340, 255], [390, 230], [430, 215],
+];
+const LAND1_STOPS: Record<string, number> = { '1-1': 7, '1-2': 12, '1-3': 17, '1-4': 23 };
+const pt = ([x, y]: [number, number]) => ({ x: x / 900, y: y / 1600 });
+
 /**
- * World 1's map (tools/art/gen-worldmap.ts → public/assets/world/worldmap_world1.jpg), shown by Morr on his
- * 5th visit: where the forge and each stage sit, as shares of the picture.
+ * World 1's map (tools/art/gen-worldmap.ts land1 → public/assets/world/land1_map.jpg, drawn in the kingdom map's
+ * look on 2026-12-01): shown by Morr on his 5th visit and as land 1 on the kingdom map. Shares of the picture.
  */
 export const WORLD_MAP = {
-  image: 'worldmap_world1',
-  forge: { x: 0.33, y: 0.885 },
-  points: {
-    '1-1': { x: 0.48, y: 0.66 },
-    '1-2': { x: 0.58, y: 0.52 },
-    '1-3': { x: 0.595, y: 0.31 },
-    '1-4': { x: 0.83, y: 0.085 },
-  } as Record<string, { x: number; y: number }>,
+  image: 'land1_map',
+  forge: pt(LAND1_ROAD[0]),
+  points: Object.fromEntries(Object.entries(LAND1_STOPS).map(([id, i]) => [id, pt(LAND1_ROAD[i])])) as Record<string, { x: number; y: number }>,
+  /** The road the apprentice walks, in order. */
+  road: LAND1_ROAD.map(pt),
 };
 
 /**
