@@ -10,7 +10,12 @@ const card: ShareCard = {
 
 describe('share', () => {
   it('links to the page itself, never its query (test slots stay private)', () => {
-    expect(gameUrl({ origin: 'http://127.0.0.1:5173', pathname: '/' })).toBe('http://127.0.0.1:5173/');
+    expect(gameUrl({ origin: 'https://forge-the-night.onrender.com', pathname: '/' })).toBe('https://forge-the-night.onrender.com/');
+  });
+
+  it('links to the deployed game when played on this computer (Kakao refuses local domains)', () => {
+    expect(gameUrl({ origin: 'http://127.0.0.1:5173', pathname: '/' })).toBe('https://forge-the-night.onrender.com/');
+    expect(gameUrl({ origin: 'http://localhost:5173', pathname: '/' })).toBe('https://forge-the-night.onrender.com/');
   });
 
   it('builds a Kakao feed card with the game link on the content and the button', () => {

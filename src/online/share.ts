@@ -83,15 +83,24 @@ function kakaoNow(): KakaoSdk | null {
   }
 }
 
-/** The page's own address without query or hash: the link the card opens. */
-export function gameUrl(loc: { origin: string; pathname: string } = location): string {
+/** The deployed game: the card's link and picture when playing on this computer. */
+export const PUBLIC_GAME_URL = 'https://forge-the-night.onrender.com/';
+
+/**
+ * The page's own address without query or hash: the link the card opens. On this computer (localhost,
+ * 127.0.0.1) the deployed game instead: Kakao refuses local addresses in its 웹 도메인 list (user 2026-12-01,
+ * "시스템에 예약된 URL 호스트입니다"), so a local link would fail with error 4019, and a friend could not open it.
+ */
+export function gameUrl(loc: { origin: string; pathname: string; hostname?: string } = location): string {
+  const host = loc.hostname ?? new URL(loc.origin).hostname;
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) return PUBLIC_GAME_URL;
   return loc.origin + loc.pathname;
 }
 
 /**
  * The card's picture: the weapon's own PNG, published with the game (public/assets/weapons/<cls>_<element>.png),
  * so Kakao's servers can fetch it from the deployed site with no upload. Unknown kinds get the game icon.
- * (On 127.0.0.1 Kakao cannot reach it and the card shows no picture; the deployed site is fine.)
+ * (Played locally, `base` is already the deployed game, so the picture comes from there too.)
  */
 export function shareImageUrl(look: { cls: string; element: string }, base: string): string {
   const known = /^(sword|spear|axe)$/.test(look.cls) && /^(fire|earth|lightning|water|ice)$/.test(look.element);
