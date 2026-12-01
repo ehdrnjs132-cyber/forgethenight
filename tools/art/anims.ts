@@ -174,6 +174,23 @@ for (const h of ['sera', 'mio', 'rei']) {
     ANIMS.push({ ...base, key: `${k}_${h}`, subject: `smith_side_${h}`, boxGroup: `smith_${h}`, ...(slamAt !== undefined ? { slamAt } : {}) });
   }
 }
+// the apprentice walking along the stage map's road (2026-12-01, user: "길에 자연스럽게 걷는 모션"): a walk in place
+// that loops, side view facing right; the map moves her and flips her for the way she goes
+for (const suffix of ['', '_sera', '_mio', '_rei']) {
+  ANIMS.push({
+    key: `map_walk${suffix}`,
+    subject: `walk${suffix}`,
+    loop: true,
+    frames: 12,
+    fps: 12,
+    chroma: '00b050',
+    cellH: 220,
+    resolution: '720p',
+    action:
+      'walks in place with a natural relaxed walking cycle, legs stepping one after the other and arms swinging gently, feet staying at the same height, ' +
+      'she does not move across the frame, a full walk cycle that repeats seamlessly',
+  });
+}
 for (const [suffix, subject, group] of [['', 'smith_side', 'smith'], ['_sera', 'smith_side_sera', 'smith_sera'], ['_mio', 'smith_side_mio', 'smith_mio'], ['_rei', 'smith_side_rei', 'smith_rei']]) {
   ANIMS.push({ key: `forge_blink${suffix}`, subject, loop: false, blink: true, frames: 8, fps: 24, chroma: '00b050', cellH: 440, resolution: '720p', boxGroup: group, action: BLINK });
 }

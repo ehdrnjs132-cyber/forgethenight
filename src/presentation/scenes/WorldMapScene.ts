@@ -48,6 +48,16 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   preload() {
+    // the chosen apprentice's walk (tools/art anims map_walk<suffix>), when it has been made
+    const core = this.registry.get('core') as GameCore;
+    const walk = `map_walk${heroOf(core.state).suffix}`;
+    const sheets = this.cache.json.get('anim-manifest') as { key: string; frameW: number; frameH: number; frames: number; fps: number }[] | undefined;
+    const sheet = Array.isArray(sheets) ? sheets.find((a) => a.key === walk) : undefined;
+    if (sheet && !this.textures.exists(`anim-${walk}`)) this.load.spritesheet(`anim-${walk}`, `assets/anim/${walk}.png`, { frameWidth: sheet.frameW, frameHeight: sheet.frameH });
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      if (sheet && this.textures.exists(`anim-${walk}`) && !this.anims.exists(`anim-${walk}`))
+        this.anims.create({ key: `anim-${walk}`, frames: this.anims.generateFrameNumbers(`anim-${walk}`, { start: 0, end: sheet.frames - 1 }), frameRate: sheet.fps, repeat: -1 });
+    });
     const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [l.detail.image] : []))];
     for (const k of imgs) if (!this.textures.exists(`art-${k}`)) this.load.image(`art-${k}`, `assets/world/${k}.jpg`);
   }
@@ -239,11 +249,14 @@ export class WorldMapScene extends Phaser.Scene {
    */
   private walkHero(road: { x: number; y: number }[], from: number, to: number, u: number) {
     const hero = heroOf(this.core.state);
-    const key = this.textures.exists(`art-hero_fist${hero.suffix}`) ? `art-hero_fist${hero.suffix}` : 'art-hero_fist';
+    // a real walk cycle (12 frames) when made for this apprentice; else her fighter picture, swayed
+    const walk = `anim-map_walk${hero.suffix}`;
+    const frames = this.anims.exists(walk);
+    const key = frames ? walk : this.textures.exists(`art-hero_fist${hero.suffix}`) ? `art-hero_fist${hero.suffix}` : 'art-hero_fist';
     if (!this.textures.exists(key)) return;
     const shadow = this.add.ellipse(0, 0, 40 * u, 12 * u, 0x000000, 0.35);
-    const me = this.add.image(0, 0, key).setOrigin(0.5, 1);
-    const k = (66 * u) / me.height;
+    const me = this.add.sprite(0, 0, key, 0).setOrigin(0.5, 1);
+    const k = ((frames ? 74 : 66) * u) / me.height;
     me.setScale(k);
     this.layer.add([shadow, me]);
     // the route, as lengths along the road
@@ -267,22 +280,28 @@ export class WorldMapScene extends Phaser.Scene {
     };
     place(0);
     let walking = total > 1;
+    if (frames && walking) this.time.delayedCall(450, () => me.active && me.play(walk));
     const step = { d: 0 };
     if (walking)
       this.tweens.add({
         targets: step,
         d: total,
         delay: 450,
-        duration: Math.min(4200, Math.max(900, (total / u) * 9)),
-        ease: 'Sine.easeInOut',
+        duration: Math.min(6500, Math.max(1800, (total / u) * 24)), // a calm pace that matches her steps
+        ease: 'Linear', // an even pace, so the feet never slide
         onUpdate: () => place(step.d),
-        onComplete: () => (walking = false),
+        onComplete: () => {
+          walking = false;
+          if (frames) me.stop().setFrame(3); // the most upright step, to stand on
+        },
       });
     // every frame: the stepping sway while walking, slow breathing at rest; the feet stay on the road
     const tick = () => {
       if (!me.active) return;
       const t = this.time.now / 1000;
-      if (walking) {
+      if (walking && frames) {
+        me.setRotation(0).setScale(k); // the frames do the walking
+      } else if (walking) {
         const sw = Math.sin(t * 13);
         me.setRotation(sw * 0.07);
         const sq = 1 - Math.abs(sw) * 0.05;

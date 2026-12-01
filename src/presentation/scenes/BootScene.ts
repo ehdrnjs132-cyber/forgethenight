@@ -29,7 +29,8 @@ interface AnimSheet {
 /** Loads weapon art, generates the small effect textures, then opens the forge. */
 /** Boot fetches 루비's (and the shared) sheets only; another character's come with the forge (2026-11-30). */
 function bootSheet(a: { key: string }): boolean {
-  return sheetHero(a.key) === null;
+  // the map walk (2026-12-01) loads with the map itself
+  return sheetHero(a.key) === null && !a.key.startsWith('map_walk');
 }
 
 export class BootScene extends Phaser.Scene {

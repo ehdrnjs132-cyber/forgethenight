@@ -48,4 +48,15 @@ if (mode === 'guard') {
   const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
     '--image-references', 'public/assets/world/night_ground.png', '--wait', '--wait-timeout', '15m'];
   await save(await run(args), `art-samples/stage_${name}.png`);
+} else if (mode === 'walkkey') {
+  // the key frame for the map walk (2026-12-01, user: "캐릭터는 길에 자연스럽게 걷는 모션"): the apprentice in her own
+  // look, relaxed mid-stride, side view facing right, on green → gen-anims map_walk<suffix>
+  // name = hero suffix ('' → ruby), what = her picture to follow
+  const prompt =
+    'Redraw this exact character (same face, hair, outfit and colours) as a full body figure walking calmly, seen from the side facing right, ' +
+    'in the middle of a natural walking stride: one foot forward, one back, arms swinging slightly, relaxed and cheerful, no weapon, empty hands. ' +
+    `Full body, nothing cut off, feet clearly visible. ${STYLE} Flat solid pure green #00b050 background everywhere, no ground, no shadow, no glow, no text.`;
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', what, '--wait', '--wait-timeout', '15m'];
+  await save(await run(args), `tools/art/out/keys/walk${name === 'ruby' ? '' : `_${name}`}.png`);
 } else throw new Error(`unknown mode ${mode}`);
