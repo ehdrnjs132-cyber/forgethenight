@@ -32,6 +32,7 @@ import { gamblerFirstLines, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RE
 import { gamblerOffer, rentShortTomorrow } from '../../core/systems/gambler';
 import { GAMBLER } from '../../config/economy';
 import type { ModalData } from './ModalScene';
+import { gameUrl, prepareKakao, shareCard, shareImageUrl, type ShareCard } from '../../online/share';
 
 const BIG = PORTRAIT ? 1.2 : 1;
 
@@ -79,6 +80,8 @@ export class EveningScene extends Phaser.Scene {
     this.busy = false;
     this.cardCall = false;
     this.cardBtn = null;
+    this.toastBox = null;
+    void prepareKakao(); // ready before the share tap (a tap that waits for a download loses its pop-up)
     const day = this.core.state.day;
     // back from the cards or the skill tree: gold and stars may have changed
     this.events.off(Phaser.Scenes.Events.RESUME);
@@ -398,7 +401,66 @@ export class EveningScene extends Phaser.Scene {
     c.add(new LevelBadge(this, cx + tw / 2 - 26, cy - th / 2 + 8, b.level, 15 * BIG));
     const name = weaponDisplayName({ cls: b.cls, element: b.element, level: b.level, special: (b as { special?: never }).special } as never);
     c.add(label(this, cx, cy + th / 2 + 12 * BIG, name, 13 * BIG, C.text, { weight: 700, origin: [0.5, 0.5] }));
+    // KakaoTalk share (user 2026-12-01): bottom-right corner of the panel
+    const ks = PORTRAIT ? 46 : 40;
+    c.add(this.kakaoButton(x + w - 12 - ks / 2, y + h - 12 - ks / 2, ks, () => this.shareBest(b, name, log.attempts)));
     root.add(c);
+  }
+
+  /** The KakaoTalk symbol after Kakao's brand guide: a black speech bubble on the yellow #FEE500 square. */
+  private kakaoButton(cx: number, cy: number, size: number, onClick: () => void): Phaser.GameObjects.Container {
+    const c = this.add.container(cx, cy);
+    const g = this.add.graphics();
+    const r = size * 0.24;
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-size / 2 + 1, -size / 2 + 3, size, size, r);
+    g.fillStyle(0xfee500, 1).fillRoundedRect(-size / 2, -size / 2, size, size, r);
+    // the bubble: a wide oval with a small tail at its lower left
+    const bw = size * 0.62;
+    const bh = size * 0.5;
+    const by = -size * 0.04;
+    g.fillStyle(0x000000, 1).fillEllipse(0, by, bw, bh);
+    g.fillTriangle(-bw * 0.26, by + bh * 0.3, -bw * 0.06, by + bh * 0.42, -bw * 0.34, by + bh * 0.66);
+    c.add(g);
+    c.setSize(size, size).setInteractive({ useHandCursor: true });
+    c.on('pointerover', () => c.setScale(1.06));
+    c.on('pointerout', () => c.setScale(1));
+    c.on('pointerdown', () => c.setScale(0.94));
+    c.on('pointerup', () => {
+      c.setScale(1);
+      if (!this.busy) onClick();
+    });
+    return c;
+  }
+
+  /** Sends today's best piece to KakaoTalk (or the share sheet, or the clipboard). */
+  private shareBest(b: NonNullable<ReturnType<typeof dayLog>['best']>, name: string, attempts: number) {
+    this.sfx.click();
+    const url = gameUrl();
+    const card: ShareCard = {
+      title: `오늘의 최고 작품 +${b.level} ${name}`,
+      description: `FORGE THE NIGHT · DAY ${this.core.state.day} · 오늘 ${attempts}번 두드려 만든 한 자루`,
+      imageUrl: shareImageUrl(b, url),
+      url,
+    };
+    void shareCard(card).then((r) => {
+      if (r === 'copied') this.toast('링크를 복사했어요 · 카카오톡에 붙여 넣어 자랑하세요', C.goldHi);
+      else if (r === 'failed') this.toast('공유하지 못했어요', C.dangerHi);
+    });
+  }
+
+  private toastBox: Phaser.GameObjects.Container | null = null;
+
+  private toast(msg: string, color: number = C.text) {
+    this.toastBox?.destroy(true);
+    const box = (this.toastBox = this.add.container(W / 2, PORTRAIT ? L.buttonsY - 14 : L.buttonsY - 18).setDepth(40).setAlpha(0));
+    const t = label(this, 0, 0, msg, 15 * BIG, color, { weight: 700, origin: [0.5, 0.5] });
+    const g = this.add.graphics();
+    const hh = 18 * BIG;
+    g.fillStyle(0x000000, 0.82).fillRoundedRect(-t.width / 2 - 18, -hh, t.width + 36, hh * 2, hh);
+    g.lineStyle(1, C.edge, 1).strokeRoundedRect(-t.width / 2 - 18, -hh, t.width + 36, hh * 2, hh);
+    box.add([g, t]);
+    this.tweens.add({ targets: box, alpha: 1, duration: 160 });
+    this.tweens.add({ targets: box, alpha: 0, delay: 2600, duration: 400, onComplete: () => box.destroy(true) });
   }
 
   /** The row of simple choices (the user's reference: a few plain boxes under the panels). */
