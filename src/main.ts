@@ -18,7 +18,8 @@ import { KingWrathScene } from './presentation/scenes/KingWrathScene';
 import { CardScene } from './presentation/scenes/CardScene';
 import { StoryScene } from './presentation/scenes/StoryScene';
 import { LobbyScene } from './presentation/scenes/LobbyScene';
-import { DuelLobbyScene } from './presentation/scenes/DuelLobbyScene';
+import { DuelLobbyScene, myDuelInfo } from './presentation/scenes/DuelLobbyScene';
+import { keepPresence } from './online/presence';
 import { duel } from './online/duel';
 import { setupInvites } from './presentation/ui/invite';
 import { H, W } from './presentation/theme';
@@ -133,6 +134,9 @@ async function boot() {
   // invitations to the duel room pop up over any screen (2026-11-27)
   setupInvites(game);
   countPlayTime(core, game);
+  // the duel room's sword and the ranking profile follow the game as it changes (2026-12-01); test slots
+  // never send a profile (they would overwrite the real account's)
+  keepPresence(core, myDuelInfo, !new URLSearchParams(location.search).has('slot'));
   // Debug handle for manual testing in the browser console.
   (window as unknown as { __ftn: unknown }).__ftn = { core, game, duel };
   document.getElementById('boot')?.remove();

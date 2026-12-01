@@ -1,7 +1,7 @@
 // HTML overlays for the online part: the first-launch login screen (Google / guest nickname / later)
 // and the ranking page (best enhancement level, top 50 + my rank, my account).
 import { canOfferInstall, installApp } from '../install';
-import { account, googleLogin, ranking, refreshMe, rename, serverConfig, signOut, type RankRow } from './account';
+import { account, fetchProfile, googleLogin, ranking, refreshMe, rename, serverConfig, signOut, type Profile, type ProfileSword, type RankRow } from './account';
 import { APP_NAME, autoOpenOutside, copyLink, inAppBrowser, isIOS, openOutside, type InApp } from './inApp';
 
 declare global {
@@ -47,6 +47,15 @@ const CSS = `
 .ol-me { margin-top: 14px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.28); font-size: 14px; }
 .ol-small { font-size: 12px; color: #8a7a5c; }
 @media (max-width: 420px) { .ol-card { padding: 18px 16px; } .ol-title { font-size: 22px; } }
+.ol-pick { cursor: pointer; }
+.ol-pick:hover td { background: rgba(233,182,92,.08); }
+.ol-stats td { font-size: 14px; }
+.ol-stats td.k { width: 92px; color: #bfae8c; font-size: 13px; }
+.ol-sec { margin: 16px 0 8px; font-weight: 800; color: #ffd27a; font-size: 15px; }
+.ol-cur { padding: 12px; border-radius: 10px; background: rgba(233,182,92,.14); border: 1px solid rgba(233,182,92,.45); font-size: 16px; font-weight: 700; }
+.ol-rack { display: flex; flex-direction: column; gap: 6px; }
+.ol-sw { padding: 9px 12px; border-radius: 9px; background: rgba(0,0,0,.28); font-size: 14px; }
+.ol-sw-lv { display: inline-block; min-width: 44px; font: 900 16px "Noto Sans KR", sans-serif; color: #ffcf5a; }
 .ol-inapp { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .ol-warn { padding: 10px 12px; border-radius: 10px; background: rgba(255,154,122,.12); border: 1px solid rgba(255,154,122,.45); color: #ffd9c8; font-size: 14px; line-height: 1.5; }
 .ol-wide { width: 100%; max-width: 320px; white-space: normal; }
@@ -231,6 +240,74 @@ export function keepRankingWarm() {
   window.setInterval(tick, 90_000);
 }
 
+// ───────────────────────── a player's profile (user 2026-12-01: "랭킹에서 친구들 프로필 보기")
+
+const ELEMENT_ICON: Record<string, string> = { fire: '🔥', earth: '🪨', lightning: '⚡', water: '💧', ice: '❄️' };
+const HERO_NAME: Record<string, string> = { ruby: '루비', sera: '유미', mio: '미오', rei: '레이' };
+const WHERE_TEXT: Record<string, string> = { lobby: '🟢 접속 중 · 로비', duel: '🟢 접속 중 · 결투장', game: '🟢 접속 중 · 대장간' };
+
+/** 3시간 12분 / 45분 / 1분 미만 */
+export function playTimeText(sec: number): string {
+  const m = Math.floor(sec / 60);
+  if (m < 1) return '1분 미만';
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${h}시간 ${m % 60}분` : `${m}분`;
+}
+
+/** "방금 전 / 5분 전 / 3시간 전 / 2일 전" */
+function agoText(at: number): string {
+  const m = Math.floor((Date.now() - at) / 60_000);
+  if (m < 1) return '방금 전';
+  if (m < 60) return `${m}분 전`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h}시간 전` : `${Math.floor(h / 24)}일 전`;
+}
+
+const swordLine = (w: ProfileSword) =>
+  `<span class="ol-sw-lv">+${w.level}</span> ${ELEMENT_ICON[w.element] ?? ''} ${esc(w.name)}`;
+
+/** Swap the ranking card for one player's profile; "← 랭킹" brings the list back. */
+async function showProfile(back: HTMLElement, uid: string, name: string) {
+  const card = back.querySelector<HTMLElement>('.ol-card')!;
+  const saved = [...card.children] as HTMLElement[];
+  saved.forEach((c) => (c.style.display = 'none'));
+  const pane = document.createElement('div');
+  pane.className = 'ol-prof';
+  pane.innerHTML = `<div class="ol-head"><button class="ol-btn ghost" id="ol-pback">← 랭킹</button><button class="ol-x" aria-label="닫기">×</button></div>
+    <div class="ol-title" style="margin-top:8px">${esc(name)}</div>
+    <div id="ol-pbody"><div class="ol-msg" style="color:#bfae8c">불러오는 중…</div></div>`;
+  card.append(pane);
+  card.scrollTop = 0;
+  const leave = () => {
+    pane.remove();
+    saved.forEach((c) => (c.style.display = ''));
+  };
+  pane.querySelector('#ol-pback')!.addEventListener('click', leave);
+  pane.querySelector('.ol-x')!.addEventListener('click', () => back.remove());
+  const body = pane.querySelector<HTMLElement>('#ol-pbody')!;
+  let p: Profile;
+  try {
+    p = await fetchProfile(uid);
+  } catch {
+    if (pane.isConnected) body.innerHTML = '<div class="ol-msg">프로필을 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.</div>';
+    return;
+  }
+  if (!pane.isConnected) return;
+  const status = p.online ? WHERE_TEXT[p.online] ?? '🟢 접속 중' : p.at ? `⚪ 마지막 플레이 ${agoText(p.at)}` : '⚪ 접속 기록 없음';
+  const stats = [
+    ['최고 기록', p.best ? `+${p.best.level} ${esc(p.best.weapon)}` : '아직 없음'],
+    ['진행', p.day ? `DAY ${p.day}${p.hero ? ` · ${HERO_NAME[p.hero] ?? ''}` : ''}` : '—'],
+    ['플레이 시간', p.totalSec ? `총 ${playTimeText(p.totalSec)}${p.runSec ? ` · 이번 판 ${playTimeText(p.runSec)}` : ''}` : '—'],
+  ];
+  const rack = p.rack ?? [];
+  body.innerHTML = `<div class="ol-small" style="text-align:center;margin:4px 0 12px">${status}</div>
+    <table class="ol-table ol-stats">${stats.map(([k, v]) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>
+    <div class="ol-sec">⚒ 지금 강화하고 있는 검</div>
+    <div class="ol-cur">${p.current ? swordLine(p.current) : '<span class="ol-small">아직 없음</span>'}</div>
+    <div class="ol-sec">🗡 보유한 검 ${rack.length ? `${rack.length}자루` : ''}</div>
+    ${rack.length ? `<div class="ol-rack">${rack.map((w) => `<div class="ol-sw">${swordLine(w)}</div>`).join('')}</div>` : '<div class="ol-small">아직 보여 줄 검이 없어요 (이 기능이 생긴 뒤 한 번 플레이하면 보여요)</div>'}`;
+}
+
 export async function openRanking(): Promise<void> {
   style();
   document.querySelector('.ol-back')?.remove();
@@ -298,13 +375,17 @@ export async function openRanking(): Promise<void> {
   const show = (r: RankData) => {
     if (!back.isConnected) return;
     const row = (x: RankRow, me = false) =>
-      `<tr class="${x.rank <= 3 ? `top${x.rank}` : ''} ${me ? 'me' : ''}"><td class="r">${x.rank}</td><td><b>${esc(x.name)}</b><div class="w">${esc(x.weapon || '')} · DAY ${x.day}</div></td><td class="lv">+${x.level}</td></tr>`;
+      `<tr class="ol-pick ${x.rank <= 3 ? `top${x.rank}` : ''} ${me ? 'me' : ''}" data-uid="${esc(x.uid)}" data-name="${esc(x.name)}"><td class="r">${x.rank}</td><td><b>${esc(x.name)}</b> <span class="ol-small">›</span><div class="w">${esc(x.weapon || '')} · DAY ${x.day}</div></td><td class="lv">+${x.level}</td></tr>`;
     const meId = account.user?.uid;
     const inTop = r.top.some((x) => x.uid === meId);
     $('ol-total').textContent = `참가자 ${r.total}명 · 최고 강화 단계 순 · 같은 단계면 먼저 달성한 사람이 위`;
     $('ol-list').innerHTML = r.top.length
       ? `<table class="ol-table">${r.top.map((x) => row(x, x.uid === meId)).join('')}${!inTop && r.me ? `<tr><td colspan="3" class="ol-small" style="text-align:center">⋯</td></tr>${row(r.me, true)}` : ''}</table>`
       : '<div class="ol-msg" style="color:#bfae8c">아직 기록이 없습니다. 첫 번째 주인공이 되어 보세요!</div>';
+    // a row opens that player's profile (2026-12-01)
+    $('ol-list')
+      .querySelectorAll<HTMLElement>('.ol-pick')
+      .forEach((tr) => tr.addEventListener('click', () => void showProfile(back, tr.dataset.uid!, tr.dataset.name ?? '')));
   };
   // the copy we already have, at once; then the fresh one
   if (rankCache) show(rankCache);

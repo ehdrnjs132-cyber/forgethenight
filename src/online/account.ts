@@ -199,6 +199,48 @@ export async function submitBest(level: number, weapon: string, day: number): Pr
   }
 }
 
+/** One sword on a profile (server/index.js cleanSword). */
+export interface ProfileSword {
+  name: string;
+  level: number;
+  element: string;
+  cls: string;
+  special?: string;
+}
+
+/** What this player's game is like right now (sent by main.ts while playing). */
+export interface MyProfile {
+  day: number;
+  hero: string;
+  gold: number;
+  current: ProfileSword | null;
+  rack: ProfileSword[];
+  runSec: number;
+}
+
+/** Another player's profile, from the ranking (user 2026-12-01). */
+export interface Profile extends Partial<MyProfile> {
+  uid: string;
+  name: string;
+  best: User['best'];
+  totalSec?: number;
+  /** Last report from their game (ms). */
+  at?: number;
+  /** In the duel room's connection right now: where they are; null = offline. */
+  online: 'lobby' | 'duel' | 'game' | null;
+}
+
+/** Report this player's swords, day and play time (signed-in only; quiet when offline). */
+export async function sendProfile(profile: MyProfile): Promise<void> {
+  if (!saved) return;
+  await call('/api/profile', { ...creds(), profile }).catch(() => undefined);
+}
+
+export async function fetchProfile(uid: string): Promise<Profile> {
+  const r = await call<{ profile: Profile }>(`/api/profile/${encodeURIComponent(uid)}`);
+  return r.profile;
+}
+
 export async function ranking(): Promise<{ total: number; top: RankRow[]; me: RankRow | null }> {
   return call(`/api/ranking${saved ? `?uid=${saved.uid}` : ''}`);
 }

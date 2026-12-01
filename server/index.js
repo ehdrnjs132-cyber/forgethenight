@@ -33,6 +33,9 @@ const RANK_SIZE = 50;
  */
 const SEASON = 3;
 
+/** The live duel room (set once the server listens): who is online and where. */
+let duels = null;
+
 const app = express();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -178,6 +181,62 @@ app.post('/api/record', (req, res) => {
   res.json({ ok: true, user: view(u) });
 });
 
+// ───────────────────────── profiles (user 2026-12-01: "랭킹에서 친구들 프로필 보기 — 보유 검, 지금 강화하는 검, 플레이시간")
+
+const RACK_MAX = 8;
+const ELEMENTS = ['fire', 'earth', 'lightning', 'water', 'ice'];
+const HEROES = ['ruby', 'sera', 'mio', 'rei'];
+const cleanText = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+
+/** One sword as the profile shows it. */
+function cleanSword(w) {
+  if (!w || typeof w !== 'object') return null;
+  return {
+    name: cleanText(w.name, 30),
+    level: int(w.level, 0, MAX_LEVEL),
+    element: ELEMENTS.includes(w.element) ? w.element : 'fire',
+    cls: ['sword', 'spear', 'axe'].includes(w.cls) ? w.cls : 'sword',
+    ...(['dog', 'snake'].includes(w.special) ? { special: w.special } : {}),
+  };
+}
+
+/**
+ * What the player's game is like right now: the swords on the rack, the one on the anvil, the day, the
+ * character and the play time. The run's seconds restart with a new run, so the total adds what grew.
+ */
+app.post('/api/profile', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  const p = req.body?.profile || {};
+  const rack = (Array.isArray(p.rack) ? p.rack : []).slice(0, RACK_MAX).map(cleanSword).filter(Boolean);
+  const runSec = int(p.runSec, 0, 1e8);
+  const prev = u.profile || { runSec: 0, totalSec: 0 };
+  const grown = runSec >= prev.runSec ? runSec - prev.runSec : runSec; // smaller = a new run started
+  u.profile = {
+    day: int(p.day, 1, 9999),
+    hero: HEROES.includes(p.hero) ? p.hero : 'ruby',
+    gold: int(p.gold, 0, 1e12),
+    current: cleanSword(p.current),
+    rack,
+    runSec,
+    totalSec: (prev.totalSec || 0) + Math.min(grown, 6 * 3600), // never more than a few hours in one report
+    at: Date.now(),
+  };
+  store.set(`u:${u.uid}`, u);
+  res.json({ ok: true });
+});
+
+app.get('/api/profile/:uid', (req, res) => {
+  const u = store.get(`u:${String(req.params.uid).slice(0, 32)}`);
+  if (!u) return res.status(404).json({ ok: false, error: 'none' });
+  const live = duels?.players.get(u.uid);
+  res.json({
+    ok: true,
+    profile: { uid: u.uid, name: u.name, best: u.best || null, since: u.created || null, ...(u.profile || {}), online: live ? live.where : null },
+  });
+});
+
 app.get('/api/ranking', (req, res) => {
   const all = [];
   for (const [, u] of store.entries('u:')) if (u.best) all.push(u);
@@ -204,4 +263,4 @@ if ((store.get('meta:season') ?? 1) < SEASON) {
 }
 const server = app.listen(PORT, () => console.log(`FORGE THE NIGHT online on :${PORT} (google ${GOOGLE_CLIENT_ID ? 'on' : 'off'})`));
 // online duels over a WebSocket at /ws (server/duel.js)
-attachDuels(server, { auth, store });
+duels = attachDuels(server, { auth, store });
