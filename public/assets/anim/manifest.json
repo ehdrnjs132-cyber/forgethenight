@@ -430,5 +430,53 @@
       "vw": 768,
       "vh": 768
     }
+  },
+  {
+    "key": "map_walk_sera",
+    "frameW": 131,
+    "frameH": 220,
+    "frames": 12,
+    "fps": 12,
+    "loop": true,
+    "box": {
+      "x0": 152,
+      "y0": 0,
+      "x1": 601,
+      "y1": 754,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "map_walk_mio",
+    "frameW": 134,
+    "frameH": 220,
+    "frames": 12,
+    "fps": 12,
+    "loop": true,
+    "box": {
+      "x0": 142,
+      "y0": 0,
+      "x1": 597,
+      "y1": 748,
+      "vw": 768,
+      "vh": 768
+    }
+  },
+  {
+    "key": "map_walk_rei",
+    "frameW": 126,
+    "frameH": 220,
+    "frames": 12,
+    "fps": 12,
+    "loop": true,
+    "box": {
+      "x0": 156,
+      "y0": 0,
+      "x1": 583,
+      "y1": 746,
+      "vw": 768,
+      "vh": 768
+    }
   }
 ]
