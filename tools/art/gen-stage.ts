@@ -59,4 +59,10 @@ if (mode === 'guard') {
   const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
     '--image-references', what, '--wait', '--wait-timeout', '15m'];
   await save(await run(args), `tools/art/out/keys/walk${name === 'ruby' ? '' : `_${name}`}.png`);
+} else if (mode === 'fx') {
+  // a glowing effect on pure black, drawn with ADD blending in the fight (2026-12-01: the aim marker under the
+  // apprentice — user: "화살표·원형 불빛 빼고 좋은 연출은 힉스필드로")
+  const prompt = `${what} Centered, seen straight from above, glowing light only on a PURE BLACK #000000 background, nothing else in the picture, no text, no frame.`;
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '1k', '--quality', 'high', '--output_format', 'png', '--wait', '--wait-timeout', '15m'];
+  await save(await run(args), `art-samples/fx_${name}.png`);
 } else throw new Error(`unknown mode ${mode}`);

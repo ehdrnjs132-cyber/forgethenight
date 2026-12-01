@@ -270,11 +270,8 @@ export class NightScene extends Phaser.Scene {
     edge.lineStyle(10, this.online ? 0xd13f3f : 0x6b3fd1, 0.35);
     edge.strokeRect(5, 5, F.width - 10, F.height - 10);
 
-    this.heroLight = this.add.graphics().setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 5; i >= 1; i--) {
-      this.heroLight.fillStyle(0xffb347, 0.016 * i);
-      this.heroLight.fillCircle(0, 0, 36 + i * 22);
-    }
+    // no glow disc under her any more (2026-12-01, user: "원형 불빛 … 빼고"): the graphics stays empty
+    this.heroLight = this.add.graphics().setDepth(4);
     this.chargeRing = this.add.graphics().setDepth(11);
     this.aimMark = this.add.graphics().setDepth(5).setBlendMode(Phaser.BlendModes.ADD);
     this.thrown = null;
@@ -1348,13 +1345,7 @@ export class NightScene extends Phaser.Scene {
     const y = this.player.y + 26;
     const a = this.aim;
     const throwing = !!this.throwDrag;
-    const col = this.thrown ? 0xbfb6a8 : this.glowColor;
-    // the wedge
-    g.fillStyle(col, throwing ? 0.32 : 0.16);
-    g.slice(x, y, 96, a - 0.38, a + 0.38, false).fillPath();
-    // the arrow head at its tip
-    const tip = (d: number, o: number) => new Phaser.Math.Vector2(x + Math.cos(a + o) * d, y + Math.sin(a + o) * d);
-    g.fillStyle(col, throwing ? 0.9 : 0.55).fillPoints([tip(118, 0), tip(98, 0.14), tip(98, -0.14)], true);
+    // no wedge or arrow under her any more (2026-12-01, user: "이 화살표 연출 … 빼고"): only a throw's path
     if (throwing && !this.thrown) {
       // the throw's path, dashed, to where it will stick
       g.lineStyle(3, 0xffd34d, 0.75);
@@ -1365,6 +1356,18 @@ export class NightScene extends Phaser.Scene {
 
   /** A painted crescent slash swept the way the blow goes (Higgsfield fx-slash, 2026-11-30). */
   private slashSprite(x: number, y: number, ang: number, range: number, col: number, big: boolean) {
+    // 2026-12-01 (user: the big purple ring round her "이상해"): a thin white-gold arc (Higgsfield fx-slash2) in
+    // FRONT of her, bulging the way the blow goes and sweeping through it, untinted; its arc centre is at the
+    // picture's left edge, so that sits on the swinger
+    if (this.textures.exists('fx-slash2')) {
+      const k = (range * 0.95) / 215;
+      const sweep = big ? 0.9 : 0.6;
+      const img = this.add.image(x, y, 'fx-slash2').setOrigin(0.04, 0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(12).setScale(k * 0.85).setRotation(ang - sweep / 2);
+      if (col === 0xff5a3a) img.setTint(0xff9a7a); // a foe's heavy blow reads red
+      this.tweens.add({ targets: img, rotation: ang + sweep / 2, scale: k * (big ? 1.12 : 1), duration: big ? 200 : 150, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: img, alpha: 0, delay: big ? 120 : 80, duration: big ? 220 : 170, onComplete: () => img.destroy() });
+      return;
+    }
     if (!this.textures.exists('fx-slash')) return;
     // the art's crescent bulges toward its upper left: turn that toward the blow
     const img = this.add.image(x, y, 'fx-slash').setBlendMode(Phaser.BlendModes.ADD).setDepth(12).setTint(Phaser.Display.Color.ValueToColor(col).brighten(30).color);
