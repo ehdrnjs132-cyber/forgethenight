@@ -10,7 +10,7 @@ import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { bestWeapon } from '../../core/systems/weapons';
 import { tonightsRivals } from '../../core/systems/doppelganger';
-import { rentDueDay, rentFor, wealthTax } from '../../core/systems/rent';
+import { rentDueDay, rentTotal } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
 import { canBring, nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
@@ -592,9 +592,8 @@ export class EveningScene extends Phaser.Scene {
     const s = this.core.state;
     const due = rentDueDay(s);
     const left = Math.max(0, due - s.day);
-    // with the 재산세 (DAY 25+) as it would be on the purse right now
-    const tax = wealthTax(s, due);
-    const need = rentFor(s, due) + tax;
+    // with the 재산세 (DAY 25+) as it would be on the purse right now, never below what the last visit set
+    const need = rentTotal(s, due);
     const short = s.gold < need;
     const alarm = short || left <= 1;
     const c = this.add.container(cx, cy);

@@ -1,7 +1,8 @@
 // DAY 25+: rent, stars and Morr's goods priced by the purse (user 2026-12-01, config WEALTH).
 import { describe, expect, it } from 'vitest';
 import { WEALTH, roundGold } from '../src/config/economy';
-import { collectRent, rentAmount, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
+import { collectRent, rentAmount, rentFloor, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
+import { RENT } from '../src/config/economy';
 import { buyNode, nodeBaseCost, nodeCost, ownedCount, starWealthShare, treeSpent } from '../src/core/systems/skillTree';
 import { openMerchant, shopPrice } from '../src/core/systems/economy';
 import { TREE } from '../src/config/skillTree';
@@ -89,5 +90,19 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(shelf(12)).not.toContain('timeStone'); // from DAY 15
     expect(shopPrice(at(16, 400_000), { item: 'timeStone', price: 3_000, left: 1 })).toBe(200_000);
     expect(shopPrice(at(16, 2_000), { item: 'timeStone', price: 3_000, left: 1 })).toBe(3_000);
+  });
+
+  it('once the purse set the tax, it never falls: the next visit asks the last payment grown at the rent rate', () => {
+    const paid = collectRent(at(31, 375_000));
+    const n = paid.notice!;
+    expect(n.wealth).toBeGreaterThan(0);
+    // five days on, poorer: still at least the last payment × growth^5
+    const later = { ...paid.state, day: 36, gold: 2_000_000 };
+    const floor = roundGold(n.amount * Math.pow(RENT.growth, 5));
+    expect(rentFloor(later, 36)).toBe(floor);
+    expect(rentTotal({ ...later, gold: 50_000 }, 36)).toBe(floor);
+    // can't pay it: the run ends (or mercy)
+    const broke = collectRent({ ...later, gold: Math.min(floor - 100, 500_000), rentDueDay: 36 });
+    if (floor > 500_000) expect(broke.notice?.paid).toBe(0);
   });
 });

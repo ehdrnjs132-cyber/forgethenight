@@ -62,9 +62,20 @@ export function wealthTax(state: GameState, day: number, gold = state.gold): num
   return over > 0 ? roundGold(over * WEALTH.rentShare) : 0;
 }
 
+/**
+ * Once the purse has set the king's price (a paid visit with 재산세), it never comes down: the next visit asks at
+ * least that payment grown day by day at the rent's own rate (RENT.growth, as before DAY 25), however much gold
+ * was spent since (2026-12-02, user: "재산이 줄어들어도 그대로 올라가야 해, 예전의 day25 전 올라가는 비율과 같이").
+ */
+export function rentFloor(state: GameState, day: number): number {
+  const last = state.lastRent;
+  if (day < WEALTH.fromDay || !last || !last.wealth || last.paid <= 0 || last.prepaid) return 0;
+  return roundGold(last.amount * Math.pow(RENT.growth, Math.max(0, day - last.day)));
+}
+
 /** Everything the king takes on `day` with `gold` in the purse. */
 export function rentTotal(state: GameState, day: number, gold = state.gold): number {
-  return rentFor(state, day) + wealthTax(state, day, gold);
+  return Math.max(rentFor(state, day) + wealthTax(state, day, gold), rentFloor(state, day));
 }
 
 /** First visit for a run (or an older save): RENT.firstAfter days from `day`. */
@@ -105,9 +116,10 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
     const st = rentPaid({ ...rest, rng: rng.state, rentDueDay: next, lastRent: notice, rentPrepaid: false }, prev.day, notice.paid);
     return { state: st, notice: st.lastRent ?? notice };
   }
-  if (prev.gold >= base) {
-    const wealth = wealthTax(prev, prev.day);
-    const amount = base + wealth;
+  const amount = rentTotal(prev, prev.day);
+  if (prev.gold >= amount) {
+    // the part above the plain rent: the purse's share, or the floor the last such visit set
+    const wealth = amount - base;
     const notice: RentNotice = { day: prev.day, amount, paid: amount, lifeLost: false, ...(wealth > 0 ? { wealth } : {}) };
     const st = rentPaid({ ...prev, gold: prev.gold - amount, rng: rng.state, rentDueDay: next, lastRent: notice }, prev.day, amount);
     return { state: st, notice: st.lastRent ?? notice };
