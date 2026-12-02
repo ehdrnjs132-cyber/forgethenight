@@ -139,6 +139,20 @@ export const LAND4_MAP = {
   wide: landArt('land4_map_wide', [[40, 880], [110, 850], [210, 820], [330, 788], [480, 738], [600, 700], [680, 650], [660, 590], [600, 540], [565, 495], [600, 465], [650, 450], [780, 425], [900, 405], [1000, 400], [1120, 400], [1240, 392], [1330, 360], [1360, 300], [1420, 255], [1450, 232], [1400, 212]], {'4-1': 3, '4-2': 11, '4-3': 14, '4-4': 21}, 1600, 904),
 };
 
+/** Land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown) (2026-12-02). */
+export const LAND5_MAP = {
+  ...landArt('land5_map', [[480, 1595], [420, 1520], [380, 1430], [420, 1340], [445, 1300], [430, 1220], [410, 1150], [350, 1100], [260, 1060], [200, 1000], [240, 940], [330, 905], [470, 895], [620, 875], [690, 830], [680, 780], [590, 750], [480, 725], [380, 700], [330, 650], [450, 560], [560, 470], [500, 420], [420, 385], [420, 355], [500, 330], [590, 305], [650, 280], [620, 255], [520, 235]], {'5-1': 4, '5-2': 12, '5-3': 18, '5-4': 29}, 900, 1600),
+  // the PC picture (land5_map_wide.jpg, 1600 × 904)
+  wide: landArt('land5_map_wide', [[290, 900], [250, 830], [270, 760], [330, 690], [430, 680], [540, 640], [620, 585], [700, 565], [770, 550], [860, 535], [905, 500], [860, 470], [810, 450], [870, 428], [960, 418], [1080, 420], [1200, 410], [1265, 395], [1300, 350], [1290, 310], [1350, 280], [1440, 258], [1450, 232], [1390, 212]], {'5-1': 3, '5-2': 8, '5-3': 14, '5-4': 23}, 1600, 904),
+};
+
+/** Land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown) (2026-12-02). */
+export const LAND6_MAP = {
+  ...landArt('land6_map', [[360, 1595], [310, 1520], [285, 1440], [320, 1375], [420, 1310], [520, 1270], [575, 1225], [560, 1160], [490, 1110], [400, 1060], [310, 1010], [265, 965], [300, 925], [390, 895], [500, 875], [620, 850], [700, 805], [760, 770], [700, 740], [640, 720], [580, 705], [470, 620], [400, 530], [470, 480], [570, 450], [590, 420], [510, 395], [410, 370], [390, 345], [460, 320], [540, 295], [580, 265], [590, 240]], {'6-1': 3, '6-2': 14, '6-3': 20, '6-4': 32}, 900, 1600),
+  // the PC picture (land6_map_wide.jpg, 1600 × 904)
+  wide: landArt('land6_map_wide', [[300, 900], [350, 845], [380, 828], [520, 780], [600, 740], [595, 690], [560, 660], [620, 620], [700, 585], [800, 558], [900, 548], [980, 545], [1080, 540], [1150, 525], [1200, 505], [1330, 460], [1420, 420], [1440, 380], [1380, 340], [1330, 300], [1250, 272], [1180, 250], [1230, 228], [1300, 200]], {'6-1': 2, '6-2': 9, '6-3': 14, '6-4': 23}, 1600, 904),
+};
+
 /**
  * Foe pictures (tools/art/gen-stage.ts → process-fighter.ts): where the front fist is, as a share of the
  * picture, and how tall it stands in the fight (the plain fighters are 96).
@@ -175,6 +189,18 @@ export const FOE_ART = {
   golem: { fx: 0.933, fy: 0.409, height: 116 },
   rockgiant: { fx: 0.939, fy: 0.402, height: 156 },
   mountainking: { fx: 0.919, fy: 0.414, height: 172 },
+  // land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown)
+  imp: { fx: 0.901, fy: 0.469, height: 90 },
+  salamander: { fx: 0.897, fy: 0.404, height: 106 },
+  magmabrute: { fx: 0.909, fy: 0.413, height: 120 },
+  firedrake: { fx: 0.939, fy: 0.428, height: 156 },
+  ifrit: { fx: 0.904, fy: 0.414, height: 172 },
+  // land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown)
+  yeti: { fx: 0.905, fy: 0.428, height: 100 },
+  icewolfman: { fx: 0.935, fy: 0.423, height: 108 },
+  icegolem: { fx: 0.919, fy: 0.412, height: 120 },
+  frostgiant: { fx: 0.915, fy: 0.422, height: 160 },
+  icequeen: { fx: 0.857, fy: 0.391, height: 170 },
 } as const;
 
 export interface StageFoe {
@@ -220,6 +246,12 @@ const watchman = foe('watchman', '경비 반장');
 const skeleton = foe('skeleton', '해골 병사');
 const zombie = foe('zombie', '좀비 나무꾼');
 const ghoul = foe('ghoul', '굶주린 구울');
+const yeti = foe('yeti', '아기 설인');
+const wolfman = foe('icewolfman', '서리 늑대 전사');
+const icegolem = foe('icegolem', '얼음 골렘');
+const imp = foe('imp', '불꽃 임프');
+const salam = foe('salamander', '샐러맨더 전사');
+const magma = foe('magmabrute', '용암 거한');
 const goblin = foe('goblinminer', '고블린 광부');
 const mole = foe('molefolk', '두더지 굴착꾼');
 const golem = foe('golem', '바위 골렘');
@@ -459,6 +491,122 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.33, line: '"산이 무너지는 소리를 들어라!!"', foes: [mole(68, 'axe', 'earth', 5), mole(68, 'axe', 'earth', 5), foe('rockgiant', '왕좌 근위 바위 거인')(68, 'axe', 'earth', 12)] },
     ],
     reward: { timeStone: 2, master: 7, protect: 6 },
+  },
+  // ── land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown) (2026-12-02)
+  {
+    id: '5-1',
+    place: '그을린 협곡 초소',
+    goal: '불타 버린 초소에 진을 친 불꽃 임프들과 샐러맨더를 몰아낸다',
+    cleared: '초소의 불길이 잦아들었다 · 용암 강 돌다리가 보인다',
+    ground: 'stage_scorched',
+    waves: [
+      [imp(68, 'sword', 'fire', 4), imp(68, 'spear', 'fire', 4), imp(68, 'axe', 'fire', 4)],
+      [salam(69, 'axe', 'fire', 5), salam(69, 'sword', 'fire', 5), imp(69, 'spear', 'fire', 4)],
+      [magma(70, 'axe', 'fire', 6), salam(70, 'sword', 'fire', 5), imp(70, 'spear', 'fire', 4), imp(70, 'sword', 'fire', 4)],
+      [foe('firedrake', '초소를 지키는 화룡 기사')(73, 'axe', 'fire', 22)],
+    ],
+    reward: { protect: 4, master: 4 },
+  },
+  {
+    id: '5-2',
+    place: '용암 강 돌다리',
+    goal: '용암 강 위 좁은 돌다리를 막아선 용암 거한들을 밀어낸다',
+    cleared: '돌다리를 건넜다 · 불기둥 동굴로 길이 이어진다',
+    ground: 'stage_lavabridge',
+    waves: [
+      [magma(71, 'axe', 'fire', 6), magma(71, 'axe', 'fire', 6)],
+      [magma(72, 'axe', 'fire', 6), salam(72, 'sword', 'fire', 5), salam(72, 'spear', 'fire', 5), imp(71, 'sword', 'fire', 4)],
+      [magma(73, 'axe', 'fire', 6), magma(73, 'axe', 'fire', 6), imp(72, 'sword', 'fire', 4), imp(72, 'spear', 'fire', 4), salam(73, 'axe', 'fire', 5)],
+      [foe('magmabrute', '돌다리의 거대 용암 거한')(76, 'axe', 'fire', 24)],
+    ],
+    reward: { master: 5, protect: 4 },
+  },
+  {
+    id: '5-3',
+    place: '불기둥 동굴',
+    goal: '불기둥이 솟구치는 동굴 속 화룡 기사를 쓰러뜨린다',
+    cleared: '화룡 기사가 쓰러졌다 · 제단으로 가는 계단이 드러났다',
+    ground: 'stage_firecave',
+    waves: [
+      [salam(74, 'axe', 'fire', 5), salam(74, 'sword', 'fire', 5), imp(74, 'spear', 'fire', 4), imp(74, 'sword', 'fire', 4)],
+      [magma(75, 'axe', 'fire', 6), magma(75, 'axe', 'fire', 6), salam(75, 'sword', 'fire', 5), salam(75, 'spear', 'fire', 5)],
+      [foe('firedrake', '불기둥 동굴의 화룡 기사')(78, 'axe', 'fire', 30), magma(75, 'axe', 'fire', 6)],
+    ],
+    reward: { timeStone: 1, master: 5, protect: 5 },
+  },
+  {
+    id: '5-4',
+    place: '화염 제단',
+    goal: '협곡 꼭대기 제단에서 불을 다스리는 화염의 군주를 쓰러뜨린다',
+    cleared: '이프리트의 불꽃이 꺼졌다 · 월드 5 돌파! 다음은 얼어붙은 봉우리',
+    ground: 'stage_firealtar',
+    waves: [
+      [foe('firedrake', '제단 근위 화룡 기사')(77, 'axe', 'fire', 12), magma(76, 'axe', 'fire', 6), salam(76, 'sword', 'fire', 5), imp(76, 'spear', 'fire', 4)],
+      [foe('ifrit', '화염의 군주 이프리트')(81, 'spear', 'fire', 54)],
+    ],
+    summons: [
+      { at: 0.66, line: '"재가 되어라, 침입자!"', foes: [magma(78, 'axe', 'fire', 6), magma(78, 'axe', 'fire', 6), imp(77, 'spear', 'fire', 4)] },
+      { at: 0.33, line: '"협곡 전체가 너를 태울 것이다!!"', foes: [salam(79, 'axe', 'fire', 5), salam(79, 'sword', 'fire', 5), foe('firedrake', '제단 근위 화룡 기사')(79, 'axe', 'fire', 12)] },
+    ],
+    reward: { timeStone: 2, master: 8, protect: 7 },
+  },
+  // ── land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown) (2026-12-02)
+  {
+    id: '6-1',
+    place: '눈 덮인 산장',
+    goal: '눈에 파묻힌 산장을 차지한 설인과 서리 늑대 전사들을 몰아낸다',
+    cleared: '산장에 다시 불이 지펴졌다 · 빙하 다리가 보인다',
+    ground: 'stage_snowcamp',
+    waves: [
+      [yeti(76, 'sword', 'ice', 4), yeti(76, 'spear', 'ice', 4), yeti(76, 'axe', 'ice', 4)],
+      [wolfman(77, 'axe', 'ice', 5), wolfman(77, 'sword', 'ice', 5), yeti(77, 'spear', 'ice', 4)],
+      [icegolem(78, 'axe', 'ice', 6), wolfman(78, 'sword', 'ice', 5), yeti(78, 'spear', 'ice', 4), yeti(78, 'sword', 'ice', 4)],
+      [foe('frostgiant', '산장을 지키는 서리 거인')(81, 'axe', 'ice', 22)],
+    ],
+    reward: { protect: 4, master: 4 },
+  },
+  {
+    id: '6-2',
+    place: '빙하 얼음 다리',
+    goal: '갈라진 빙하 위 얼음 다리를 막아선 얼음 골렘들을 부순다',
+    cleared: '얼음 다리를 건넜다 · 수정 동굴로 길이 이어진다',
+    ground: 'stage_icebridge',
+    waves: [
+      [icegolem(79, 'axe', 'ice', 6), icegolem(79, 'axe', 'ice', 6)],
+      [icegolem(80, 'axe', 'ice', 6), wolfman(80, 'sword', 'ice', 5), wolfman(80, 'spear', 'ice', 5), yeti(79, 'sword', 'ice', 4)],
+      [icegolem(81, 'axe', 'ice', 6), icegolem(81, 'axe', 'ice', 6), yeti(80, 'sword', 'ice', 4), yeti(80, 'spear', 'ice', 4), wolfman(81, 'axe', 'ice', 5)],
+      [foe('icegolem', '얼음 다리의 거대 골렘')(84, 'axe', 'ice', 24)],
+    ],
+    reward: { master: 5, protect: 4 },
+  },
+  {
+    id: '6-3',
+    place: '얼음 수정 동굴',
+    goal: '얼어붙은 폭포 옆 수정 동굴에서 서리 거인을 쓰러뜨린다',
+    cleared: '서리 거인이 얼음 조각이 되었다 · 궁전으로 가는 길이 열렸다',
+    ground: 'stage_icecave',
+    waves: [
+      [wolfman(82, 'axe', 'ice', 5), wolfman(82, 'sword', 'ice', 5), yeti(82, 'spear', 'ice', 4), yeti(82, 'sword', 'ice', 4)],
+      [icegolem(83, 'axe', 'ice', 6), icegolem(83, 'axe', 'ice', 6), wolfman(83, 'sword', 'ice', 5), wolfman(83, 'spear', 'ice', 5)],
+      [foe('frostgiant', '수정 동굴의 서리 거인')(86, 'axe', 'ice', 30), icegolem(83, 'axe', 'ice', 6)],
+    ],
+    reward: { timeStone: 1, master: 5, protect: 5 },
+  },
+  {
+    id: '6-4',
+    place: '얼음 여왕의 궁전',
+    goal: '봉우리 꼭대기 얼음 궁전의 주인, 얼음 여왕을 쓰러뜨린다',
+    cleared: '얼음 여왕이 녹아내렸다 · 월드 6 돌파! 다음은 뇌운 고원',
+    ground: 'stage_icepalace',
+    waves: [
+      [foe('frostgiant', '궁전 근위 서리 거인')(85, 'axe', 'ice', 12), icegolem(84, 'axe', 'ice', 6), wolfman(84, 'sword', 'ice', 5), yeti(84, 'spear', 'ice', 4)],
+      [foe('icequeen', '얼음 여왕')(89, 'spear', 'ice', 54)],
+    ],
+    summons: [
+      { at: 0.66, line: '"얼어붙어라, 영원히!"', foes: [icegolem(86, 'axe', 'ice', 6), icegolem(86, 'axe', 'ice', 6), yeti(85, 'spear', 'ice', 4)] },
+      { at: 0.33, line: '"이 봉우리에서 살아 나간 자는 없다!!"', foes: [wolfman(87, 'axe', 'ice', 5), wolfman(87, 'sword', 'ice', 5), foe('frostgiant', '궁전 근위 서리 거인')(87, 'axe', 'ice', 12)] },
+    ],
+    reward: { timeStone: 2, master: 8, protect: 7 },
   },
 ];
 

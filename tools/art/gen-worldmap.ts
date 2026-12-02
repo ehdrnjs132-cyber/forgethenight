@@ -156,7 +156,72 @@ PROMPTS.land4_wide =
   '(crisp hand-painted fantasy game art, clean outlines; rocky brown hills full of old abandoned mine entrances, wooden support beams, mine cart rails, boulders, earth pillars and dusty paths, warm amber lantern light, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
   'One clear winding path runs through the whole picture and passes, in order: first a mine entrance camp with tents, a wooden headframe tower and a big dark tunnel mouth; then a junction of rail tracks with abandoned mine carts on a wooden trestle bridge over a deep pit; then a glowing cave of huge amber and brown crystals breaking out of the rock; and at the end a carved stone gate into an underground hall with a giant stone throne lit by braziers. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 5, 붉은 협곡 (2026-12-02)
+PROMPTS.land5 =
+  'A closer, more detailed view of this land of the first reference image (a deep red rock canyon with burning fires, glowing lava cracks and rivers, smoke and embers, sharp red cliffs and stone arches, at dusk under a purple and orange sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a scorched outpost camp of burnt tents and charred palisades at the canyon mouth; then a narrow stone bridge over a river of glowing lava; then a cave of fire with flaming geysers and burning rocks; and at the end a huge fire altar on a red mesa with a giant flaming brazier. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land5_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; a deep red rock canyon with burning fires, glowing lava cracks and rivers, smoke and embers, sharp red cliffs and stone arches, at dusk under a purple and orange sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a scorched outpost camp of burnt tents and charred palisades at the canyon mouth; then a narrow stone bridge over a river of glowing lava; then a cave of fire with flaming geysers and burning rocks; and at the end a huge fire altar on a red mesa with a giant flaming brazier. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 6, 얼어붙은 봉우리 (2026-12-02)
+PROMPTS.land6 =
+  'A closer, more detailed view of this land of the first reference image (snowy frozen mountain peaks with glaciers, ice spikes, frozen waterfalls, blue crystal ice and falling snow, at dusk under a purple sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a snowed-in mountain hut camp with a frozen signpost; then a narrow ice bridge across a glacier crevasse; then a cave of giant blue ice crystals and a frozen waterfall; and at the end an ice palace of spires on the summit with a glowing frost crystal throne. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land6_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; snowy frozen mountain peaks with glaciers, ice spikes, frozen waterfalls, blue crystal ice and falling snow, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a snowed-in mountain hut camp with a frozen signpost; then a narrow ice bridge across a glacier crevasse; then a cave of giant blue ice crystals and a frozen waterfall; and at the end an ice palace of spires on the summit with a glowing frost crystal throne. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 7, 뇌운 고원 (2026-12-02)
+PROMPTS.land7 =
+  'A closer, more detailed view of this land of the first reference image (a dark high plateau under a violent thunderstorm, purple storm clouds, lightning bolts striking tall black stone spires and metal rods, glowing violet runes, at night), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a ruined watchtower with a lightning rod at the edge of the plateau; then a field of tall black stone spires with lightning arcing between them; then a circle of standing stones crackling with violet electricity; and at the end a floating stone storm altar under the eye of the storm. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land7_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; a dark high plateau under a violent thunderstorm, purple storm clouds, lightning bolts striking tall black stone spires and metal rods, glowing violet runes, at night), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a ruined watchtower with a lightning rod at the edge of the plateau; then a field of tall black stone spires with lightning arcing between them; then a circle of standing stones crackling with violet electricity; and at the end a floating stone storm altar under the eye of the storm. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 8, 왕도 성벽 (2026-12-02)
+PROMPTS.land8 =
+  'A closer, more detailed view of this land of the first reference image (the huge fortress walls and gatehouses of the royal capital with green and gold serpent banners, towers, braziers and lanterns, at dusk under a purple sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a guard outpost tower outside the outer wall; then a busy capital market street inside the walls; then the giant main gatehouse of the inner wall with a portcullis; and at the end a royal treasury vault building with golden doors. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land8_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; the huge fortress walls and gatehouses of the royal capital with green and gold serpent banners, towers, braziers and lanterns, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a guard outpost tower outside the outer wall; then a busy capital market street inside the walls; then the giant main gatehouse of the inner wall with a portcullis; and at the end a royal treasury vault building with golden doors. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 9, 왕궁 (2026-12-02)
+PROMPTS.land9 =
+  'A closer, more detailed view of this land of the first reference image (the royal palace with golden domes on a mountain peak, long winding stairs, gardens, green serpent emblems on banners, a dark and grand mood, at dusk under a purple sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first the bottom of a long palace stairway with statues; then a palace garden courtyard with fountains and serpent statues; then a grand hall of pillars with golden serpent carvings; and at the end the throne room at the top of the palace under the largest golden dome. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land9_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; the royal palace with golden domes on a mountain peak, long winding stairs, gardens, green serpent emblems on banners, a dark and grand mood, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first the bottom of a long palace stairway with statues; then a palace garden courtyard with fountains and serpent statues; then a grand hall of pillars with golden serpent carvings; and at the end the throne room at the top of the palace under the largest golden dome. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land9: ['art-samples/kingdom_land9_crop.png', 'public/assets/world/land1_map.jpg'],
+  land9_wide: ['art-samples/worldmap_land9.png', 'public/assets/world/land1_map_wide.jpg'],
+  land8: ['art-samples/kingdom_land8_crop.png', 'public/assets/world/land1_map.jpg'],
+  land8_wide: ['art-samples/worldmap_land8.png', 'public/assets/world/land1_map_wide.jpg'],
+  land7: ['art-samples/kingdom_land7_crop.png', 'public/assets/world/land1_map.jpg'],
+  land7_wide: ['art-samples/worldmap_land7.png', 'public/assets/world/land1_map_wide.jpg'],
+  land6: ['art-samples/kingdom_land6_crop.png', 'public/assets/world/land1_map.jpg'],
+  land6_wide: ['art-samples/worldmap_land6.png', 'public/assets/world/land1_map_wide.jpg'],
+  land5: ['art-samples/kingdom_land5_crop.png', 'public/assets/world/land1_map.jpg'],
+  land5_wide: ['art-samples/worldmap_land5.png', 'public/assets/world/land1_map_wide.jpg'],
   land4: ['art-samples/kingdom_land4_crop.png', 'public/assets/world/land1_map.jpg'],
   land4_wide: ['art-samples/worldmap_land4.png', 'public/assets/world/land1_map_wide.jpg'],
   land3: ['art-samples/kingdom_land3_crop.png', 'public/assets/world/land1_map.jpg'],
