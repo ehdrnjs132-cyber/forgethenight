@@ -272,6 +272,10 @@ export class ForgeScene extends Phaser.Scene {
     this.buyGlow = null;
     this.stoneChips = [];
     this.skillPulse = null;
+    // back from a menu over the forge: look again at once (the scene object is reused, so drop it on shutdown)
+    const onResume = () => this.callRest();
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, onResume));
     this.buildBackground();
     this.buildTopBar();
     this.buildRack();
@@ -1126,6 +1130,7 @@ export class ForgeScene extends Phaser.Scene {
     const call = s.phase === 'day' && staminaStarted(s) && this.staminaNow() <= 0 && !this.animating;
     if (call === this.restCalling) return;
     this.restCalling = call;
+    this.refresh(); // the 강화 button turns into 다음 날 (and back)
     if (!PORTRAIT) {
       this.sleepBtn?.setHighlight(call);
       return;
@@ -1546,6 +1551,12 @@ export class ForgeScene extends Phaser.Scene {
     const cost = w ? enhanceCostFor(this.core.state, w.level) : 0;
     // keyboard hints only where there is a keyboard
     const key = (k: string) => (PORTRAIT ? '' : ` · ${k}`);
+    // worn out (2026-12-02 bug: after the lobby and back the big 다음 날 never came and the day could not end):
+    // the 강화 button itself becomes 다음 날
+    if (this.wornOut()) {
+      this.enhanceBtn.setEnabled(!this.animating && !this.core.state.pendingSplit);
+      this.enhanceBtn.setLabel('다음 날 ▶', '체력이 바닥났다 · 밤으로');
+    } else
     this.enhanceBtn.setLabel(
       w && w.level >= MAX_LEVEL ? '최대 단계' : '강화',
       w && w.level >= MAX_LEVEL ? `+${MAX_LEVEL} 도달` : !w ? (PORTRAIT ? '' : 'Space') : cost === 0 ? `무료${key('Space')}` : `${cost.toLocaleString()}G${this.core.state.gold < cost ? ' · 골드 부족' : ''}${key('Space')}`,
@@ -1868,8 +1879,18 @@ export class ForgeScene extends Phaser.Scene {
     this.input.on('gameout', () => (this.holding = false));
   }
 
+  /** Today's strength is spent (the strikes are over until morning). */
+  private wornOut(): boolean {
+    const s = this.core.state;
+    return s.phase === 'day' && staminaStarted(s) && this.staminaNow() <= 0;
+  }
+
   private tryEnhance(confirmLast = false) {
     if (this.animating) return;
+    if (this.wornOut()) {
+      this.openEvening();
+      return;
+    }
     const w = this.selected();
     if (!w) return;
     // Lock the screen before dispatching: the core announces the new state synchronously,
