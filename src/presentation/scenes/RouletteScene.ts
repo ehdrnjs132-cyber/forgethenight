@@ -1,9 +1,10 @@
 // The king's Russian roulette (user 2026-12-02): from DAY 20, a run ended by an unpaid tax gets one last
 // game, once a run — the king offers it on the game-over screen (GameOverScene.kingOffer). One bullet, six
 // chambers; the player and the king take turns. On the player's turn: pull the trigger, or spin the cylinder
-// once per game and then pull. The king pulls on his own turn. If the shot comes on his turn the bullet
-// glances off his crown and he waives the tax (the run comes back); on the player's, the run stays lost.
-// The picture shows the player's gun on the king on the player's turn, and the king's gun on the player on his.
+// once per game and then pull. The king pulls on his own turn. Whoever pulls aims at the other (user
+// 2026-12-02): the picture shows the player's gun on the king on the player's turn, the king's gun on the
+// player on his. A shot on the player's turn glances off the king's crown and he waives the tax (the run
+// comes back); a shot on the king's turn hits the player and the run stays lost.
 //
 // `?roulette` (BootScene) opens a sample game whose result counts for nothing.
 import Phaser from 'phaser';
@@ -280,8 +281,9 @@ export class RouletteScene extends Phaser.Scene {
     // the next chamber turns up under the hammer
     this.tweens.add({ targets: this.cyl, angle: -(this.at * 360) / CHAMBERS, duration: 260, ease: 'Back.easeOut' });
     this.cameras.main.shake(120, 0.004);
-    if (who === 'player') this.talk(Phaser.Utils.Array.GetRandom(['…찰칵. 살았군.\n이번엔 내 차례다.', '운이 좋구나.\n어디, 나도 한 번.', '찰칵. 떨리나?\n후후, 내 차례다.']));
-    else this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 하하하!\n다시 네 차례다.', '신은 왕의 편이지.\n당겨라.', '봤느냐? 왕은 죽지 않는다.\n네 차례다.']));
+    // my empty shot at him: he laughs and takes the gun; his empty shot at me: I live, for now
+    if (who === 'player') this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 하하하! 빈 약실이다.\n이번엔 내가 겨눌 차례다.', '신은 왕의 편이지.\n어디, 이번엔 내가 쏴 볼까.', '찰칵. 손이 떨리는군.\n후후, 내 차례다.']));
+    else this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 쳇, 운 좋은 녀석.\n다시 네 차례다.', '살았군… 아직은.\n당겨라.', '찰칵. 다음엔 어떨까?\n네 차례다.']));
     this.turn = who === 'player' ? 'king' : 'player';
     this.showTurn(this.turn);
     this.time.delayedCall(700, () => {
@@ -305,8 +307,8 @@ export class RouletteScene extends Phaser.Scene {
       .setScale(2.4)
       .setAlpha(0);
     this.tweens.add({ targets: boom, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-    if (who === 'king') {
-      // the bullet glances off his crown: he lives, and so does the forge
+    if (who === 'player') {
+      // my shot at the king glances off his crown: he lives, and so does the forge
       this.sfx.slam();
       this.tweens.add({ targets: this.panel, angle: -2, duration: 90, yoyo: true, repeat: 2 });
       this.time.delayedCall(900, () => {
