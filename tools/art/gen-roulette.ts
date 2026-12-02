@@ -27,10 +27,14 @@ const JOBS: Record<string, { prompt: string; aspect: string; refs: string[] }> =
   },
   aim_me: {
     aspect: '1:1',
-    refs: ['public/assets/world/king.png', 'public/assets/world/king_bg.jpg'],
+    // the first picture had a full cylinder (user 2026-12-02: "그림에 총알이 다 차있어"): same picture, chambers empty
+    refs: ['art-samples/roulette_aim_me_v1.png', 'public/assets/world/king.png'],
     prompt:
-      `The tyrant king of the reference image points ${GUN} straight at the viewer: the muzzle and the dark hole of the barrel in the centre of the ` +
-      'picture aimed right at the camera, the front of the cylinder with the round noses of the chambers visible around the barrel, his big ringed hand ' +
+      'Repaint the first reference image exactly (same composition, same king, same hand, same revolver, same throne room, same colours), with ' +
+      'ONE change: the front of the revolver cylinder shows only EMPTY chambers — dark round empty holes in the steel, no bullets, no brass, no ' +
+      'cartridge noses anywhere. ' +
+      `The tyrant king points ${GUN} straight at the viewer: the muzzle and the dark hole of the barrel in the centre of the ` +
+      'picture aimed right at the camera, the front of the cylinder with its empty dark chamber holes around the barrel, his big ringed hand ' +
       'with gold and ruby rings and a gold-trimmed gauntlet cuff gripping the gun. Behind the gun, a little out of focus, his face looms: the same spiked gold ' +
       'crown with red gems, the same red glowing eyes, wild white beard and fanged golden grin, red fur-trimmed cloak. Dark throne room with candles ' +
       'and red light. Menacing, tense, cinematic, strong perspective. ' +

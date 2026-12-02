@@ -3,7 +3,7 @@
 // chambers; the player and the king take turns. On the player's turn: pull the trigger, or spin the cylinder
 // once per game and then pull. The king pulls on his own turn. If the shot comes on his turn the bullet
 // glances off his crown and he waives the tax (the run comes back); on the player's, the run stays lost.
-// The picture shows the gun on the player on their turn, and the player's gun on the king on his.
+// The picture shows the player's gun on the king on the player's turn, and the king's gun on the player on his.
 //
 // `?roulette` (BootScene) opens a sample game whose result counts for nothing.
 import Phaser from 'phaser';
@@ -78,7 +78,8 @@ export class RouletteScene extends Phaser.Scene {
     this.panel = this.add.container(px, py);
     const painted = this.textures.exists('art-roulette_aim_me') && this.textures.exists('art-roulette_aim_king');
     if (painted) {
-      for (const [turn, key] of [['player', 'art-roulette_aim_me'], ['king', 'art-roulette_aim_king']] as const) {
+      // user 2026-12-02: on my turn I hold the gun on the king; on his turn he holds it on me
+      for (const [turn, key] of [['player', 'art-roulette_aim_king'], ['king', 'art-roulette_aim_me']] as const) {
         const img = this.add.image(0, 0, key);
         img.setScale(P / Math.max(img.width, img.height)).setAlpha(turn === 'player' ? 1 : 0);
         img.setData('base', img.scale);
