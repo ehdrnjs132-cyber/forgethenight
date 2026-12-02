@@ -1652,14 +1652,15 @@ export class ForgeScene extends Phaser.Scene {
     const s = this.core.state;
     const anyStone = ENHANCE_ITEMS.some((i) => itemCount(s, i) > 0) || itemCount(s, 'timeStone') > 0;
     this.stoneTitle.setVisible(anyStone);
-    const undoable = canUndo(s) === null && !this.animating;
     this.stoneChips.forEach((chip) => {
       const n = itemCount(s, chip.item);
       chip.setVisible(anyStone);
       if (chip.item === 'timeStone') {
         // tappable whenever one is owned; it glows while there is a strike to undo
-        chip.set(n, false, !this.animating && n > 0);
-        chip.setHighlight(undoable);
+        // shows how many are owned only; tapping does nothing (2026-12-02, user: "역행석 버튼은 눌러도 사용 안 되게") —
+        // the stone is offered when a weapon breaks
+        chip.set(n, false, false);
+        chip.setHighlight(false);
         return;
       }
       chip.set(n, isArmed(s, chip.item), !this.animating && n > 0);
