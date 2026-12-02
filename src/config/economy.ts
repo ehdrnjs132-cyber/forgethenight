@@ -83,7 +83,8 @@ export const WEALTH = {
   fromDay: 25,
   // 2026-12-01 (user: "그 비율 한번 설정되면 다음 건 1.5배 … 재산이 줄면 싸지는 경우도 없어, 각 라인별로만")
   lineStep: 1.5,
-  rentShare: 0.2,
+  // 0.3 since 2026-12-02 (user: "25부터 세금 비율 더 높여줘"; was 0.2)
+  rentShare: 0.3,
   rentFree: 3,
   // a little dearer (2026-12-02, user: "스킬 가격 좀만 더 올리자 25부터"; was 0.02 + 0.0005 per star)
   starShare: 0.025,
