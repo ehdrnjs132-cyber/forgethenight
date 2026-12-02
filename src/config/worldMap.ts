@@ -42,6 +42,19 @@ export const KINGDOM_MAP = {
     { n: 8, name: '왕도 성벽', at: [0.62, 0.14], detail: LAND8_MAP },
     { n: 9, name: '왕궁', at: [0.78, 0.05], detail: LAND9_MAP },
   ] as MapLand[],
+  /**
+   * Phones (2026-12-02, user: "핸드폰에서 피시처럼 스크롤해서 올릴 수 있게, 옆으로 스크롤은 안 되게"): a taller, narrower
+   * picture of the same kingdom (Higgsfield, 1280 × 3584, cliff and sea trimmed to 1020 wide) shown at the screen's
+   * width, so it only scrolls up and down. Positions are shares of that picture.
+   */
+  tall: {
+    image: 'kingdom_map_tall',
+    forge: [0.582, 0.937] as [number, number],
+    at: {
+      1: [0.206, 0.889], 2: [0.373, 0.762], 3: [0.484, 0.619], 4: [0.262, 0.508], 5: [0.54, 0.413],
+      6: [0.68, 0.302], 7: [0.428, 0.19], 8: [0.568, 0.095], 9: [0.708, 0.03],
+    } as Record<number, [number, number]>,
+  },
 };
 
 /** The land the next stage is in (1 at the start; stays on the last land once all made stages are cleared). */

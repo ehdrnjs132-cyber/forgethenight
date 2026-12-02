@@ -36,6 +36,7 @@ export class WorldMapScene extends Phaser.Scene {
   private closeBtn!: Button;
   private zoomBtns: Button[] = [];
   private minZoom = 0.2;
+  private maxZoom = MAX_ZOOM;
   private canDrag = true;
   private drag: { x: number; y: number; moved: number } | null = null;
   private pinch: number | null = null;
@@ -61,7 +62,7 @@ export class WorldMapScene extends Phaser.Scene {
       if (sheet && this.textures.exists(`anim-${walk}`) && !this.anims.exists(`anim-${walk}`))
         this.anims.create({ key: `anim-${walk}`, frames: this.anims.generateFrameNumbers(`anim-${walk}`, { start: 0, end: sheet.frames - 1 }), frameRate: sheet.fps, repeat: -1 });
     });
-    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [this.art(l.detail).image, ...(this.art(l.detail).mended ? [this.art(l.detail).mended!.image] : [])] : []))];
+    const imgs = [KINGDOM_MAP.image, ...(PORTRAIT ? [KINGDOM_MAP.tall.image] : []), ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [this.art(l.detail).image, ...(this.art(l.detail).mended ? [this.art(l.detail).mended!.image] : [])] : []))];
     for (const k of imgs) if (!this.textures.exists(`art-${k}`)) this.load.image(`art-${k}`, `assets/world/${k}.jpg`);
   }
 
@@ -86,17 +87,21 @@ export class WorldMapScene extends Phaser.Scene {
   // ───────────────────────── 1. the kingdom
   private showKingdom() {
     this.layer.removeAll(true);
-    const img = this.add.image(0, 0, `art-${KINGDOM_MAP.image}`).setOrigin(0);
+    // phones: the tall picture at the screen's width (scrolls up and down only)
+    const tall = PORTRAIT && this.textures.exists(`art-${KINGDOM_MAP.tall.image}`);
+    const img = this.add.image(0, 0, `art-${tall ? KINGDOM_MAP.tall.image : KINGDOM_MAP.image}`).setOrigin(0);
     const MW = img.width;
     const MH = img.height;
     const at = ([x, y]: [number, number]) => ({ x: x * MW, y: y * MH });
+    const spot = (l: MapLand): [number, number] => (tall ? KINGDOM_MAP.tall.at[l.n] ?? l.at : l.at);
+    const forgeAt = tall ? KINGDOM_MAP.tall.forge : KINGDOM_MAP.forge;
     this.layer.add(img);
     const here = currentLand(this.cleared);
     const lands = KINGDOM_MAP.lands;
 
     // the road walked so far: forge → each reached land
     const road = this.add.graphics();
-    const reached = [at(KINGDOM_MAP.forge), ...lands.filter((l) => l.n <= here).map((l) => at(l.at))];
+    const reached = [at(forgeAt), ...lands.filter((l) => l.n <= here).map((l) => at(spot(l)))];
     road.lineStyle(9, 0xffd27a, 0.95);
     for (let i = 1; i < reached.length; i++) this.dashed(road, reached[i - 1], reached[i], 30);
     this.layer.add(road);
@@ -104,7 +109,7 @@ export class WorldMapScene extends Phaser.Scene {
     // the fog over every land not reached yet: dark from the top down to just above the current land
     const next = lands.find((l) => l.n === here + 1);
     if (next) {
-      const edge = ((next.at[1] + lands[here - 1].at[1]) / 2) * MH;
+      const edge = ((spot(next)[1] + spot(lands[here - 1])[1]) / 2) * MH;
       const fog = this.add.graphics();
       fog.fillStyle(0x0b0614, 0.88).fillRect(0, 0, MW, edge - 120);
       for (let i = 0; i < 12; i++) fog.fillStyle(0x0b0614, 0.88 * (1 - i / 12)).fillRect(0, edge - 120 + i * 20, MW, 20);
@@ -115,16 +120,18 @@ export class WorldMapScene extends Phaser.Scene {
         this.tweens.add({ targets: c, x: c.x + 40, duration: 4000 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.layer.add(c);
       }
-      const q = label(this, MW / 2, edge - 220, '??? · 아직 가 보지 못한 땅', 40, 0xc9b2ff, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
+      // over the current land (phones see only part of the width when zoomed in), and smaller there
+      const qx = MW / 2;
+      const q = label(this, qx, edge - 220, '??? · 아직 가 보지 못한 땅', PORTRAIT ? 30 : 40, 0xc9b2ff, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 10);
       this.layer.add(q);
     }
 
     // the forge and the reached lands
-    const home = at(KINGDOM_MAP.forge);
+    const home = at(forgeAt);
     this.layer.add([this.add.circle(home.x, home.y, 26, 0xffd27a).setStrokeStyle(5, 0x2a1606), label(this, home.x, home.y - 52, '대장간', 34, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 9)]);
     for (const l of lands) {
       if (l.n > here) continue;
-      const p = at(l.at);
+      const p = at(spot(l));
       const now = l.n === here;
       const done = l.n < here;
       if (now) {
@@ -142,13 +149,15 @@ export class WorldMapScene extends Phaser.Scene {
     // the camera: fit the width, start at the current land, drag up and down
     const cam = this.cameras.main;
     cam.setBounds(0, 0, MW, MH);
-    this.minZoom = Math.max(W / MW, H / MH);
+    // fit the width: on phones the tall picture then scrolls up and down only, and never sideways or zoomed
+    this.minZoom = tall ? W / MW : Math.max(W / MW, H / MH);
+    this.maxZoom = tall ? this.minZoom : MAX_ZOOM;
     cam.setZoom(this.minZoom);
-    const focus = at(lands[here - 1].at);
+    const focus = at(spot(lands[here - 1]));
     // PC shows less of the tall map: look a little higher, so the fog's line sits clear of the title
     cam.centerOn(focus.x, focus.y - (PORTRAIT ? 80 : 150));
     this.canDrag = true;
-    this.zoomBtns.forEach((b) => b.setVisible(true));
+    this.zoomBtns.forEach((b) => b.setVisible(!tall));
     this.backBtn.setVisible(false);
     this.closeBtn.x = W / 2; // alone in the middle
     this.title.setText('🗺 왕국 지도');
@@ -298,6 +307,7 @@ export class WorldMapScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, MW, MH);
     this.minZoom = z;
+    this.maxZoom = MAX_ZOOM;
     cam.setZoom(z);
     const xs = [home, ...stops].map((p) => p.x);
     const ys = [home, ...stops].map((p) => p.y);
@@ -482,7 +492,7 @@ export class WorldMapScene extends Phaser.Scene {
   private zoomBy(f: number, sx = W / 2, sy = H / 2) {
     const cam = this.cameras.main;
     const before = cam.getWorldPoint(sx, sy);
-    cam.setZoom(Phaser.Math.Clamp(cam.zoom * f, this.minZoom, MAX_ZOOM));
+    cam.setZoom(Phaser.Math.Clamp(cam.zoom * f, this.minZoom, this.maxZoom));
     const after = cam.getWorldPoint(sx, sy);
     cam.scrollX += before.x - after.x;
     cam.scrollY += before.y - after.y;
