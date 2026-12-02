@@ -25,6 +25,10 @@ export const PORTRAIT = detect();
  */
 export function portraitHeight(): number {
   if (typeof window === 'undefined') return 1280;
-  const ratio = window.innerHeight / Math.max(1, window.innerWidth);
+  // the game box sits inside the safe area (index.html #game), so measure that box, not the whole screen
+  const box = document.getElementById('game')?.getBoundingClientRect();
+  const w = box && box.width > 0 ? box.width : window.innerWidth;
+  const h = box && box.height > 0 ? box.height : window.innerHeight;
+  const ratio = h / Math.max(1, w);
   return Math.round(Math.min(1600, Math.max(1280, 720 * ratio)));
 }
