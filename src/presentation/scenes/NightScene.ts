@@ -101,7 +101,7 @@ function fighterOf(scene: Phaser.Scene, hero: Hero): string {
   return scene.textures.exists(k) ? k : 'art-hero_fist';
 }
 /** The crescent slash pictures are off (2026-12-02). */
-const NO_SLASH = true;
+const NO_SLASH = false; // back on 2026-12-02 (user: "초승달 연출 추가해 주고")
 /** The arc ribbon drawn along a sword's swing (off since 2026-12-02; the after-images stay). */
 const SWING_RIBBON = false;
 
@@ -285,8 +285,13 @@ export class NightScene extends Phaser.Scene {
     this.rig = this.textures.exists('art-hero_fist');
     this.heroAnim = !this.rig && this.textures.exists(`anim-hero_${this.cls}_walk`) ? `hero_${this.cls}` : null;
     const start = this.online ? this.online.sides[this.online.you] : { x: F.width / 2, y: F.height / 2 + 120 };
+    // real-time silhouette shadows (2026-12-02, user: "몬스터나 캐릭터 실시간 그림자"): one per body, synced every frame
+    this.shadows = [];
+    this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncShadows, this);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncShadows, this);
     this.player = this.physics.add.sprite(start.x, start.y, this.rig ? fighterOf(this, heroOf(this.core.state)) : this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
     this.fitBody(this.player, 96, PLAYER_COMBAT.radius);
+    this.addShadow(this.player);
     this.player.setCollideWorldBounds(true);
     const nw = this.nd.weapon;
     this.myBlade = nw.kind === 'weapon' ? this.makeBlade(nw.weapon) : null;
@@ -665,6 +670,32 @@ export class NightScene extends Phaser.Scene {
     return s;
   }
 
+  private shadows: { src: Phaser.GameObjects.Sprite; sh: Phaser.GameObjects.Sprite }[] = [];
+
+  /** A black copy of the body lying flat on the ground from its feet: it walks, swings and fades with it. */
+  private addShadow(src: Phaser.GameObjects.Sprite) {
+    const sh = this.add.sprite(src.x, src.y, src.texture.key, src.frame.name).setTintFill(0x000000).setAlpha(0).setDepth(4).setFlipY(true);
+    this.shadows.push({ src, sh });
+  }
+
+  /** Every frame (after the bodies moved): each shadow copies its body's frame, facing, size and fade. */
+  private syncShadows() {
+    for (let i = this.shadows.length - 1; i >= 0; i--) {
+      const { src, sh } = this.shadows[i];
+      if (!src.active) {
+        sh.destroy();
+        this.shadows.splice(i, 1);
+        continue;
+      }
+      if (sh.texture.key !== src.texture.key || sh.frame.name !== src.frame.name) sh.setTexture(src.texture.key, src.frame.name);
+      const feet = src.y + src.displayHeight * (1 - src.originY);
+      // lying back from the feet, squashed flat, a little to the side as if the light came from the front left
+      sh.setOrigin(src.originX, 0).setPosition(src.x + src.displayWidth * 0.06, feet - 2);
+      sh.setFlipX(src.flipX).setScale(src.scaleX * 1.02, src.scaleY * 0.42).setRotation(-src.rotation * 0.3);
+      sh.setVisible(src.visible).setAlpha(0.55 * src.alpha);
+    }
+  }
+
   private fitBody(s: Phaser.Physics.Arcade.Sprite, height: number, radius: number) {
     const k = height / s.height;
     s.setScale(k);
@@ -764,6 +795,7 @@ export class NightScene extends Phaser.Scene {
     const own = !!foeKey && this.textures.exists(foeKey);
     const rigKey = own ? foeKey! : this.online ? fighterOf(this, heroById(this.online.sides[1 - this.online.you].hero)) : 'art-hero_fist';
     const s = this.physics.add.sprite(x, y, this.rig || own ? rigKey : anim ? `anim-${anim}_walk` : 'player', 0).setDepth(9);
+    this.addShadow(s);
     // a stage foe in its own colours; the night's smiths in the other-world tint
     s.setData('restTint', own ? null : RIVAL_TINT);
     this.restTint(s);
