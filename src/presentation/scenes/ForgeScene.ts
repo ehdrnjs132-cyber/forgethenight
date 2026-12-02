@@ -2073,6 +2073,20 @@ export class ForgeScene extends Phaser.Scene {
         // 연속 강화: keep going while the button is held and the weapon survived
         if (this.holding && this.holdStarted && r.weaponAfter) this.time.delayedCall(80, () => this.tryEnhance());
         this.afterEnhanceLine(r.outcome);
+        // destroyed with a time stone at hand: offer it right away (2026-12-02, user: "역행석 유지한 채로 무기 파괴되면
+        // 역행석을 사용할까요? 네, 아니오")
+        if (!r.weaponAfter && canUndo(this.core.state) === null)
+          this.time.delayedCall(450, () => {
+            if (canUndo(this.core.state) !== null || this.animating) return;
+            this.openModal({
+              kind: 'confirm',
+              title: '역행석을 사용할까요?',
+              body: `${weaponName(r.weaponBefore)} +${r.weaponBefore.level}이(가) 부서졌습니다.\n시간 역행석을 쓰면 방금 강화를 되돌려 무기가 돌아옵니다.\n(보유 ${itemCount(this.core.state, 'timeStone')}개)`,
+              confirmLabel: '네',
+              cancelLabel: '아니오',
+              onConfirm: () => this.time.delayedCall(0, () => this.undo()),
+            });
+          });
         if (r.protectedFrom)
           this.toast(`강화 보호석 발동 · ${r.protectedFrom === 'destroy' ? '파괴' : '하락'}을 막았습니다`, ITEMS.protect.color);
         else if (r.phoenix !== null) this.toast(`불사조의 모루 · 무기가 +${r.phoenix}으로 되살아났습니다 (오늘 남은 복구 ${phoenixLeft(this.core.state)}회)`, DIRECTION_INFO.insure.color);
