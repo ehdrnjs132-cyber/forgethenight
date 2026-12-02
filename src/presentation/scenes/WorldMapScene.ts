@@ -61,7 +61,7 @@ export class WorldMapScene extends Phaser.Scene {
       if (sheet && this.textures.exists(`anim-${walk}`) && !this.anims.exists(`anim-${walk}`))
         this.anims.create({ key: `anim-${walk}`, frames: this.anims.generateFrameNumbers(`anim-${walk}`, { start: 0, end: sheet.frames - 1 }), frameRate: sheet.fps, repeat: -1 });
     });
-    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [this.art(l.detail).image] : []))];
+    const imgs = [KINGDOM_MAP.image, ...KINGDOM_MAP.lands.flatMap((l) => (l.detail ? [this.art(l.detail).image, ...(this.art(l.detail).mended ? [this.art(l.detail).mended!.image] : [])] : []))];
     for (const k of imgs) if (!this.textures.exists(`art-${k}`)) this.load.image(`art-${k}`, `assets/world/${k}.jpg`);
   }
 
@@ -183,6 +183,23 @@ export class WorldMapScene extends Phaser.Scene {
     const MW = img.width;
     const MH = img.height;
     this.layer.add(img);
+    // mended once its stage is cleared (land 2's bridge after 2-2); the first look plays the repair
+    const mend = d.mended && this.textures.exists(`art-${d.mended.image}`) && STAGES.findIndex((x) => x.id === d.mended!.after) < this.cleared ? d.mended : null;
+    if (mend) {
+      const fixed = this.add.image(0, 0, `art-${mend.image}`).setOrigin(0).setDisplaySize(MW, MH);
+      this.layer.add(fixed);
+      const seen = `mended-${mend.image}`;
+      if (!this.core.hasSeen(seen)) {
+        this.core.markSeen(seen);
+        fixed.setAlpha(0);
+        this.time.delayedCall(900, () => {
+          this.sfx.cue('ENH-03');
+          this.cameras.main.flash(500, 255, 230, 170);
+          this.tweens.add({ targets: fixed, alpha: 1, duration: 1400, ease: 'Sine.easeInOut' });
+          this.say('무너진 다리가 수리되었다! 이제 건너갈 수 있다');
+        });
+      }
+    }
     const at = (p: { x: number; y: number }) => ({ x: p.x * MW, y: p.y * MH });
     // the picture fills the whole screen (phone: the tall one, PC: the wide one; 2026-12-01 "정확하게 맞춰서 꽉차게");
     // marks are sized for the screen (u = one screen px)
@@ -205,6 +222,35 @@ export class WorldMapScene extends Phaser.Scene {
       this.dashed(g, road[i - 1], road[i], 12 * u);
     }
     const home = road[0];
+    // where the camera will look (the picture covers the screen, centred on the dots): name tags are placed inside it,
+    // clear of the title above and the buttons below, and clear of each other (2026-12-02: on phones 2-2 and 2-3
+    // overlapped under the title)
+    const vw = W / z;
+    const vh = H / z;
+    const cxs = [home, ...stops].map((p) => p.x);
+    const cys = [home, ...stops].map((p) => p.y);
+    const vx = Phaser.Math.Clamp((Math.min(...cxs) + Math.max(...cxs)) / 2 - vw / 2, 0, Math.max(0, MW - vw));
+    const vy = Phaser.Math.Clamp((Math.min(...cys) + Math.max(...cys)) / 2 - vh / 2, 0, Math.max(0, MH - vh));
+    const safe = new Phaser.Geom.Rectangle(vx + 10 / z, vy + (PORTRAIT ? 160 : 110) / z, vw - 20 / z, vh - (PORTRAIT ? 360 : 250) / z);
+    const taken: Phaser.Geom.Rectangle[] = stops.map((p) => new Phaser.Geom.Rectangle(p.x - 24 * u, p.y - 24 * u, 48 * u, 48 * u));
+    const placeTag = (t: Phaser.GameObjects.Text, p: { x: number; y: number }, r: number) => {
+      const tw = t.width * t.scaleX;
+      const th = t.height * t.scaleY;
+      const gap = r + 10 * u;
+      const spots = [
+        { x: p.x + gap, y: p.y - th / 2 },
+        { x: p.x - gap - tw, y: p.y - th / 2 },
+        { x: p.x - tw / 2, y: p.y + gap },
+        { x: p.x - tw / 2, y: p.y - gap - th },
+      ];
+      const fits = (q: { x: number; y: number }) => {
+        const box = new Phaser.Geom.Rectangle(q.x, q.y, tw, th);
+        return Phaser.Geom.Rectangle.ContainsRect(safe, box) && !taken.some((o) => Phaser.Geom.Intersects.RectangleToRectangle(o, box));
+      };
+      const q = spots.find(fits) ?? { x: Phaser.Math.Clamp(spots[2].x, safe.x, safe.right - tw), y: spots[2].y };
+      t.setOrigin(0, 0).setPosition(q.x, q.y);
+      taken.push(new Phaser.Geom.Rectangle(q.x, q.y, tw, th));
+    };
     this.layer.add([this.add.circle(home.x, home.y, 12 * u, 0xffd27a).setStrokeStyle(3 * u, 0x2a1606), label(this, home.x + 46 * u, home.y + 4 * u, '대장간', 16 * u, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u)]);
     ids.forEach((id, i) => {
       const p = stops[i];
@@ -221,13 +267,8 @@ export class WorldMapScene extends Phaser.Scene {
       }
       const dot = this.add.circle(p.x, p.y, r, done ? 0xe9b65c : next ? 0xff5a3a : st ? 0xc7b08a : 0x5a5048).setStrokeStyle(4 * u, 0x1a0c04);
       const num = label(this, p.x, p.y + 1, done ? '✓' : boss ? '👑' : id, (boss ? 18 : 13) * u, done ? 0x2a1606 : 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', done ? 0 : 4 * u);
-      // the name beside the dot, on the side away from the road's next turn, so the walker never hides it
-      const side = p.x < 450 / 900 * MW ? 1 : -1;
-      // on the wide (PC) picture the road runs sideways: the name goes under the dot instead
-      const wide = MW > MH;
-      const name = wide
-        ? label(this, p.x, p.y + r + 16 * u, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 5 * u)
-        : label(this, p.x + side * (r + 12 * u), p.y, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [side > 0 ? 0 : 1, 0.5] }).setStroke('#140a05', 5 * u);
+      const name = label(this, p.x, p.y, `${id} ${st?.place ?? '준비 중'}`, 15 * u, done ? C.goldHi : 0xfff1d0, { weight: 900, origin: [0, 0] }).setStroke('#140a05', 5 * u);
+      placeTag(name, p, r);
       dot.setInteractive({ useHandCursor: true }).on('pointerup', () => {
         if ((this.drag?.moved ?? 0) > 14) return;
         this.sfx.click();

@@ -8,6 +8,8 @@ export interface LandArt {
   start: { x: number; y: number };
   points: Record<string, { x: number; y: number }>;
   road?: { x: number; y: number }[];
+  /** The same picture with something mended, shown once stage `after` is cleared (land 2's bridge after 2-2). */
+  mended?: { image: string; after: string };
 }
 
 export interface MapLand {
