@@ -145,7 +145,20 @@ PROMPTS.land3_wide =
   '(crisp hand-painted fantasy game art, clean outlines; a misty river delta of many winding water channels, reed beds, lily pads, small waterfalls and pools, glowing blue water, soft mist, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
   'One clear winding path runs through the whole picture and passes, in order: first an old wooden ferry dock with moored boats and lanterns in the mist; then a village of wooden houses on stilts over the water with a big turning water wheel; then a tall waterfall with a dark grotto cave behind it and wet glittering rocks; and at the end a white stone lake temple on an island with a glowing blue water crystal on top. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 4, 폐광 언덕 (2026-12-02)
+PROMPTS.land4 =
+  'A closer, more detailed view of this land of the first reference image (rocky brown hills full of old abandoned mine entrances, wooden support beams, mine cart rails, boulders, earth pillars and dusty paths, warm amber lantern light, at dusk under a purple sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a mine entrance camp with tents, a wooden headframe tower and a big dark tunnel mouth; then a junction of rail tracks with abandoned mine carts on a wooden trestle bridge over a deep pit; then a glowing cave of huge amber and brown crystals breaking out of the rock; and at the end a carved stone gate into an underground hall with a giant stone throne lit by braziers. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land4_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; rocky brown hills full of old abandoned mine entrances, wooden support beams, mine cart rails, boulders, earth pillars and dusty paths, warm amber lantern light, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first a mine entrance camp with tents, a wooden headframe tower and a big dark tunnel mouth; then a junction of rail tracks with abandoned mine carts on a wooden trestle bridge over a deep pit; then a glowing cave of huge amber and brown crystals breaking out of the rock; and at the end a carved stone gate into an underground hall with a giant stone throne lit by braziers. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land4: ['art-samples/kingdom_land4_crop.png', 'public/assets/world/land1_map.jpg'],
+  land4_wide: ['art-samples/worldmap_land4.png', 'public/assets/world/land1_map_wide.jpg'],
   land3: ['art-samples/kingdom_land3_crop.png', 'public/assets/world/land1_map.jpg'],
   land3_wide: ['art-samples/worldmap_land3.png', 'public/assets/world/land1_map_wide.jpg'],
   land2: ['art-samples/kingdom_land2_crop.png', 'public/assets/world/land1_map.jpg'],

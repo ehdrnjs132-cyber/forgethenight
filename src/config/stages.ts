@@ -132,6 +132,13 @@ export const LAND3_MAP = {
   ),
 };
 
+/** Land 4, 폐광 언덕: earth folk (only an ice sword really cuts them — never shown) (2026-12-02). */
+export const LAND4_MAP = {
+  ...landArt('land4_map', [[420, 1595], [455, 1500], [505, 1420], [540, 1340], [520, 1300], [560, 1200], [575, 1100], [560, 1000], [470, 930], [370, 895], [270, 860], [210, 800], [230, 750], [320, 720], [420, 690], [460, 630], [430, 575], [470, 520], [580, 505], [610, 490], [520, 460], [420, 420], [330, 385], [280, 330], [330, 295], [430, 275], [470, 250], [440, 228]], {'4-1': 4, '4-2': 14, '4-3': 19, '4-4': 27}, 900, 1600),
+  // the PC picture (land4_map_wide.jpg, 1600 × 904)
+  wide: landArt('land4_map_wide', [[40, 880], [110, 850], [210, 820], [330, 788], [480, 738], [600, 700], [680, 650], [660, 590], [600, 540], [565, 495], [600, 465], [650, 450], [780, 425], [900, 405], [1000, 400], [1120, 400], [1240, 392], [1330, 360], [1360, 300], [1420, 255], [1450, 232], [1400, 212]], {'4-1': 3, '4-2': 11, '4-3': 14, '4-4': 21}, 1600, 904),
+};
+
 /**
  * Foe pictures (tools/art/gen-stage.ts → process-fighter.ts): where the front fist is, as a share of the
  * picture, and how tall it stands in the fight (the plain fighters are 96).
@@ -162,6 +169,12 @@ export const FOE_ART = {
   waterspirit: { fx: 0.907, fy: 0.419, height: 104 },
   toadgeneral: { fx: 0.913, fy: 0.425, height: 150 },
   siren: { fx: 0.9, fy: 0.415, height: 166 },
+  // land 4, 폐광 언덕: earth folk (only an ice sword really cuts them — never shown)
+  goblinminer: { fx: 0.902, fy: 0.439, height: 92 },
+  molefolk: { fx: 0.916, fy: 0.422, height: 104 },
+  golem: { fx: 0.933, fy: 0.409, height: 116 },
+  rockgiant: { fx: 0.939, fy: 0.402, height: 156 },
+  mountainking: { fx: 0.919, fy: 0.414, height: 172 },
 } as const;
 
 export interface StageFoe {
@@ -207,6 +220,9 @@ const watchman = foe('watchman', '경비 반장');
 const skeleton = foe('skeleton', '해골 병사');
 const zombie = foe('zombie', '좀비 나무꾼');
 const ghoul = foe('ghoul', '굶주린 구울');
+const goblin = foe('goblinminer', '고블린 광부');
+const mole = foe('molefolk', '두더지 굴착꾼');
+const golem = foe('golem', '바위 골렘');
 const fishman = foe('fishman', '물고기 전사');
 const crabman = foe('crabman', '집게 게 전사');
 const wspirit = foe('waterspirit', '물의 정령');
@@ -385,6 +401,64 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.33, line: '"호수 밑바닥에서 영원히 잠들어라!!"', foes: [crabman(55, 'axe', 'water', 6), crabman(55, 'axe', 'water', 6), foe('toadgeneral', '신전 근위 두꺼비')(55, 'axe', 'water', 10)] },
     ],
     reward: { timeStone: 2, master: 6, protect: 5 },
+  },
+  // ── land 4, 폐광 언덕: earth folk (only an ice sword really cuts them — never shown) (2026-12-02)
+  {
+    id: '4-1',
+    place: '폐광 입구 야영지',
+    goal: '버려진 광산 입구를 차지한 고블린 광부들과 두더지 굴착꾼을 몰아낸다',
+    cleared: '야영지가 비었다 · 광차 선로를 따라 안으로 들어간다',
+    ground: 'stage_minecamp',
+    waves: [
+      [goblin(57, 'sword', 'earth', 4), goblin(57, 'spear', 'earth', 4), goblin(57, 'axe', 'earth', 4)],
+      [mole(58, 'axe', 'earth', 5), mole(58, 'axe', 'earth', 5), goblin(58, 'sword', 'earth', 4)],
+      [golem(59, 'axe', 'earth', 6), mole(59, 'axe', 'earth', 5), goblin(59, 'spear', 'earth', 4), goblin(59, 'sword', 'earth', 4)],
+      [foe('rockgiant', '입구를 막은 바위 거인')(62, 'axe', 'earth', 22)],
+    ],
+    reward: { protect: 4, master: 3 },
+  },
+  {
+    id: '4-2',
+    place: '광차 선로 갈림길',
+    goal: '깊은 구덩이 위 선로 다리에서 몰려드는 바위 골렘들을 부순다',
+    cleared: '골렘들이 돌무더기가 되었다 · 수정 동굴의 빛이 보인다',
+    ground: 'stage_rails',
+    waves: [
+      [golem(60, 'axe', 'earth', 6), golem(60, 'axe', 'earth', 6)],
+      [golem(61, 'axe', 'earth', 6), mole(61, 'axe', 'earth', 5), mole(61, 'axe', 'earth', 5), goblin(60, 'spear', 'earth', 4)],
+      [golem(62, 'axe', 'earth', 6), golem(62, 'axe', 'earth', 6), goblin(61, 'sword', 'earth', 4), goblin(61, 'sword', 'earth', 4), mole(62, 'axe', 'earth', 5)],
+      [foe('golem', '선로지기 거대 골렘')(65, 'axe', 'earth', 24)],
+    ],
+    reward: { master: 4, protect: 3 },
+  },
+  {
+    id: '4-3',
+    place: '호박빛 수정 동굴',
+    goal: '수정이 자라난 동굴 깊은 곳에서 바위 거인을 쓰러뜨린다',
+    cleared: '바위 거인이 무너져 내렸다 · 지하 왕좌로 가는 문이 열렸다',
+    ground: 'stage_crystalcave',
+    waves: [
+      [mole(63, 'axe', 'earth', 5), mole(63, 'axe', 'earth', 5), goblin(63, 'spear', 'earth', 4), goblin(63, 'sword', 'earth', 4)],
+      [golem(64, 'axe', 'earth', 6), golem(64, 'axe', 'earth', 6), mole(64, 'axe', 'earth', 5), mole(64, 'axe', 'earth', 5)],
+      [foe('rockgiant', '수정 동굴의 바위 거인')(67, 'axe', 'earth', 30), golem(64, 'axe', 'earth', 6)],
+    ],
+    reward: { timeStone: 1, master: 4, protect: 4 },
+  },
+  {
+    id: '4-4',
+    place: '산의 왕 지하 왕좌',
+    goal: '언덕 아래 왕좌에 앉은 산의 왕을 쓰러뜨린다',
+    cleared: '산의 왕이 바위로 굳었다 · 월드 4 돌파! 다음은 붉은 협곡',
+    ground: 'stage_throneHall',
+    waves: [
+      [foe('rockgiant', '왕좌 근위 바위 거인')(66, 'axe', 'earth', 12), golem(65, 'axe', 'earth', 6), mole(65, 'axe', 'earth', 5), goblin(65, 'sword', 'earth', 4)],
+      [foe('mountainking', '산의 왕')(70, 'axe', 'earth', 52)],
+    ],
+    summons: [
+      { at: 0.66, line: '"땅이 너를 거부한다!"', foes: [golem(67, 'axe', 'earth', 6), golem(67, 'axe', 'earth', 6), goblin(66, 'spear', 'earth', 4)] },
+      { at: 0.33, line: '"산이 무너지는 소리를 들어라!!"', foes: [mole(68, 'axe', 'earth', 5), mole(68, 'axe', 'earth', 5), foe('rockgiant', '왕좌 근위 바위 거인')(68, 'axe', 'earth', 12)] },
+    ],
+    reward: { timeStone: 2, master: 7, protect: 6 },
   },
 ];
 
