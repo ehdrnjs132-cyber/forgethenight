@@ -97,6 +97,35 @@ export class Sfx {
     src.stop(t + dur + 0.05);
   }
 
+  // ───────── the king's Russian roulette (2026-12-02, sample)
+  /** The revolver's hammer pulled back. */
+  cock() {
+    this.noise(0.05, { gain: 0.35, freq: 3200, q: 4 });
+    this.noise(0.04, { gain: 0.3, freq: 2200, q: 5, when: 0.07 });
+  }
+
+  /** An empty chamber: a dry metal click. */
+  dryClick() {
+    this.noise(0.035, { gain: 0.5, freq: 4200, q: 6 });
+    this.tone(1900, 0.04, { type: 'square', gain: 0.05 });
+  }
+
+  /** The shot. */
+  gunshot() {
+    this.noise(0.08, { gain: 0.9, freq: 5000, type: 'highpass' });
+    this.noise(0.9, { gain: 0.6, freq: 900, type: 'lowpass', sweepTo: 120 });
+    this.tone(90, 0.6, { gain: 0.4, slideTo: 30 });
+  }
+
+  /** The cylinder spun: a run of fast ratchet ticks, slowing down. */
+  spin() {
+    let t = 0;
+    for (let i = 0; i < 16; i++) {
+      this.noise(0.02, { gain: 0.22, freq: 3600, q: 5, when: t });
+      t += 0.035 + i * 0.006;
+    }
+  }
+
   /** Hammer raise. */
   raise() {
     if (this.file('ENH-01')) return;

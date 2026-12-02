@@ -15,6 +15,7 @@ import { PerkScene } from './presentation/scenes/PerkScene';
 import { CodexScene } from './presentation/scenes/CodexScene';
 import { HeroSelectScene } from './presentation/scenes/HeroSelectScene';
 import { KingWrathScene } from './presentation/scenes/KingWrathScene';
+import { RouletteScene } from './presentation/scenes/RouletteScene';
 import { CardScene } from './presentation/scenes/CardScene';
 import { StoryScene } from './presentation/scenes/StoryScene';
 import { LobbyScene } from './presentation/scenes/LobbyScene';
@@ -90,7 +91,7 @@ function setupOnline(core: GameCore) {
  * game-over and king's-wrath screens.
  */
 function countPlayTime(core: GameCore, game: Phaser.Game) {
-  const OFF = ['Boot', 'Lobby', 'DuelLobby', 'GameOver', 'KingWrath'];
+  const OFF = ['Boot', 'Lobby', 'DuelLobby', 'GameOver', 'KingWrath', 'Roulette'];
   let last = performance.now();
   window.setInterval(() => {
     const now = performance.now();
@@ -126,7 +127,7 @@ async function boot() {
     fps: new URLSearchParams(location.search).has('timer') ? { forceSetTimeOut: true, target: 60 } : undefined,
     physics: { default: 'arcade', arcade: { debug: false } },
     // Lobby sits under Modal in the draw order so its confirm/rules pop-ups appear on top
-    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene, WorldMapScene, SettingsScene],
+    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene, WorldMapScene, SettingsScene, RouletteScene],
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
   initBank(game, Sfx.globalMuted);

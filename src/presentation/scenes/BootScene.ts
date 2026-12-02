@@ -186,6 +186,11 @@ export class BootScene extends Phaser.Scene {
   /** On to the lobby (or the game-over screen of a run that ended while the game was closed). */
   private goOn() {
     const core = this.registry.get('core') as GameCore | undefined;
+    // the king's Russian roulette sample (2026-12-02): `?roulette` opens it straight away
+    if (new URLSearchParams(location.search).has('roulette')) {
+      this.scene.start('Roulette');
+      return;
+    }
     if (core?.notice?.kind === 'gameOver') {
       const summary = core.notice.summary;
       core.notice = null;
