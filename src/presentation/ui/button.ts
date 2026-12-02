@@ -293,7 +293,8 @@ export class Button extends Phaser.GameObjects.Container {
         im -= 1;
         is = Math.max(10, is - 0.5);
       }
-      if (im >= ms || is > ss) {
+      // only when it really fits (long English labels may not: then the two shrunk lines stay)
+      if ((im >= ms || is > ss) && widthAt() <= innerW) {
         const total = this.main.width + gap + sub.width;
         this.main.setOrigin(0, 0.5).setX(-total / 2);
         sub.setOrigin(0, 0.5).setX(-total / 2 + this.main.width + gap);

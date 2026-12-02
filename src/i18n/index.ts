@@ -79,7 +79,11 @@ export function installDictionary(d: Record<string, string> | null) {
   const phrases: string[] = [];
   for (const key of Object.keys(d)) {
     if (/\{\d+\}/.test(key)) tpls.push({ key, lit: key.replace(/\{\d+\}/g, '').length });
-    else if (key.length >= 2 && key.length <= 80 && !key.includes('\n') && (key.match(HANGUL_WORD) ?? []).join('').length >= 2) phrases.push(key.trim());
+    else if (key.length >= 2 && key.length <= 80 && !key.includes('\n')) {
+      const ko = (key.match(HANGUL_WORD) ?? []).join('').length;
+      // two Korean letters at least, or one with an icon in front ("🐍 뱀")
+      if (ko >= 2 || (ko === 1 && /^\p{Extended_Pictographic}/u.test(key))) phrases.push(key.trim());
+    }
   }
   // the template with the most fixed text wins
   tpls.sort((a, b) => b.lit - a.lit);

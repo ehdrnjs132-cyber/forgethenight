@@ -1056,7 +1056,10 @@ export class ForgeScene extends Phaser.Scene {
       const cx = 20 + colW * i + colW / 2;
       const dot = this.add.graphics();
       dot.fillStyle(OUTCOME_INFO[o].color, 1).fillCircle(cx - 36, PB.oddsY + OD.name, 8);
-      label(this, cx - 25, PB.oddsY + OD.name, OUTCOME_INFO[o].name, OD.nameSize, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
+      const nameT = label(this, cx - 25, PB.oddsY + OD.name, OUTCOME_INFO[o].name, OD.nameSize, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0, 0.5] });
+      // the column's room (English names are wider than the Korean ones)
+      const room = colW / 2 + 25 - 6;
+      if (nameT.width > room) nameT.setScale(room / nameT.width);
       this.oddsTexts[o] = label(this, cx, PB.oddsY + OD.pct, '', OD.pctSize, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [0.5, 0.5] });
     });
     this.statsText = label(this, W / 2, PB.oddsY + OD.stats, '', 13, C.dim, { origin: [0.5, 0.5], wrap: W - 40, align: 'center' });
