@@ -691,7 +691,7 @@ export class NightScene extends Phaser.Scene {
     const hpText = fix(label(this, 32, 22, '', 14, C.text, { weight: 700 }));
     fix(label(this, 32, 66, name, 15, this.glowColor, { weight: 900 }));
     fix(label(this, 32, 86, `기본 피해 ${formatDamage(this.baseDamage)} · ${COMBOS[this.cls].steps.length}연타 콤보`, 12, C.mute, { weight: 700 }));
-    fix(label(this, W / 2, 20 + TITLE_Y, this.online ? `온라인 결투 · 판돈 ${this.online.bet.toLocaleString()}G` : this.stage ? `DAY ${this.nd.day} · 왕성 잠입 · ${this.stage.def.place}` : `DAY ${this.nd.day} · 왕의 투기장`, 12, C.mute, { weight: 700, origin: [0.5, 0] }));
+    fix(label(this, W / 2, 20 + TITLE_Y, this.online ? `온라인 결투 · 판돈 ${this.online.bet.toLocaleString()}G` : this.stage ? `DAY ${this.nd.day} · 돌파하기 · ${this.stage.def.place}` : `DAY ${this.nd.day} · 왕의 투기장`, 12, C.mute, { weight: 700, origin: [0.5, 0] }));
     const rivals = fix(label(this, W / 2, 46 + TITLE_Y, '', 22, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
     const combo = fix(label(this, W - 40, 150, '', 40, C.goldHi, { display: true, weight: 900, origin: [1, 0.5] }));
     combo.setStroke('#140a05', 8);
@@ -724,7 +724,7 @@ export class NightScene extends Phaser.Scene {
     if (this.stage) {
       const st = this.stage.def;
       const t = label(this, W / 2, H / 2 - 80, st.id, 64, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
-      const s = label(this, W / 2, H / 2 - 28, `왕성 잠입 · ${st.place}`, 22, C.text, { weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
+      const s = label(this, W / 2, H / 2 - 28, `돌파하기 · ${st.place}`, 22, C.text, { weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
       const s2 = label(this, W / 2, H / 2 + 8, st.goal, 15, 0xc9b2ff, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110);
       for (const o of [t, s, s2]) {
         o.setStroke('#140a05', 6).setAlpha(0);
@@ -1647,7 +1647,7 @@ export class NightScene extends Phaser.Scene {
     if (this.stage) {
       this.openModal({
         kind: 'confirm',
-        title: '잠입을 포기할까요?',
+        title: '돌파를 포기할까요?',
         body: '포기하면 실패로 처리됩니다.\n들고 온 검이 한 단계 내려가고, 오늘은 다시 도전할 수 없습니다.',
         confirmLabel: '포기하기',
         cancelLabel: '계속 싸우기',
@@ -1849,7 +1849,7 @@ export class NightScene extends Phaser.Scene {
     this.openModal({
       kind: 'result',
       tone: 'defeat',
-      title: reason === 'death' ? `${st.id} 실패 · 쓰러졌습니다` : `${st.id} 잠입을 포기했습니다`,
+      title: reason === 'death' ? `${st.id} 실패 · 쓰러졌습니다` : `${st.id} 돌파를 포기했습니다`,
       subtitle: '검이 한 단계 내려갔다 · 내일 다시 도전할 수 있다',
       rows,
       buttonLabel: '저녁으로',

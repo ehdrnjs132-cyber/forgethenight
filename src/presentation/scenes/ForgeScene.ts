@@ -225,6 +225,8 @@ export class ForgeScene extends Phaser.Scene {
   /** 불사조의 모루: protect the selected weapon. */
   private phoenixBtn!: Button;
   private rentText!: Phaser.GameObjects.Text;
+  /** The rent D-day painted big and red on the forge's middle wall (2026-12-02). */
+  private rentWall: { box: Phaser.GameObjects.Container; big: Phaser.GameObjects.Text; small: Phaser.GameObjects.Text } | null = null;
   /** DAY 1 lines over the blacksmith's head. */
   private bubble!: Bubble;
   private undoBtn!: Button;
@@ -266,6 +268,7 @@ export class ForgeScene extends Phaser.Scene {
     // The scene object is reused: the worn-out 다음 날 from the last visit was destroyed with it, but the flags
     // said it was still up, so after the lobby and back it never came again (user 2026-12-01: "진행이 안돼")
     this.restBig = null;
+    this.rentWall = null;
     this.restCalling = false;
     this.dayBest = null;
     this.buyPulse = null;
@@ -277,6 +280,7 @@ export class ForgeScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, onResume));
     this.buildBackground();
+    this.buildRentWall();
     this.buildTopBar();
     this.buildRack();
     this.buildAnvil();
@@ -406,6 +410,38 @@ export class ForgeScene extends Phaser.Scene {
   }
 
   // ───────────────────────── layout
+  /**
+   * The king's next visit, big and red on the middle wall over the furnace, where the player always looks
+   * (2026-12-02, user: "대장간 안에 세금 디데이 빨간색으로 중앙 벽에 플레이어가 잘 보이게 크게").
+   */
+  private buildRentWall() {
+    const at = PORTRAIT ? { x: W / 2, y: ForgeScene.SB.y + 66 } : { x: 740, y: 178 };
+    const box = this.add.container(at.x, at.y).setDepth(3);
+    const big = label(this, 0, 0, '', PORTRAIT ? 46 : 40, 0xff3b30, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 9);
+    const small = label(this, 0, PORTRAIT ? 40 : 34, '', PORTRAIT ? 18 : 15, 0xffd0c8, { weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 5);
+    box.add([big, small]);
+    this.rentWall = { box, big, small };
+  }
+
+  /** The wall's D-day: amount under it; it beats on the last day. */
+  private paintRentWall() {
+    const w = this.rentWall;
+    if (!w) return;
+    const st = this.core.state;
+    const due = rentDueDay(st);
+    const left = due - st.day;
+    const hide = left <= 0 || !!this.restBig;
+    w.box.setVisible(!hide);
+    if (hide) return;
+    w.big.setText(`세금 D-${left}`);
+    w.small.setText(st.rentPrepaid ? '선납 완료' : `${rentTotal(st, due).toLocaleString()}G · DAY ${due}`);
+    const urgent = left <= 1;
+    if (urgent && !w.box.getData('beat')) {
+      w.box.setData('beat', true);
+      this.tweens.add({ targets: w.box, scale: 1.08, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
   private buildBackground() {
     // portrait: the plain forge painting (the rack painting's shelves only fit the landscape layout)
     const bgKey = PORTRAIT
@@ -1134,6 +1170,7 @@ export class ForgeScene extends Phaser.Scene {
     if (call === this.restCalling) return;
     this.restCalling = call;
     this.refresh(); // the 강화 button turns into 다음 날 (and back)
+    this.time.delayedCall(0, () => this.paintRentWall());
     if (!PORTRAIT) {
       this.sleepBtn?.setHighlight(call);
       return;
@@ -1600,6 +1637,7 @@ export class ForgeScene extends Phaser.Scene {
     }
     // the king's next visit
     const due = rentDueDay(st0);
+    this.paintRentWall();
     this.rentText.setText(due <= st0.day ? '' : `세금 D-${due - st0.day} · ${st0.rentPrepaid ? '선납 완료' : `${rentTotal(st0, due).toLocaleString()}G`}`);
   }
 

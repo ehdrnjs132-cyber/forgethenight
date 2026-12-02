@@ -19,7 +19,8 @@ import { currentLand } from '../../config/worldMap';
 import { MERCHANT } from '../../config/economy';
 
 /** Morr unrolls the map on his 5th visit. */
-const MAP_FROM_DAY = MERCHANT.every * 5;
+// the day Morr unrolls the map (his 4th visit, DAY 16 since 2026-12-02; was his 5th)
+const MAP_FROM_DAY = MERCHANT.every * 4;
 import { checkBuyNode, nodeVisible, ownedCount } from '../../core/systems/skillTree';
 import { dayLog } from '../../core/systems/dayLog';
 import { TREE } from '../../config/skillTree';
@@ -480,7 +481,9 @@ export class EveningScene extends Phaser.Scene {
     if (WEAPON_CARD.enabled && weaponCardUnlocked(s)) items.push({ kind: 'weapons' });
     // the kingdom map (2026-12-01): from the day Morr unrolled it (his 5th visit, DAY 20). 왕성 잠입 (DAY 30+) is
     // entered from the map's next stage dot since 2026-12-01 (user: "밤 전투 버튼 없애고 지도를 통해서 들어가는 방식")
-    if (s.day >= MAP_FROM_DAY) items.push({ kind: 'map' });
+    // shown from the first night, locked until its day (2026-12-02, user: "처음 밤부터 카드 내기, 월드맵 모두 보여져 있게,
+    // 자물쇠로 잠겨 있다가 클릭하면 ~DAY 달성 이후 컨텐츠가 열립니다")
+    items.push({ kind: 'map' });
     const cols = PORTRAIT ? 2 : items.length;
     const gap = PORTRAIT ? 14 : 16;
     const left = PORTRAIT ? 28 : 150;
@@ -519,6 +522,7 @@ export class EveningScene extends Phaser.Scene {
         return new Button(this, cx, cy, w, h, '🌙 잠자기', { variant: 'dark', size, sub: '내일 아침으로', subSize: sub, onClick: () => this.sleep() });
       case 'card': {
         const open = cardUnlocked(s);
+        if (!open) return this.lockedChoice(cx, cy, w, h, '카드 내기', CARD_GAME.unlockDay);
         const played = cardPlayedToday(s);
         const can = open && !played && s.gold >= 1;
         const b = new Button(this, cx, cy, w, h, '🃏 카드 내기', {
@@ -539,13 +543,14 @@ export class EveningScene extends Phaser.Scene {
         return new Button(this, cx, cy, w, h, '🏟 투기장', { variant: 'danger', size, sub: `상대 ${n}명 · 이기면 ×${NIGHT_STAKE.winMul}`, subSize: sub, onClick: () => this.gamble() });
       }
       case 'map': {
+        if (s.day < MAP_FROM_DAY) return this.lockedChoice(cx, cy, w, h, '왕국 지도', MAP_FROM_DAY);
         const st = nextStage(s);
         const block = s.day >= STAGE_UNLOCK_DAY ? stageBlock(s) : 'early';
         const ready = !block;
-        const b = new Button(this, cx, cy, w, h, ready && st ? `🗺 잠입 ${st.id}` : '🗺 왕국 지도', {
+        const b = new Button(this, cx, cy, w, h, ready && st ? `🗺 돌파하기 ${st.id}` : '🗺 왕국 지도', {
           variant: ready ? 'danger' : 'dark',
           size,
-          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 잠입은 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 왕궁까지`,
+          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 돌파는 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 왕궁까지`,
           subSize: sub,
           onClick: () => {
             if (this.busy) return;
@@ -562,7 +567,7 @@ export class EveningScene extends Phaser.Scene {
         const st = nextStage(s);
         const block = stageBlock(s);
         const sw = stageWeapon(s);
-        const b = new Button(this, cx, cy, w, h, st ? `🗡 잠입 ${st.id}` : '🗡 왕성 잠입', {
+        const b = new Button(this, cx, cy, w, h, st ? `🗡 돌파하기 ${st.id}` : '🗡 돌파하기', {
           variant: block ? 'dark' : 'danger',
           size,
           sub: !st ? '다음 스테이지 준비 중' : block === 'today' ? '오늘은 끝 · 내일 다시' : block === 'no-weapon' ? '들고 갈 검이 없다' : `${st.place} · +${sw?.level ?? 0}`,
@@ -585,6 +590,22 @@ export class EveningScene extends Phaser.Scene {
         return b;
       }
     }
+  }
+
+  /** A choice not open yet: shown from the first night with a lock; a tap says from which day it opens. */
+  private lockedChoice(cx: number, cy: number, w: number, h: number, name: string, day: number): Phaser.GameObjects.GameObject {
+    const b = new Button(this, cx, cy, w, h, `🔒 ${name}`, {
+      variant: 'dark',
+      size: 22 * BIG,
+      sub: `DAY ${day}부터`,
+      subSize: 12.5 * BIG,
+      onClick: () => {
+        this.sfx.denied();
+        this.toast(`DAY ${day} 달성 이후 컨텐츠가 열립니다`, C.mute);
+      },
+    });
+    b.setAlpha(0.55);
+    return b;
   }
 
   /** The king's next visit: amount and days left; red with warnings when the purse is short or it is tomorrow. */
@@ -734,7 +755,7 @@ export class EveningScene extends Phaser.Scene {
     };
     box.add(new Button(this, W / 2 - 150, by, 260, 64, '그만두기', { variant: 'dark', size: 22, onClick: () => close() }));
     box.add(
-      new Button(this, W / 2 + 150, by, 260, 64, '잠입한다', {
+      new Button(this, W / 2 + 150, by, 260, 64, '돌파하기', {
         variant: 'danger',
         size: 24,
         onClick: () => {

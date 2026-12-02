@@ -5,7 +5,8 @@
 import type { Element, WeaponClass } from './weapons';
 import type { ItemId } from './economy';
 
-export const STAGE_UNLOCK_DAY = 30;
+// DAY 20 since 2026-12-02 (user: "데이 20에 돌파하기 열리기"; was 30)
+export const STAGE_UNLOCK_DAY = 20;
 
 /**
  * 상성 (2026-12-02, user: "스테이지 3부터는 상성 무기가 아니면 깰 수 없게, 뱀 무기는 맨 마지막 왕 잡을 때만,

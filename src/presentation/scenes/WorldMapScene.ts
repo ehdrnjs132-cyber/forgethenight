@@ -243,7 +243,7 @@ export class WorldMapScene extends Phaser.Scene {
             : done
               ? `${id} ${st.place} · 돌파!`
               : next
-                ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 잠입할 수 있다` : block === 'today' ? '오늘 잠입은 끝 · 내일 저녁에' : block === 'no-weapon' ? '들고 갈 검이 없다' : '저녁에 지도를 열고 이 점을 눌러 잠입'}`
+                ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 돌파할 수 있다` : block === 'today' ? '오늘 돌파는 끝 · 내일 저녁에' : block === 'no-weapon' ? '들고 갈 검이 없다' : '저녁에 지도를 열고 이 점을 눌러 돌파하기'}`
                 : `${id} ${st.place} · 앞 스테이지부터`,
         );
       });
@@ -267,7 +267,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.closeBtn.x = W / 2 + (PORTRAIT ? 160 : 125);
     this.title.setText(`${l.n} · ${l.name}`);
     this.sub.setText(`스테이지 ${doneHere} / 4 돌파`);
-    this.say(this.data0.onStage && !stageBlock(this.core.state) ? '빨간 점을 누르면 잠입한다' : '스테이지를 누르면 정보가 나온다');
+    this.say(this.data0.onStage && !stageBlock(this.core.state) ? '빨간 점을 누르면 돌파한다' : '스테이지를 누르면 정보가 나온다');
   }
 
   /**

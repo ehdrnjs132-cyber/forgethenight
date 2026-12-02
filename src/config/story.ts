@@ -2,6 +2,7 @@
 // Why the king collects rent, then the merchant Morr explains enhancing, selling, the skill tree at
 // night and the rent D-day. Plays once, the first time the player enters the forge.
 import { SPECIAL_INFO, type SpecialLine } from './specialWeapons';
+import { STAGE_UNLOCK_DAY as STAGE_DAY } from './stages';
 
 export type Speaker = 'narration' | 'king' | 'me' | 'morr' | 'gambler';
 
@@ -133,38 +134,37 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
 // No tunnel since 2026-12-01 ("대장장이가 정면돌파하는데 적들이 대장장이인 걸 알면 안 되니까 마법 가면과 갑옷"):
 // she walks in through the front, under a magic mask that hides who she is, in armour Morr is having made.
 // Visit n is DAY 4n (MERCHANT.every). Visit 5 unrolls the map.
+// 2026-12-02 (user: "DAY 16에서 12에 상인의 왕 죽이기 대사 시작, DAY 20에 돌파하기 열리기"): visits 3–5 lead up to
+// the 돌파하기 on DAY 20 (visit 3 = DAY 12 the plan, visit 4 = DAY 16 the map, visit 5 = DAY 20 the mask is ready);
+// visit 7 (DAY 28, about when land 3 is reached) the 상성 hint.
 export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
-  4: [
+  3: [
     { speaker: 'morr', text: '쉿… 문부터 닫게.', beat: 'morning' },
     { speaker: 'morr', text: '자네, 왕한테 세금 뜯기는 거 지긋지긋하지 않나?' },
     { speaker: 'me', text: '…매일 밤 꿈에 나옵니다. 왕관 쓴 채로.' },
-    { speaker: 'morr', text: '허허, 나도 그렇다네. 그래서 말인데… 정면으로 쳐들어가는 거야.' },
+    { speaker: 'morr', text: '허허, 나도 그렇다네. 그래서 말인데… 정면으로 쳐들어가는 거야. 왕을 끝내러.' },
     { speaker: 'me', text: '대장장이가 칼 들고 왕성에요? 바로 잡혀가죠.' },
     { speaker: 'morr', text: '그러니까 이걸 쓰는 거지. 마법 가면. 쓰면 누구 눈에도 대장장이로 안 보여.' },
-    { speaker: 'morr', text: '가면이랑 몸에 맞는 갑옷을 준비하는 중이네. DAY 30이면 다 될 걸세.' },
+    { speaker: 'morr', text: `가면이랑 몸에 맞는 갑옷을 준비하는 중이네. DAY ${STAGE_DAY}이면 다 될 걸세.` },
     { speaker: 'morr', text: '그때까지 제일 잘 드는 검을 벼려 두게. 자, 이 얘긴 못 들은 걸로 하고.' },
   ],
-  5: [
+  4: [
     { speaker: 'morr', text: '오늘은 물건보다 귀한 걸 가져왔네.', beat: 'morning' },
     { speaker: 'morr', text: '왕성까지 가는 길을 그린 지도야. 가면 쓰고 걸어갈 길이지.', beat: 'worldmap' },
-    { speaker: 'morr', text: '징수소가 있는 마을, 장터, 관문…' },
-    { speaker: 'morr', text: '맨 꼭대기 금빛 탑이 징수관이 세금을 쌓아 둔 저택 금고라네.' },
+    { speaker: 'morr', text: '마을, 숲, 강, 광산, 협곡, 봉우리, 고원… 그리고 왕도 성벽.' },
+    { speaker: 'morr', text: '맨 꼭대기 황금 돔 아래가 왕좌라네.' },
     { speaker: 'me', text: '…저 끝에 왕이 있다는 거죠.' },
-    { speaker: 'morr', text: '그래. 열흘만 기다리게. DAY 30이면 가면이 완성돼.' },
+    { speaker: 'morr', text: `그래. 밤새 가면에 주문을 새기는 중이니 나흘만 기다리게. DAY ${STAGE_DAY}이면 완성돼.` },
   ],
-  6: [
-    { speaker: 'morr', text: '눈이 벌게서 미안하네. 밤새 가면에 주문을 새겼더니…', beat: 'morning' },
-    { speaker: 'morr', text: '거울 앞에서 써 봤는데, 나도 내가 누군지 못 알아보겠더군. 거의 다 됐어!' },
-    { speaker: 'morr', text: '갑옷도 치수 재 뒀네. 경비병 검이 +15는 넘는다니 검도 단단히 강화해 두게.' },
-  ],
-  7: [
-    { speaker: 'morr', text: '드디어 이틀 뒤면 가면이랑 갑옷이 나오네!', beat: 'morning' },
-    { speaker: 'morr', text: 'DAY 30 저녁, 지도를 펴고 빨간 점을 누르게. 제일 높은 검을 들고 간다네.' },
+  5: [
+    { speaker: 'morr', text: '드디어 가면이랑 갑옷이 나왔네!', beat: 'morning' },
+    { speaker: 'morr', text: '거울 앞에서 써 봤는데, 나도 내가 누군지 못 알아보겠더군.' },
+    { speaker: 'morr', text: '오늘 저녁부터 지도를 펴고 빨간 점을 누르게. 「돌파하기」라네.' },
     { speaker: 'morr', text: '보호석이랑 행운석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
     { speaker: 'me', text: '…장사 수완 하나는 왕 못지않으시네요.' },
   ],
   // the 상성 hint (2026-12-02, user: "상인이 상성이 필요할지도 라며 힌트는 줄 수 있고"): a nudge, never the table
-  9: [
+  7: [
     { speaker: 'morr', text: '가면은 잘 맞던가? 허허, 다행이구먼.', beat: 'morning' },
     { speaker: 'morr', text: '그런데 말일세, 왕성으로 갈수록 땅마다 기운이 다르다더군.' },
     { speaker: 'morr', text: '어떤 놈들은 아무리 세게 내리쳐도 흠집만 난다지 뭔가.' },
