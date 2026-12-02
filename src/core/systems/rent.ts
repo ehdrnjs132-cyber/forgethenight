@@ -53,29 +53,23 @@ export function rentFor(state: GameState, day: number): number {
 }
 
 /**
- * 재산세 (DAY 25+, config WEALTH): a share of the gold above a few rents' reserve, on top of the rent.
- * It never makes a payable rent unpayable (the reserve is three rents and the share a fifth).
+ * 재산세 (DAY 25+, config WEALTH): a share of the gold above a few rents' reserve, on top of the rent, and
+ * never more than WEALTH.capMul rents (2026-12-02). It is taken from what the purse holds that day only, so it
+ * can never make a payable rent unpayable: only the plain rent can end a run.
+ *
+ * 2026-12-02 (user: "왕이 나타나서 내 돈을 뺏어가는 … 그거땜에 죽는다? … 이탈"): the old floor that kept the
+ * tax at the last wealth payment × 1.16^days, whatever was spent since, is gone; so is the uncapped share.
  */
 export function wealthTax(state: GameState, day: number, gold = state.gold): number {
   if (day < WEALTH.fromDay) return 0;
-  const over = gold - WEALTH.rentFree * rentFor(state, day);
-  return over > 0 ? roundGold(over * WEALTH.rentShare) : 0;
-}
-
-/**
- * Once the purse has set the king's price (a paid visit with 재산세), it never comes down: the next visit asks at
- * least that payment grown day by day at the rent's own rate (RENT.growth, as before DAY 25), however much gold
- * was spent since (2026-12-02, user: "재산이 줄어들어도 그대로 올라가야 해, 예전의 day25 전 올라가는 비율과 같이").
- */
-export function rentFloor(state: GameState, day: number): number {
-  const last = state.lastRent;
-  if (day < WEALTH.fromDay || !last || !last.wealth || last.paid <= 0 || last.prepaid) return 0;
-  return roundGold(last.amount * Math.pow(RENT.growth, Math.max(0, day - last.day)));
+  const rent = rentFor(state, day);
+  const over = gold - WEALTH.rentFree * rent;
+  return over > 0 ? Math.min(roundGold(over * WEALTH.rentShare), roundGold(rent * WEALTH.capMul)) : 0;
 }
 
 /** Everything the king takes on `day` with `gold` in the purse. */
 export function rentTotal(state: GameState, day: number, gold = state.gold): number {
-  return Math.max(rentFor(state, day) + wealthTax(state, day, gold), rentFloor(state, day));
+  return rentFor(state, day) + wealthTax(state, day, gold);
 }
 
 /** First visit for a run (or an older save): RENT.firstAfter days from `day`. */
@@ -116,8 +110,9 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
     const st = rentPaid({ ...rest, rng: rng.state, rentDueDay: next, lastRent: notice, rentPrepaid: false }, prev.day, notice.paid);
     return { state: st, notice: st.lastRent ?? notice };
   }
-  const amount = rentTotal(prev, prev.day);
-  if (prev.gold >= amount) {
+  // the plain rent decides life or death; the wealth share is only what the purse can spare on top
+  const amount = Math.min(rentTotal(prev, prev.day), prev.gold);
+  if (prev.gold >= base) {
     // the part above the plain rent: the purse's share, or the floor the last such visit set
     const wealth = amount - base;
     const notice: RentNotice = { day: prev.day, amount, paid: amount, lifeLost: false, ...(wealth > 0 ? { wealth } : {}) };

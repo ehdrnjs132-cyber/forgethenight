@@ -88,6 +88,8 @@ export const WEALTH = {
   // 0.3 since 2026-12-02 (user: "25부터 세금 비율 더 높여줘"; was 0.2)
   rentShare: 0.3,
   rentFree: 3,
+  /** The wealth share is never more than this many plain rents (2026-12-02: a big purse is not a death sentence). */
+  capMul: 2,
   // a little dearer (2026-12-02, user: "스킬 가격 좀만 더 올리자 25부터"; was 0.02 + 0.0005 per star)
   starShare: 0.025,
   starStep: 0.0007,

@@ -613,7 +613,7 @@ export class EveningScene extends Phaser.Scene {
     const s = this.core.state;
     const due = rentDueDay(s);
     const left = Math.max(0, due - s.day);
-    // with the 재산세 (DAY 25+) as it would be on the purse right now, never below what the last visit set
+    // with the 재산세 (DAY 25+, capped at two rents) as it would be on the purse right now
     const need = rentTotal(s, due);
     const short = s.gold < need;
     const alarm = short || left <= 1;

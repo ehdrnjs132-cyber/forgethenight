@@ -109,7 +109,7 @@
  "X…  +{0} 무기가 부서졌다": "X…  +{0} weapon broke",
  "X…  기회가 끝났다": "X…  Your chance is over",
  "X면… 건 돈은 내 거고.": "X... and your bet is mine.",
- "{0}\n못 내는 날엔 대장간을 잃는다.\n다음 방문: DAY {1} · {2}G{3}": "{0}\nFail to pay and you lose the forge.\nNext visit: DAY {1} · {2}G{3}",
+ "{0}\n못 내는 날엔 대장간을 잃는다.{1}\n다음 방문: DAY {2} · {3}G{4}": "{0}\nFail to pay and you lose the forge.{1}\nNext visit: DAY {2} · {3}G{4}",
  "{0} +{1} · 두 운명 중 하나를 고르세요 (취소할 수 없습니다)": "{0} +{1} · Pick one of two fates (can't cancel)",
  "{0} +{1}이(가) 부서졌습니다.\n시간 역행석을 쓰면 방금 강화를 되돌려 무기가 돌아옵니다.\n(보유 {2}개)": "{0} +{1} was destroyed.\nA Time Rewind Stone undoes that try and brings it back.\n(You have {2})",
  "{0} +{1}이(가) 영구히 사라졌습니다": "{0} +{1} is gone forever",
@@ -1981,5 +1981,6 @@
  "찰칵. 손이 떨리는군.\n후후, 내 차례다.": "Click. Your hand is shaking.\nHeh, my turn.",
  "찰칵. 쳇, 운 좋은 녀석.\n다시 네 차례다.": "Click. Tch, lucky brat.\nYour turn again.",
  "살았군… 아직은.\n당겨라.": "You live… for now.\nPull.",
- "찰칵. 다음엔 어떨까?\n네 차례다.": "Click. What about next time?\nYour turn."
+ "찰칵. 다음엔 어떨까?\n네 차례다.": "Click. What about next time?\nYour turn.",
+ "\n(재산세는 기본 세금의 2배까지, 가진 만큼만 걷는다)": "\n(Wealth tax: at most 2× the base tax, only what you have)"
 }

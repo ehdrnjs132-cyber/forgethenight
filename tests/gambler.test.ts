@@ -85,11 +85,11 @@ describe('gambler', () => {
     expect(gamblerOffer({ ...l.state, gold: 10 })).toBeNull();
   });
 
-  it('from DAY 25 the loan covers what the king really takes, the last visit floor too (bug 2026-12-02)', () => {
-    // DAY 26 paid 10,800G with 재산세: on DAY 31 he asks at least that ×1.16⁵, far above the plain rent
+  it('from DAY 25 the loan covers what the king takes from an empty purse: the plain rent (2026-12-02)', () => {
+    // a past wealth payment sets no floor any more: an empty purse owes only the plain rent
     const s = eve(2822, { day: 30, rentDueDay: 31, loanUsed: false, gamblerRescue: { day: 9, losses: 0, result: 'won' }, lastRent: { day: 26, amount: 10_800, paid: 10_800, lifeLost: false, wealth: 4_000 } });
     const total = rentTotal(s, 31, 0);
-    expect(total).toBeGreaterThan(rentFor(s, 31));
+    expect(total).toBe(rentFor(s, 31));
     expect(rentShortTomorrow(s)?.need).toBe(total);
     expect(gamblerOffer(s)).toBe('loan');
     const l = takeLoan(s);

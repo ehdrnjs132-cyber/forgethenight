@@ -1,8 +1,7 @@
 // DAY 25+: rent, stars and Morr's goods priced by the purse (user 2026-12-01, config WEALTH).
 import { describe, expect, it } from 'vitest';
 import { WEALTH, roundGold } from '../src/config/economy';
-import { collectRent, rentAmount, rentFloor, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
-import { RENT } from '../src/config/economy';
+import { collectRent, rentAmount, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
 import { buyNode, nodeBaseCost, nodeCost, ownedCount, starWealthShare, treeSpent } from '../src/core/systems/skillTree';
 import { openMerchant, shopPrice } from '../src/core/systems/economy';
 import { TREE } from '../src/config/skillTree';
@@ -92,17 +91,31 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(shopPrice(at(16, 2_000), { item: 'timeStone', price: 3_000, left: 1 })).toBe(3_000);
   });
 
-  it('once the purse set the tax, it never falls: the next visit asks the last payment grown at the rent rate', () => {
+  // 2026-12-02 (user: "왕이 내 돈을 뺏어가는 … 그거땜에 죽는다? … 이탈"): no floor from past payments, a cap,
+  // and only the plain rent can end a run
+  it('a past wealth payment sets no floor: poorer later, only the plain rent and today\'s share', () => {
     const paid = collectRent(at(31, 375_000));
-    const n = paid.notice!;
-    expect(n.wealth).toBeGreaterThan(0);
-    // five days on, poorer: still at least the last payment × growth^5
-    const later = { ...paid.state, day: 36, gold: 2_000_000 };
-    const floor = roundGold(n.amount * Math.pow(RENT.growth, 5));
-    expect(rentFloor(later, 36)).toBe(floor);
-    expect(rentTotal({ ...later, gold: 50_000 }, 36)).toBe(floor);
-    // can't pay it: the run ends (or mercy)
-    const broke = collectRent({ ...later, gold: Math.min(floor - 100, 500_000), rentDueDay: 36 });
-    if (floor > 500_000) expect(broke.notice?.paid).toBe(0);
+    expect(paid.notice!.wealth).toBeGreaterThan(0);
+    const later = { ...paid.state, day: 36, gold: 50_000 };
+    expect(rentTotal(later, 36)).toBe(rentFor(later, 36) + wealthTax(later, 36));
+    expect(rentTotal({ ...later, gold: 0 }, 36)).toBe(rentFor(later, 36));
+  });
+
+  it('the wealth share is never more than WEALTH.capMul plain rents', () => {
+    expect(WEALTH.capMul).toBe(2);
+    const rent = rentFor(at(40, 0), 40);
+    expect(wealthTax(at(40, 100_000_000), 40)).toBe(roundGold(rent * WEALTH.capMul));
+    expect(rentTotal(at(40, 100_000_000), 40)).toBe(rent + roundGold(rent * WEALTH.capMul));
+  });
+
+  it('the plain rent decides: with it in the purse the run goes on, without it the run ends', () => {
+    for (const day of [25, 31, 41, 51]) {
+      const rent = rentFor(at(day, 0), day);
+      const ok = collectRent({ ...at(day, rent), rentDueDay: day });
+      expect(ok.notice?.lifeLost).toBe(false);
+      expect(ok.state.lives).toBeGreaterThan(0);
+      const short = collectRent({ ...at(day, rent - 100), rentDueDay: day, mercyUsed: true });
+      expect(short.notice?.lifeLost).toBe(true);
+    }
   });
 });

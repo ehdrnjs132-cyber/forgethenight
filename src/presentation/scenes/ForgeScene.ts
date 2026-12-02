@@ -37,7 +37,7 @@ import { LevelBadge } from '../ui/levelBadge';
 import { PORTRAIT } from '../layout';
 import { canUndo, enhanceCostFor, itemCount, isArmed, merchantHere, sellPrice } from '../../core/systems/economy';
 import { isTutorialDone } from '../../core/systems/tutorial';
-import { DAILY_WEAPON_LIMIT, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_CONFIRM_LEVEL, type EnhanceItem } from '../../config/economy';
+import { DAILY_WEAPON_LIMIT, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_CONFIRM_LEVEL, WEALTH, type EnhanceItem } from '../../config/economy';
 import { StoneChip } from '../ui/stoneChip';
 import { formatDamage, weaponDamage } from '../../combat/rules';
 import { merchantGreeting, merchantTalkDue, merchantVisitNo } from '../../core/systems/merchantTalk';
@@ -2233,7 +2233,7 @@ export class ForgeScene extends Phaser.Scene {
       title: '왕이 세금을 걷으러 왔다',
       body: n.mercy
         ? `DAY ${n.day} 세금 ${n.amount.toLocaleString()}G를 낼 골드가 없었다.\n왕의 자비로 이번 한 번만 넘어간다. 다음엔 없다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentTotal(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G`
-        : `${rentPaidLine(n)}\n못 내는 날엔 대장간을 잃는다.\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentTotal(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G${this.godHammerNote()}`,
+        : `${rentPaidLine(n)}\n못 내는 날엔 대장간을 잃는다.${n.day >= WEALTH.fromDay ? '\n(재산세는 기본 세금의 2배까지, 가진 만큼만 걷는다)' : ''}\n다음 방문: DAY ${rentDueDay(this.core.state)} · ${rentTotal(this.core.state, rentDueDay(this.core.state)).toLocaleString()}G${this.godHammerNote()}`,
       confirmLabel: '알겠다',
       cancelLabel: '닫기',
       onConfirm: () => this.time.delayedCall(150, () => this.kingPerkTalk()),
