@@ -415,10 +415,16 @@ export class ForgeScene extends Phaser.Scene {
    * (2026-12-02, user: "대장간 안에 세금 디데이 빨간색으로 중앙 벽에 플레이어가 잘 보이게 크게").
    */
   private buildRentWall() {
-    const at = PORTRAIT ? { x: W / 2, y: ForgeScene.SB.y + 66 } : { x: 740, y: 178 };
+    // the picture's top-left corner (2026-12-02, user: "디데이를 배경 그림 왼쪽 상단에 표시하는 게 더 깔끔할 거 같아"):
+    // on phones only, under the stamina bar; PC keeps it big in the middle of the wall over the furnace (user: "PC 버전은 원래 그대로")
+    const at = PORTRAIT ? { x: 26, y: ForgeScene.SB.y + 30 } : { x: 740, y: 178 };
     const box = this.add.container(at.x, at.y).setDepth(3);
-    const big = label(this, 0, 0, '', PORTRAIT ? 46 : 40, 0xff3b30, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 9);
-    const small = label(this, 0, PORTRAIT ? 40 : 34, '', PORTRAIT ? 18 : 15, 0xffd0c8, { weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 5);
+    const big = PORTRAIT
+      ? label(this, 0, 0, '', 40, 0xff3b30, { display: true, weight: 900, origin: [0, 0] }).setStroke('#1a0604', 9)
+      : label(this, 0, 0, '', 40, 0xff3b30, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 9);
+    const small = PORTRAIT
+      ? label(this, 2, 48, '', 17, 0xffd0c8, { weight: 900, origin: [0, 0] }).setStroke('#1a0604', 5)
+      : label(this, 0, 34, '', 15, 0xffd0c8, { weight: 900, origin: [0.5, 0.5] }).setStroke('#1a0604', 5);
     box.add([big, small]);
     this.rentWall = { box, big, small };
   }
