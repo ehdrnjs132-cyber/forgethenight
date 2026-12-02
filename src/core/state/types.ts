@@ -105,7 +105,7 @@ export interface DayLog {
   spent: number;
   sold: number;
   /** The highest weapon reached by a strike today (its look, for the showcase). */
-  best: { level: number; element: Element; cls: WeaponClass; golden?: boolean } | null;
+  best: { level: number; element: Element; cls: WeaponClass; golden?: boolean; special?: SpecialLine } | null;
 }
 
 /** 신의 망치 (chosen one-shot): rents paid, charges held, whether the next strike uses one. */

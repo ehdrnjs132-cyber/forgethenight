@@ -9,6 +9,8 @@
 // The SDK is loaded ahead of time (`prepareKakao` when the evening opens): loading it on the tap would
 // spend the tap's user activation, and the browser then blocks the KakaoTalk pop-up on PC.
 
+import { swordFormIndex } from '../config/swordNames';
+
 const SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js';
 
 /** The Kakao JavaScript key, or '' when none is configured. */
@@ -104,12 +106,34 @@ export function gameUrl(loc: { origin: string; pathname: string; hostname?: stri
  * showed only their middle (user 2026-12-01). Unknown kinds get the game icon.
  * (Played locally, `base` is already the deployed game, so the picture comes from there too.)
  */
-export function shareImageUrl(look: { cls: string; element: string }, base: string): string {
+export function shareImageUrl(look: ShareLook, base: string): string {
   return new URL(shareImagePath(look) ?? 'icons/icon-512.png', base).href;
 }
 
-function shareImagePath(look: { cls: string; element: string }): string | null {
-  const known = /^(sword|spear|axe)$/.test(look.cls) && /^(fire|earth|lightning|water|ice)$/.test(look.element);
+/** What the card shows: the weapon as it looks right now (its form for the level, or the king's line). */
+export interface ShareLook {
+  cls: string;
+  element: string;
+  level?: number;
+  special?: string;
+}
+
+/** Form pictures with a share card (tools/art/gen-share-forms.ts): 30 sword forms per element, 50 per king's line. */
+const SWORD_FORM_CARDS = 30;
+const SPECIAL_FORM_CARDS = 50;
+const nn = (i: number) => String(i).padStart(2, '0');
+
+/**
+ * The card for the weapon's own form (2026-12-02, user: "어떤 레벨 검이든 레벨 1 이미지로밖에 안 가네, 현재 가지고 있는
+ * 검 이미지 그대로"): the king's dog / snake line by level, a sword by its form for the level, else the old
+ * class × element card.
+ */
+export function shareImagePath(look: ShareLook): string | null {
+  const lv = Math.max(0, Math.floor(look.level ?? 0));
+  if (look.special === 'dog' || look.special === 'snake') return `assets/share/${look.special}_${nn(Math.min(lv, SPECIAL_FORM_CARDS - 1))}.jpg`;
+  const el = /^(fire|earth|lightning|water|ice)$/.test(look.element);
+  if (look.cls === 'sword' && el && look.level !== undefined) return `assets/share/sword_${look.element}_${nn(Math.min(swordFormIndex(lv), SWORD_FORM_CARDS - 1))}.jpg`;
+  const known = /^(sword|spear|axe)$/.test(look.cls) && el;
   return known ? `assets/share/${look.cls}_${look.element}.png` : null;
 }
 

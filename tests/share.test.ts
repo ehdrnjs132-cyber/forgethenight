@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { gameUrl, kakaoFeed, kakaoKey, shareImageUrl, shareText, type ShareCard } from '../src/online/share';
+import { existsSync } from 'node:fs';
+import { gameUrl, kakaoFeed, kakaoKey, shareImagePath, shareImageUrl, shareText, type ShareCard } from '../src/online/share';
+import { swordFormIndex } from '../src/config/swordNames';
 
 const card: ShareCard = {
   title: '오늘의 최고 작품 +12 화염의 검',
@@ -33,6 +35,18 @@ describe('share', () => {
     const base = 'https://forge-the-night.onrender.com/';
     expect(shareImageUrl({ cls: 'axe', element: 'fire' }, base)).toBe(`${base}assets/share/axe_fire.png`);
     expect(shareImageUrl({ cls: 'hammer', element: 'fire' }, base)).toBe(`${base}icons/icon-512.png`);
+  });
+
+  it('shows the sword as it looks now: its form for the level, or the king\'s line (2026-12-02)', () => {
+    expect(shareImagePath({ cls: 'sword', element: 'fire', level: 0 })).toBe('assets/share/sword_fire_00.jpg');
+    const high = shareImagePath({ cls: 'sword', element: 'ice', level: 40 })!;
+    expect(high).toBe(`assets/share/sword_ice_${String(Math.min(swordFormIndex(40), 29)).padStart(2, '0')}.jpg`);
+    expect(high).not.toBe('assets/share/sword_ice_00.jpg');
+    expect(shareImagePath({ cls: 'sword', element: 'fire', level: 33, special: 'snake' })).toBe('assets/share/snake_33.jpg');
+    expect(shareImagePath({ cls: 'sword', element: 'fire', level: 99, special: 'dog' })).toBe('assets/share/dog_49.jpg');
+    // every card the game may ask for is published
+    for (const el of ['fire', 'earth', 'lightning', 'water', 'ice'])
+      for (let lv = 0; lv <= 100; lv += 5) expect(existsSync(`public/${shareImagePath({ cls: 'sword', element: el, level: lv })}`)).toBe(true);
   });
 
   it('brags in one line outside KakaoTalk', () => {

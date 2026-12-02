@@ -22,7 +22,7 @@ export function logStrike(state: GameState, cost: number): GameState {
 /** The strike's result, and the weapon if it reached today's best. */
 export function logOutcome(state: GameState, outcome: Outcome, after: Weapon | null): GameState {
   const l = dayLog(state);
-  const best = after && (!l.best || after.level > l.best.level) ? { level: after.level, element: after.element, cls: after.cls, ...(after.golden ? { golden: true } : {}) } : l.best;
+  const best = after && (!l.best || after.level > l.best.level) ? { level: after.level, element: after.element, cls: after.cls, ...(after.golden ? { golden: true } : {}), ...(after.special ? { special: after.special } : {}) } : l.best;
   return put(state, { ...l, [outcome]: l[outcome] + 1, best });
 }
 
