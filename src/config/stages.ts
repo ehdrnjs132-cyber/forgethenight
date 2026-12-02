@@ -78,6 +78,13 @@ export const FOE_ART = {
   halberdier: { fx: 0.912, fy: 0.466, height: 112 },
   warden: { fx: 0.955, fy: 0.482, height: 150 },
   taxlord: { fx: 0.918, fy: 0.43, height: 176 },
+  // land 1's own, shabby village guards (2026-12-02, user: "대장간 마을에 어울리지 않는 적들 … 허름한 옷의 경비들";
+  // the royal ones above go to land 8, the walls of the capital)
+  militia: { fx: 0.913, fy: 0.425, height: 96 },
+  lackey: { fx: 0.927, fy: 0.427, height: 88 },
+  watchman: { fx: 0.92, fy: 0.41, height: 120 },
+  gatekeeper: { fx: 0.907, fy: 0.401, height: 150 },
+  reeve: { fx: 0.917, fy: 0.45, height: 160 },
 } as const;
 
 export interface StageFoe {
@@ -116,10 +123,79 @@ export interface StageDef {
 
 const guard = (level: number, cls: WeaponClass, element: Element, hits: number, name = '왕성 경비병', art: StageFoe['art'] = 'guard'): StageFoe => ({ name, level, cls, element, hits, art });
 
+const foe = (art: NonNullable<StageFoe['art']>, name: string) => (level: number, cls: WeaponClass, element: Element, hits: number): StageFoe => ({ name, level, cls, element, hits, art });
+const militia = foe('militia', '마을 경비병');
+const lackey = foe('lackey', '징수소 심부름꾼');
+const watchman = foe('watchman', '경비 반장');
+
 export const STAGES: readonly StageDef[] = [
   {
     id: '1-1',
     place: '성 밖 마을',
+    goal: '세금 징수소를 지키는 허름한 마을 경비병들을 쓰러뜨리고 길을 연다',
+    cleared: '징수소가 무너졌다 · 마을 장터로 가는 길이 열렸다',
+    ground: 'stage_village',
+    waves: [
+      [militia(14, 'spear', 'earth', 3), militia(14, 'sword', 'fire', 3)],
+      [militia(16, 'axe', 'earth', 4), militia(16, 'spear', 'water', 4), lackey(15, 'sword', 'ice', 2)],
+      [watchman(22, 'axe', 'lightning', 14)],
+    ],
+    reward: { protect: 2, master: 1 },
+  },
+  {
+    id: '1-2',
+    place: '마을 장터',
+    goal: '장터의 세금을 쓸어 담는 심부름꾼들과 경비병을 몰아낸다',
+    cleared: '심부름꾼들이 달아났다 · 마을 관문까지 길이 트였다',
+    ground: 'stage_market',
+    waves: [
+      [lackey(17, 'sword', 'fire', 2), lackey(17, 'sword', 'earth', 2), lackey(17, 'spear', 'ice', 2)],
+      [militia(19, 'spear', 'water', 4), militia(19, 'axe', 'fire', 4), lackey(18, 'sword', 'lightning', 2)],
+      [militia(20, 'sword', 'ice', 4), militia(20, 'spear', 'earth', 4), militia(20, 'axe', 'water', 4), lackey(19, 'sword', 'fire', 2)],
+      [foe('watchman', '장터 경비 반장')(25, 'spear', 'fire', 16), lackey(20, 'sword', 'earth', 2)],
+    ],
+    reward: { master: 2, protect: 2 },
+  },
+  {
+    id: '1-3',
+    place: '마을 관문',
+    goal: '마을을 막아선 경비 반장들과 덩치 큰 관문지기를 쓰러뜨리고 징수관 저택으로 간다',
+    cleared: '관문지기가 쓰러졌다 · 관문이 열렸다',
+    ground: 'stage_gate',
+    waves: [
+      [watchman(22, 'spear', 'earth', 6), militia(21, 'sword', 'fire', 4)],
+      [watchman(23, 'spear', 'ice', 6), watchman(23, 'axe', 'lightning', 6), militia(22, 'sword', 'water', 4)],
+      [watchman(24, 'spear', 'fire', 6), watchman(24, 'spear', 'earth', 6), militia(23, 'axe', 'ice', 4), militia(23, 'sword', 'lightning', 4)],
+      [foe('gatekeeper', '관문지기 우락부락')(30, 'axe', 'earth', 22)],
+    ],
+    reward: { timeStone: 1, master: 1, protect: 2 },
+  },
+  {
+    id: '1-4',
+    place: '징수관 저택 금고',
+    goal: '마을의 세금을 쌓아 둔 저택 금고의 주인, 욕심쟁이 징수관을 쓰러뜨린다',
+    cleared: '징수관이 쓰러졌다 · 월드 1 돌파! 다음은 검은 소나무 숲',
+    ground: 'stage_treasury',
+    waves: [
+      [watchman(26, 'spear', 'fire', 6), watchman(26, 'axe', 'ice', 6), lackey(25, 'sword', 'earth', 2), lackey(25, 'sword', 'water', 2)],
+      [foe('reeve', '마을 징수관 그리드')(33, 'axe', 'lightning', 40)],
+    ],
+    summons: [
+      { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [lackey(27, 'sword', 'fire', 2), lackey(27, 'spear', 'earth', 2), militia(28, 'axe', 'ice', 4)] },
+      { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [watchman(29, 'spear', 'water', 6), watchman(29, 'axe', 'fire', 6)] },
+    ],
+    reward: { timeStone: 2, master: 4, protect: 3 },
+  },
+];
+
+/**
+ * Land 8, 왕도 성벽 (2026-12-02): the royal guard that first stood in land 1, kept for the capital's walls. Not in
+ * STAGES yet (lands 2–7 come first); places, levels and rewards still to be tuned when it is opened.
+ */
+export const LAND8_STAGES: readonly StageDef[] = [
+  {
+    id: '8-1',
+    place: '왕도 외성 초소',
     goal: '세금 징수소를 지키는 경비병을 쓰러뜨리고 성벽으로 가는 길을 연다',
     cleared: '징수소가 무너졌다 · 마을 장터로 가는 길이 열렸다',
     ground: 'stage_village',
@@ -131,8 +207,8 @@ export const STAGES: readonly StageDef[] = [
     reward: { protect: 2, master: 1 },
   },
   {
-    id: '1-2',
-    place: '마을 장터',
+    id: '8-2',
+    place: '왕도 시장',
     goal: '장터의 세금을 쓸어 담는 징수원들과 경비병을 몰아낸다',
     cleared: '징수원들이 달아났다 · 마을 관문까지 길이 트였다',
     ground: 'stage_market',
@@ -145,8 +221,8 @@ export const STAGES: readonly StageDef[] = [
     reward: { master: 2, protect: 2 },
   },
   {
-    id: '1-3',
-    place: '마을 관문',
+    id: '8-3',
+    place: '왕도 성문',
     goal: '마을을 막아선 관문의 중장 경비병과 수문장을 쓰러뜨리고 징수관 저택으로 간다',
     cleared: '수문장이 쓰러졌다 · 관문이 열렸다',
     ground: 'stage_gate',
@@ -159,14 +235,14 @@ export const STAGES: readonly StageDef[] = [
     reward: { timeStone: 1, master: 1, protect: 2 },
   },
   {
-    id: '1-4',
-    place: '징수관 저택 금고',
+    id: '8-4',
+    place: '왕실 금고',
     goal: '마을의 세금을 쌓아 둔 저택 금고의 주인, 징수관을 쓰러뜨린다',
-    cleared: '징수관이 쓰러졌다 · 월드 1 돌파! 다음은 검은 소나무 숲',
+    cleared: '재무대신이 쓰러졌다 · 왕도 성벽 돌파! 다음은 왕궁',
     ground: 'stage_treasury',
     waves: [
       [guard(26, 'spear', 'fire', 6, '관문 중장병', 'halberdier'), guard(26, 'axe', 'ice', 6, '관문 중장병', 'halberdier'), guard(25, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(25, 'sword', 'water', 2, '세금 징수원', 'collector')],
-      [guard(33, 'axe', 'lightning', 40, '마을 징수관 그리드', 'taxlord')],
+      [guard(33, 'axe', 'lightning', 40, '왕실 재무대신 그리드', 'taxlord')],
     ],
     summons: [
       { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [guard(27, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(27, 'spear', 'earth', 2, '세금 징수원', 'collector'), guard(28, 'axe', 'ice', 4)] },

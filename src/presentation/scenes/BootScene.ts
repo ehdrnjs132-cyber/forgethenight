@@ -84,6 +84,8 @@ export class BootScene extends Phaser.Scene {
     // duel effects and arena (2026-11-30)
     this.load.image('fx-slash', 'assets/fx/slash.png');
     this.load.image('fx-slash2', 'assets/fx/slash2.png');
+    // the stage weapon picker's card frames, one per element and king's line (Higgsfield, 2026-12-02)
+    for (const k of ['fire', 'earth', 'lightning', 'water', 'ice', 'dog', 'snake']) this.load.image(`fx-frame-${k}`, `assets/fx/frame_${k}.jpg`);
     this.load.image('fx-hit', 'assets/fx/hit.png');
     // the selected rack slot's fire frame (Higgsfield, 2026-11-30), drawn on black for an ADD blend
     this.load.image('fx-rack_select', 'assets/fx/rack_select.png');

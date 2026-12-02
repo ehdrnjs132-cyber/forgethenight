@@ -240,7 +240,7 @@ export class NightScene extends Phaser.Scene {
     const st = this.nd?.stage;
     if (!st) return;
     if (st.def.ground && !this.textures.exists(`art-${st.def.ground}`)) this.load.image(`art-${st.def.ground}`, `assets/world/${st.def.ground}.jpg`);
-    for (const d of st.waves.flat()) if (d.art && !this.textures.exists(`art-foe_${d.art}`)) this.load.image(`art-foe_${d.art}`, `assets/world/foe_${d.art}.png`);
+    for (const d of [...st.waves.flat(), ...(st.summons ?? []).flat()]) if (d.art && !this.textures.exists(`art-foe_${d.art}`)) this.load.image(`art-foe_${d.art}`, `assets/world/foe_${d.art}.png`);
   }
 
   private get glowColor(): number {

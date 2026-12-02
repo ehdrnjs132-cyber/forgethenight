@@ -680,13 +680,20 @@ export class EveningScene extends Phaser.Scene {
     box.add(label(this, W / 2, top + 44, `${st.id} · ${st.place}`, 30, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
     box.add(label(this, W / 2, top + 92, st.goal, 16, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
     box.add(label(this, W / 2, top + 140, '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 하루 한 번', 15, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
-    const cards: { id: string; frame: Phaser.GameObjects.Graphics; x: number; y: number }[] = [];
+    // each card wears a frame in its sword's element (or the king's dog / snake line), drawn glowing over the card
+    // (2026-12-02, user: "무기별 테두리는 속성에 맞는 디자인으로"); the picked one shines, the others dim
+    const cards: { id: string; frame: Phaser.GameObjects.Graphics; border: Phaser.GameObjects.Image | null; x: number; y: number }[] = [];
     const paint = () => {
       for (const c of cards) {
         const on = c.id === pick.id;
         c.frame.clear();
-        c.frame.fillStyle(on ? 0x3a1a10 : 0x221710, 1).fillRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
-        c.frame.lineStyle(on ? 4 : 1.5, on ? 0xffb347 : 0x6b4a2a, 1).strokeRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
+        c.frame.fillStyle(on ? 0x2a140c : 0x120c08, 1).fillRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
+        if (!c.border) c.frame.lineStyle(on ? 4 : 1.5, on ? 0xffb347 : 0x6b4a2a, 1).strokeRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
+        if (c.border) {
+          this.tweens.killTweensOf(c.border);
+          c.border.setAlpha(on ? 1 : 0.45).setDisplaySize(cw + (on ? 14 : 6), ch + (on ? 14 : 6));
+          if (on) this.tweens.add({ targets: c.border, alpha: 0.75, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        }
       }
     };
     s.weapons.forEach((w, i) => {
@@ -694,9 +701,11 @@ export class EveningScene extends Phaser.Scene {
       const y = top + 180 + Math.floor(i / cols) * (ch + 14) + ch / 2;
       const ok = canBring(st, w);
       const frame = this.add.graphics();
-      cards.push({ id: w.id, frame, x, y });
+      const fk = `fx-frame-${w.special ?? w.element}`;
+      const border = this.textures.exists(fk) ? this.add.image(x, y, fk).setBlendMode(Phaser.BlendModes.ADD) : null;
+      cards.push({ id: w.id, frame, border, x, y });
       const key = weaponLookTexture(this, { cls: w.cls, element: w.element, level: w.level, special: w.special });
-      const parts: Phaser.GameObjects.GameObject[] = [frame];
+      const parts: Phaser.GameObjects.GameObject[] = [frame, ...(border ? [border] : [])];
       if (this.textures.exists(key)) {
         const img = this.add.image(x, y - 30, key);
         const k = Math.min((cw - 30) / img.width, (ch - 110) / img.height);
