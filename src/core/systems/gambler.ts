@@ -9,12 +9,18 @@ import { CARD_GAME, GAMBLER } from '../../config/economy';
 import { Rng } from '../rng';
 import type { GameState } from '../state/types';
 import { cardPlayedToday, cardUnlocked, maxBet, type CardFace } from './cards';
-import { rentDueDay, rentFor } from './rent';
+import { rentDueDay, rentTotal } from './rent';
 
-/** The king comes tomorrow morning and the purse is short: how much is due and missing. */
+/**
+ * The king comes tomorrow morning and the purse is short: how much is due and missing.
+ * `need` is what he really takes from DAY 25 on, not only the plain rent: the floor set by the last visit
+ * that paid 재산세 (bug 2026-12-02: a player borrowed the plain rent's shortfall on DAY 30 and was still
+ * executed on DAY 31, the floor being nearly twice that). With exactly `need` in the purse the visit is
+ * always payable: 재산세 only taxes gold above three rents, at 30%.
+ */
 export function rentShortTomorrow(state: GameState): { need: number; missing: number } | null {
   if (state.phase !== 'day' || rentDueDay(state) !== state.day + 1) return null;
-  const need = rentFor(state, state.day + 1);
+  const need = rentTotal(state, state.day + 1, 0);
   return state.gold < need ? { need, missing: need - state.gold } : null;
 }
 

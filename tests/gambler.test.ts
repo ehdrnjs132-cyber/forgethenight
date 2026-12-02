@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GAMBLER } from '../src/config/economy';
 import type { GameState } from '../src/core/state/types';
 import { collectLoan, gamblerOffer, playRescue, rentShortTomorrow, takeLoan } from '../src/core/systems/gambler';
-import { collectRent, rentFor } from '../src/core/systems/rent';
+import { collectRent, rentFor, rentTotal } from '../src/core/systems/rent';
 import { runWith } from './helpers';
 
 /** The evening before the king's visit with `gold` in the purse. */
@@ -83,6 +83,23 @@ describe('gambler', () => {
     expect(l.dueDay).toBe(12 + GAMBLER.loanDays);
     // once a run
     expect(gamblerOffer({ ...l.state, gold: 10 })).toBeNull();
+  });
+
+  it('from DAY 25 the loan covers what the king really takes, the last visit floor too (bug 2026-12-02)', () => {
+    // DAY 26 paid 10,800G with 재산세: on DAY 31 he asks at least that ×1.16⁵, far above the plain rent
+    const s = eve(2822, { day: 30, rentDueDay: 31, loanUsed: false, gamblerRescue: { day: 9, losses: 0, result: 'won' }, lastRent: { day: 26, amount: 10_800, paid: 10_800, lifeLost: false, wealth: 4_000 } });
+    const total = rentTotal(s, 31, 0);
+    expect(total).toBeGreaterThan(rentFor(s, 31));
+    expect(rentShortTomorrow(s)?.need).toBe(total);
+    expect(gamblerOffer(s)).toBe('loan');
+    const l = takeLoan(s);
+    if (!l.ok) throw new Error('no loan');
+    // next morning the king is paid and the run goes on
+    const morning = collectRent({ ...l.state, day: 31 });
+    expect(morning.notice?.lifeLost).toBe(false);
+    expect(morning.state.lives).toBeGreaterThan(0);
+    // and with the gold in hand there is nothing to offer
+    expect(gamblerOffer({ ...s, gold: total })).toBeNull();
   });
 
   it('the loan comes back on its day; without the gold the run ends', () => {
