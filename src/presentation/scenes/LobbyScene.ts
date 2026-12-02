@@ -7,7 +7,7 @@ import type { GameCore } from '../../core/game';
 import { weaponDisplayName } from '../../config/swordNames';
 import { ELEMENT_INFO } from '../../config/weapons';
 import { STORY_SEEN_ID } from '../../config/story';
-import { needsHeroChoice } from '../../config/heroes';
+import { heroOf, needsHeroChoice } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
 import { LevelBadge } from '../ui/levelBadge';
@@ -78,8 +78,9 @@ export class LobbyScene extends Phaser.Scene {
       new LevelBadge(this, colX + heroW / 2 - 40, heroY - 70, best.level, 30);
       label(this, colX, heroY + (PORTRAIT ? 110 : 100), `${weaponDisplayName(best)} +${best.level}`, PORTRAIT ? 24 : 22, C.goldHi, { weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6);
     } else if (this.textures.exists('art-hero_fist') || this.textures.exists('art-hero_sword')) {
-      // no weapon yet: the hero herself (the apprentice girl since 2026-11-30)
-      const img = this.add.image(colX, heroY, this.textures.exists('art-hero_fist') ? 'art-hero_fist' : 'art-hero_sword');
+      // no weapon yet: the apprentice the player chose (2026-12-02 bug: 미오 with no sword showed 루비)
+      const own = `art-hero_fist${heroOf(this.core.state).suffix}`;
+      const img = this.add.image(colX, heroY, this.textures.exists(own) ? own : this.textures.exists('art-hero_fist') ? 'art-hero_fist' : 'art-hero_sword');
       img.setScale(Math.min(heroW / img.width, 240 / img.height));
     }
 

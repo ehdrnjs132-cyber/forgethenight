@@ -174,6 +174,16 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   ],
 };
 
+// ───────────────────────── the kingdom map, the first time it is opened (2026-12-02, user: "왕국 지도 열릴 때 간단한 대화 컷신")
+export const KINGDOM_MAP_SEEN_ID = 'kingdom-map-first';
+export const KINGDOM_MAP_FIRST: readonly StoryLine[] = [
+  { speaker: 'narration', text: '모르가 두고 간 지도를 펼친다. 대장간에서 왕궁까지, 아홉 개의 땅이 길 하나로 이어져 있다.' },
+  { speaker: 'me', text: '마을, 숲, 강, 광산, 협곡, 봉우리, 고원… 그리고 맨 꼭대기에 왕궁.' },
+  { speaker: 'me', text: '안개에 덮인 곳은 아직 아무도 가 보지 못한 땅이랬지.' },
+  { speaker: 'narration', text: '땅을 하나 돌파할 때마다 안개가 걷히고 다음 길이 드러난다.' },
+  { speaker: 'me', text: '가면이 완성되면 이 길을 따라 왕에게 간다. 지역을 누르면 길이 자세히 보이겠지.' },
+];
+
 // ───────────────────────── after a stage (2026-12-02, user: "2-2 클리어하면 저주를 풀고 다리가 고쳐졌다 짧은 대화 컷신")
 /** A short scene played once, right after a stage is first cleared (then the evening as usual). */
 export const STAGE_CUTSCENES: Record<string, readonly StoryLine[]> = {

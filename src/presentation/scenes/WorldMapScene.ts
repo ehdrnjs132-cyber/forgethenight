@@ -8,7 +8,7 @@ import type { GameCore } from '../../core/game';
 import { KINGDOM_MAP, currentLand, type LandArt, type MapLand } from '../../config/worldMap';
 import { STAGES, STAGE_UNLOCK_DAY } from '../../config/stages';
 import { stageBlock } from '../../core/systems/stages';
-import { STAGE_CUTSCENES } from '../../config/story';
+import { KINGDOM_MAP_FIRST, KINGDOM_MAP_SEEN_ID, STAGE_CUTSCENES } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import { heroOf } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
@@ -80,6 +80,15 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.data0.onStage && land?.detail && !stageBlock(this.core.state)) this.showLand(land);
     else this.showKingdom();
     this.cameras.main.fadeIn(350, 0, 0, 0);
+    // the first time: a few lines over the map (the player looks at Morr's map for the first time)
+    if (!this.core.hasSeen(KINGDOM_MAP_SEEN_ID))
+      this.time.delayedCall(700, () => {
+        if (!this.scene.isActive() || this.core.hasSeen(KINGDOM_MAP_SEEN_ID)) return;
+        const data: StoryData = { next: 'WorldMap', overlay: true, noBackdrop: true, lines: KINGDOM_MAP_FIRST, seenId: KINGDOM_MAP_SEEN_ID };
+        this.scene.launch('Story', data);
+        this.scene.bringToTop('Story');
+        this.scene.pause();
+      });
   }
 
   private get cleared(): number {
