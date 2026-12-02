@@ -7,6 +7,27 @@ import type { ItemId } from './economy';
 
 export const STAGE_UNLOCK_DAY = 30;
 
+/**
+ * 상성 (2026-12-02, user: "스테이지 3부터는 상성 무기가 아니면 깰 수 없게, 뱀 무기는 맨 마지막 왕 잡을 때만,
+ * 표시는 아예 안 하고 플레이어들이 직접 깨닫게"). The counter ring: 물 → 불 → 얼음 → 대지 → 번개 → 물
+ * (water puts out fire, fire melts ice, ice cracks earth, earth grounds lightning, lightning shocks water).
+ * Each land from 3 on is held by foes of one kind; only the weapon that counters them really cuts. Nothing on
+ * screen says so: the land's look, the tiny damage numbers and Morr's hint are the only clues.
+ */
+export type WeaponKind = 'fire' | 'earth' | 'lightning' | 'water' | 'ice' | 'dog' | 'snake';
+/** Land number → the one kind of weapon that bites there (lands without one take any weapon but the snake). */
+export const LAND_NEEDS: Partial<Record<number, WeaponKind>> = {
+  3: 'lightning', // 안개 강 삼각주: water foes
+  4: 'ice', // 폐광 언덕: earth foes
+  5: 'water', // 붉은 협곡: fire foes
+  6: 'fire', // 얼어붙은 봉우리: ice foes
+  7: 'earth', // 뇌운 고원: lightning foes
+  8: 'dog', // 왕도 성벽: the king's guard, only the loyal dog line
+  9: 'snake', // 왕궁: the king himself, only the snake line
+};
+/** Damage a weapon that does not counter the land's foes still does (a scratch: they cannot really be beaten). */
+export const OFF_COUNTER_MUL = 0.04;
+
 /** The painted road of land 1's map, forge to manor, traced on the 900 × 1600 picture (px). */
 const LAND1_ROAD: [number, number][] = [
   [430, 1520], [360, 1460], [280, 1390], [240, 1300], [280, 1210], [370, 1160], [460, 1110], [525, 1050],

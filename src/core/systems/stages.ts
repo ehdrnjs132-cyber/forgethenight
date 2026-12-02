@@ -1,5 +1,5 @@
 // 왕성 잠입 stages (config/stages.ts): which one is next, entering, clearing, failing. Pure functions over GameState.
-import { STAGES, STAGE_UNLOCK_DAY, type StageDef } from '../../config/stages';
+import { LAND_NEEDS, OFF_COUNTER_MUL, STAGES, STAGE_UNLOCK_DAY, type StageDef, type WeaponKind } from '../../config/stages';
 import type { ItemId } from '../../config/economy';
 import type { GameState, Weapon } from '../state/types';
 import type { Doppelganger } from './doppelganger';
@@ -17,13 +17,45 @@ export function stageBlock(state: GameState): StageBlock | null {
   if (state.phase !== 'day') return 'night';
   if (!nextStage(state)) return 'none';
   if (state.stages?.triedDay === state.day) return 'today';
-  if (!bestWeapon(state)) return 'no-weapon';
+  if (!stageWeapons(state).length) return 'no-weapon';
   return null;
 }
 
-/** The sword taken along: the highest on the rack. */
+/** A weapon's kind for the 상성: the king's dog / snake line, else its element. */
+export function weaponKind(w: Weapon): WeaponKind {
+  return w.special ?? w.element;
+}
+
+/** The land a stage is in ('3-2' → 3). */
+export function stageLand(stage: StageDef): number {
+  return Number(stage.id.split('-')[0]) || 1;
+}
+
+/** The weapon kind that bites in this stage's land, if the land asks for one (never shown to the player). */
+export function stageNeeds(stage: StageDef): WeaponKind | null {
+  return LAND_NEEDS[stageLand(stage)] ?? null;
+}
+
+/** The snake line may only be taken to the king (user 2026-12-02: "뱀 무기는 맨 마지막 왕 잡을 때만"). */
+export function canBring(stage: StageDef | null, w: Weapon): boolean {
+  return w.special !== 'snake' || (!!stage && stageNeeds(stage) === 'snake');
+}
+
+/** Damage share of this weapon here: full for the counter (or any weapon where none is needed), a scratch otherwise. */
+export function counterMul(stage: StageDef, w: Weapon): number {
+  const need = stageNeeds(stage);
+  return !need || weaponKind(w) === need ? 1 : OFF_COUNTER_MUL;
+}
+
+/** The rack's swords that may go on the next stage, highest first. */
+export function stageWeapons(state: GameState): Weapon[] {
+  const stage = nextStage(state);
+  return state.weapons.filter((w) => canBring(stage, w)).sort((a, b) => b.level - a.level);
+}
+
+/** The sword picked by default: the highest that may go. */
 export function stageWeapon(state: GameState): Weapon | undefined {
-  return bestWeapon(state);
+  return stageWeapons(state)[0] ?? (nextStage(state) ? undefined : bestWeapon(state));
 }
 
 /** The stage's foes as the arena's fighters, wave by wave. */
@@ -47,11 +79,14 @@ export function stageSummons(stage: StageDef): Doppelganger[][] {
 }
 
 /** Entering uses today's try, so leaving the game mid-stage does not give a free retry. */
-export function enterStage(prev: GameState): { ok: true; state: GameState; stage: StageDef; weapon: Weapon } | { ok: false; reason: StageBlock } {
+export function enterStage(prev: GameState, weaponId?: string): { ok: true; state: GameState; stage: StageDef; weapon: Weapon } | { ok: false; reason: StageBlock } {
   const block = stageBlock(prev);
   if (block) return { ok: false, reason: block };
   const stage = nextStage(prev)!;
-  const weapon = stageWeapon(prev)!;
+  // the sword the player picked (2026-12-02: "전투 들어가기 전에 가지고 있는 검을 고를 수 있는 창"), else the highest
+  const picked = weaponId ? prev.weapons.find((w) => w.id === weaponId) : undefined;
+  const weapon = picked && canBring(stage, picked) ? picked : stageWeapon(prev);
+  if (!weapon) return { ok: false, reason: 'no-weapon' };
   return { ok: true, state: { ...prev, stages: { cleared: prev.stages?.cleared ?? 0, triedDay: prev.day } }, stage, weapon };
 }
 

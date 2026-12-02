@@ -13,7 +13,7 @@ import { tonightsRivals } from '../../core/systems/doppelganger';
 import { rentDueDay, rentFor, wealthTax } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
-import { nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
+import { canBring, nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
 import { STAGE_UNLOCK_DAY } from '../../config/stages';
 import { currentLand } from '../../config/worldMap';
 import { MERCHANT } from '../../config/economy';
@@ -85,6 +85,7 @@ export class EveningScene extends Phaser.Scene {
     new Sfx().cue('EVE-01');
     this.core = this.registry.get('core') as GameCore;
     this.busy = false;
+    this.picker = null;
     this.cardCall = false;
     this.cardBtn = null;
     this.toastBox = null;
@@ -651,39 +652,103 @@ export class EveningScene extends Phaser.Scene {
     });
   }
 
-  /** 왕성 잠입: confirm (which sword goes, what failing costs), then the stage in the arena's fight. */
+  /**
+   * 왕성 잠입: the player picks the sword to take from the rack (2026-12-02, user: "전투 들어가기 전에 자신이
+   * 가지고 있는 검을 고를 수 있는 창"), then the stage in the arena's fight. Nothing tells which one counters the
+   * land's foes: that is for the player to find out. The snake line stays home until the king.
+   */
   private askStage() {
-    if (this.busy) return;
+    if (this.busy || this.picker) return;
     const s = this.core.state;
     const st = nextStage(s);
-    const w = stageWeapon(s);
-    if (!st || !w || stageBlock(s)) return;
+    if (!st || !stageWeapon(s) || stageBlock(s)) return;
     this.sfx.click();
-    const data: ModalData = {
-      kind: 'confirm',
-      returnTo: 'Evening',
-      danger: true,
-      title: `${st.id} · ${st.place}`,
-      body: `${st.goal}\n\n들고 갈 검: +${w.level} ${weaponDisplayName(w)}\n경비병 ${st.waves.flat().length}명 · ${st.waves.length}웨이브\n실패하면 이 검이 한 단계 내려간다 · 하루 한 번`,
-      confirmLabel: '잠입한다',
-      cancelLabel: '그만두기',
-      onConfirm: () => this.startStage(),
+    const pick = { id: stageWeapon(s)!.id };
+    const box = (this.picker = this.add.container(0, 0).setDepth(500));
+    const shade = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.72).setInteractive();
+    const pw = PORTRAIT ? W - 40 : 900;
+    const cols = PORTRAIT ? 2 : 4;
+    const cw = (pw - 48 - (cols - 1) * 14) / cols;
+    const ch = PORTRAIT ? 250 : 220;
+    const rows = Math.ceil(s.weapons.length / cols);
+    const ph = 210 + rows * (ch + 14) + 110;
+    const top = H / 2 - ph / 2;
+    const g = this.add.graphics();
+    g.fillStyle(0x140d08, 0.98).fillRoundedRect(W / 2 - pw / 2, top, pw, ph, 18);
+    g.lineStyle(2, 0xd1484c, 1).strokeRoundedRect(W / 2 - pw / 2, top, pw, ph, 18);
+    box.add([shade, g]);
+    box.add(label(this, W / 2, top + 44, `${st.id} · ${st.place}`, 30, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
+    box.add(label(this, W / 2, top + 92, st.goal, 16, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
+    box.add(label(this, W / 2, top + 140, '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 하루 한 번', 15, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
+    const cards: { id: string; frame: Phaser.GameObjects.Graphics; x: number; y: number }[] = [];
+    const paint = () => {
+      for (const c of cards) {
+        const on = c.id === pick.id;
+        c.frame.clear();
+        c.frame.fillStyle(on ? 0x3a1a10 : 0x221710, 1).fillRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
+        c.frame.lineStyle(on ? 4 : 1.5, on ? 0xffb347 : 0x6b4a2a, 1).strokeRoundedRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 12);
+      }
     };
-    this.scene.launch('Modal', data);
-    this.scene.bringToTop('Modal');
-    this.scene.pause();
+    s.weapons.forEach((w, i) => {
+      const x = W / 2 - pw / 2 + 24 + (i % cols) * (cw + 14) + cw / 2;
+      const y = top + 180 + Math.floor(i / cols) * (ch + 14) + ch / 2;
+      const ok = canBring(st, w);
+      const frame = this.add.graphics();
+      cards.push({ id: w.id, frame, x, y });
+      const key = weaponLookTexture(this, { cls: w.cls, element: w.element, level: w.level, special: w.special });
+      const parts: Phaser.GameObjects.GameObject[] = [frame];
+      if (this.textures.exists(key)) {
+        const img = this.add.image(x, y - 30, key);
+        const k = Math.min((cw - 30) / img.width, (ch - 110) / img.height);
+        img.setScale(k).setAlpha(ok ? 1 : 0.35);
+        parts.push(img);
+      }
+      parts.push(label(this, x, y + ch / 2 - 62, `+${w.level}`, 26, ok ? C.goldHi : C.mute, { display: true, weight: 900, origin: [0.5, 0.5] }));
+      parts.push(label(this, x, y + ch / 2 - 28, ok ? weaponDisplayName(w) : '왕 앞에서만 꺼낼 수 있다', 14, ok ? C.text : C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: cw - 16 }));
+      const hit = this.add.rectangle(x, y, cw, ch, 0x000000, 0.001).setInteractive({ useHandCursor: ok });
+      hit.on('pointerup', () => {
+        if (!ok) {
+          this.sfx.denied();
+          return;
+        }
+        this.sfx.click();
+        pick.id = w.id;
+        paint();
+      });
+      parts.push(hit);
+      box.add(parts);
+    });
+    paint();
+    const by = top + ph - 56;
+    const close = () => {
+      box.destroy(true);
+      this.picker = null;
+    };
+    box.add(new Button(this, W / 2 - 150, by, 260, 64, '그만두기', { variant: 'dark', size: 22, onClick: () => close() }));
+    box.add(
+      new Button(this, W / 2 + 150, by, 260, 64, '잠입한다', {
+        variant: 'danger',
+        size: 24,
+        onClick: () => {
+          close();
+          this.startStage(pick.id);
+        },
+      }),
+    );
   }
 
-  private startStage() {
+  private picker: Phaser.GameObjects.Container | null = null;
+
+  private startStage(weaponId?: string) {
     if (this.busy) return;
-    const r = this.core.dispatch({ type: 'STAGE_ENTER' });
+    const r = this.core.dispatch({ type: 'STAGE_ENTER', weaponId });
     if (r.type !== 'stageEntered') return;
     this.busy = true;
     const data: NightData = {
       weapon: { kind: 'weapon', weapon: { ...r.weapon } },
       day: this.core.state.day,
       lineup: [...r.waves.flat(), ...r.summons.flat()],
-      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id },
+      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id, mul: r.mul },
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

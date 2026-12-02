@@ -45,7 +45,7 @@ export interface NightData {
   /** Online duel (2026-11-20): the same fight, against another player instead of AI rivals. */
   online?: MatchInfo;
   /** 왕성 잠입 (2026-12-01): a stage instead of the night; `lineup` is every wave in order. */
-  stage?: { def: StageDef; waves: Doppelganger[][]; summons?: Doppelganger[][]; weaponId: string };
+  stage?: { def: StageDef; waves: Doppelganger[][]; summons?: Doppelganger[][]; weaponId: string; /** 상성: 1, or a scratch for the wrong kind of weapon. */ mul?: number };
 }
 
 type AiState = 'arrive' | 'approach' | 'circle' | 'windup' | 'recover' | 'stagger' | 'dash' | 'dead' | 'remote';
@@ -1426,7 +1426,8 @@ export class NightScene extends Phaser.Scene {
       return;
     }
     const crit = Math.random() < this.sk.critChance;
-    const amount = Math.round(raw * (crit ? CRIT_BASE + this.sk.critDamage : 1));
+    // 상성 (never shown): a weapon that does not counter this land's foes only scratches them
+    const amount = Math.max(1, Math.round(raw * (crit ? CRIT_BASE + this.sk.critDamage : 1) * (this.stage?.mul ?? 1)));
     r.hp -= amount;
     this.damageDealt += amount;
     if (this.stage) this.checkSummons(r);

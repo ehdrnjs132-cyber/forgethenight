@@ -22,20 +22,23 @@ export interface MapLand {
   };
 }
 
+// Nine lands since 2026-12-02 (user: "8 대성당 도시는 그냥 없애 줘, 총 9스테이지로"; tools/art/gen-worldmap.ts
+// kingdom9): from land 3 on each is held by foes of one element and only the counter weapon bites (config/stages
+// LAND_NEEDS) — never shown, the land's look is the clue: water delta, earth mines, fire canyon, ice peaks,
+// thunder plateau, the royal walls (the dog line) and the palace with its serpent banners (the snake line).
 export const KINGDOM_MAP = {
   image: 'kingdom_map',
-  forge: [0.66, 0.91] as [number, number],
+  forge: [0.6, 0.92] as [number, number],
   lands: [
-    { n: 1, name: '대장간 마을', at: [0.37, 0.83], detail: { image: WORLD_MAP.image, start: WORLD_MAP.forge, points: WORLD_MAP.points, road: WORLD_MAP.road, wide: WORLD_MAP.wide } },
-    { n: 2, name: '검은 소나무 숲', at: [0.33, 0.68] },
-    { n: 3, name: '안개 강 삼각주', at: [0.62, 0.575] },
-    { n: 4, name: '폐광 언덕', at: [0.34, 0.47] },
-    { n: 5, name: '붉은 협곡', at: [0.55, 0.375] },
-    { n: 6, name: '얼어붙은 봉우리', at: [0.47, 0.26] },
-    { n: 7, name: '불타는 화산', at: [0.49, 0.19] },
-    { n: 8, name: '백탑 대성당 도시', at: [0.78, 0.175] },
-    { n: 9, name: '왕도 성벽', at: [0.77, 0.12] },
-    { n: 10, name: '왕궁', at: [0.79, 0.047] },
+    { n: 1, name: '대장간 마을', at: [0.28, 0.845], detail: { image: WORLD_MAP.image, start: WORLD_MAP.forge, points: WORLD_MAP.points, road: WORLD_MAP.road, wide: WORLD_MAP.wide } },
+    { n: 2, name: '검은 소나무 숲', at: [0.37, 0.74] },
+    { n: 3, name: '안개 강 삼각주', at: [0.58, 0.62] },
+    { n: 4, name: '폐광 언덕', at: [0.32, 0.5] },
+    { n: 5, name: '붉은 협곡', at: [0.53, 0.42] },
+    { n: 6, name: '얼어붙은 봉우리', at: [0.42, 0.305] },
+    { n: 7, name: '뇌운 고원', at: [0.46, 0.215] },
+    { n: 8, name: '왕도 성벽', at: [0.62, 0.14] },
+    { n: 9, name: '왕궁', at: [0.78, 0.05] },
   ] as MapLand[],
 };
 

@@ -24,7 +24,7 @@ import { NIGHT_ARENA } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
 import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
-import { clearStage, enterStage, failStage, stageSummons, stageWaves, type StageBlock } from './systems/stages';
+import { clearStage, enterStage, failStage, stageSummons, stageWaves, type StageBlock, counterMul } from './systems/stages';
 import type { StageDef } from '../config/stages';
 
 export type Action =
@@ -33,7 +33,7 @@ export type Action =
   | { type: 'COMPLETE_TUTORIAL'; id: TutorialId }
   | { type: 'START_NIGHT' }
   /** 왕성 잠입 (2026-12-01): enter today's stage, then how it ended. */
-  | { type: 'STAGE_ENTER' }
+  | { type: 'STAGE_ENTER'; weaponId?: string }
   | { type: 'STAGE_CLEAR'; id: string }
   | { type: 'STAGE_FAIL'; weaponId: string }
   | ({ type: 'NIGHT_WON'; xp: number } & NightReport)
@@ -89,7 +89,7 @@ export type ActionResult =
   | { type: 'splitPending'; candidates: [EnhanceCandidate, EnhanceCandidate] }
   | { type: 'nightStarted'; weapon: NightWeapon; lineup: Doppelganger[] }
   | { type: 'nightBlocked'; reason: NightBlock }
-  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][] }
+  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][]; mul: number }
   | { type: 'stageBlocked'; reason: StageBlock }
   | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>> }
   | { type: 'stageFailed'; levelBefore: number | null; levelAfter: number | null }
@@ -354,11 +354,11 @@ export class GameCore {
       }
       case 'STAGE_ENTER': {
         if (this.state.pendingSplit) return { type: 'stageBlocked', reason: 'night' };
-        const r = enterStage({ ...this.state, lastEnhance: null });
+        const r = enterStage({ ...this.state, lastEnhance: null }, action.weaponId);
         if (!r.ok) return { type: 'stageBlocked', reason: r.reason };
         this.commit(r.state);
         this.emit('changed', this.state);
-        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage), summons: stageSummons(r.stage) };
+        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage), summons: stageSummons(r.stage), mul: counterMul(r.stage, r.weapon) };
       }
       case 'STAGE_CLEAR': {
         const r = clearStage(this.state, action.id);

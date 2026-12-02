@@ -163,6 +163,15 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
     { speaker: 'morr', text: '보호석이랑 행운석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
     { speaker: 'me', text: '…장사 수완 하나는 왕 못지않으시네요.' },
   ],
+  // the 상성 hint (2026-12-02, user: "상인이 상성이 필요할지도 라며 힌트는 줄 수 있고"): a nudge, never the table
+  9: [
+    { speaker: 'morr', text: '가면은 잘 맞던가? 허허, 다행이구먼.', beat: 'morning' },
+    { speaker: 'morr', text: '그런데 말일세, 왕성으로 갈수록 땅마다 기운이 다르다더군.' },
+    { speaker: 'morr', text: '어떤 놈들은 아무리 세게 내리쳐도 흠집만 난다지 뭔가.' },
+    { speaker: 'me', text: '…그럼 어떻게 해요?' },
+    { speaker: 'morr', text: '물은 불을 끄고, 불은 얼음을 녹이지. 상성이 필요할지도 모르겠어.' },
+    { speaker: 'morr', text: '그 땅이 어떤 땅인지 잘 보고, 맞는 검을 골라 가게.' },
+  ],
 };
 
 // ───────────────────────── 도박꾼의 카드 내기 (user 2026-11-27): the first evening it opens (DAY 7)

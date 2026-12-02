@@ -83,6 +83,23 @@ PROMPTS.kingdom_game =
   'but in exactly the art style of the second reference image: crisp hand-painted fantasy game background art with clean defined shapes and clear outlines, ' +
   'warm purple, pink and gold dusk sky, glowing warm windows, braziers and lanterns, carved stone with gold trim, clear readable silhouettes, sharp and vivid, not blurry. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// nine lands (2026-12-02, user: "8 대성당 도시는 없애 줘, 총 9스테이지" and the 상성 rule — each land from 3 on is
+// held by foes of one element, only the counter weapon bites; never shown, so the land's look is the only clue)
+PROMPTS.kingdom9 =
+  'Redraw the first reference image as the same tall aerial view of one long kingdom between a huge rock cliff on the left and the sea on the right, ' +
+  'in exactly the same crisp hand-painted fantasy game art style and purple-pink-gold dusk colours, seen from high above at a gentle tilt, ' +
+  'but with exactly NINE clearly separate lands stacked from the bottom to the top, each one large, distinct and easy to tell apart, joined by one winding road: ' +
+  '1 at the very bottom a cosy village with a blacksmith forge and glowing furnace; ' +
+  '2 a dark black pine forest; ' +
+  '3 a misty river delta with many water channels, pools and waterfalls (a land of water); ' +
+  '4 rocky brown hills full of old mine entrances, rails, boulders and earth pillars (a land of earth and stone); ' +
+  '5 a red canyon with burning fires, lava cracks and smoke (a land of fire); ' +
+  '6 snowy frozen peaks with glaciers and ice spikes (a land of ice); ' +
+  '7 a dark high plateau under a thunderstorm, purple storm clouds and lightning striking tall stone spires (a land of lightning); ' +
+  '8 huge fortress walls and gatehouses of the royal capital with banners; ' +
+  '9 at the very top a royal palace with golden domes on a mountain peak, a long winding stair, a green serpent emblem on its banners. ' +
+  'No cathedral city, no volcano. Warm glowing windows, braziers and lanterns along the road, clear readable silhouettes, sharp and vivid. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 // land 1's own stage map in the kingdom map's look (2026-12-01, user: "1탄 대장간 마을 그림이 전체 지도와 안 맞아"):
 // a closer view of the same village, the road climbing past the four stage places
 PROMPTS.land1 =
@@ -106,6 +123,7 @@ PROMPTS.land1_wide =
   'Fields and pine trees, a rock cliff along the top edge, the road clearly visible the whole way and never hidden. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  kingdom9: ['public/assets/world/kingdom_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],
   land1_wide: ['public/assets/world/land1_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],
   land1: ['art-samples/kingdom_land1_crop.png', 'public/assets/world/kingdom_dusk.jpg'],
   kingdom_top: ['art-samples/worldmap_kingdom.png'],
