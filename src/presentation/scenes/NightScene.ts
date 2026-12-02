@@ -102,6 +102,8 @@ function fighterOf(scene: Phaser.Scene, hero: Hero): string {
 }
 /** The crescent slash pictures are off (2026-12-02). */
 const NO_SLASH = true;
+/** The arc ribbon drawn along a sword's swing (off since 2026-12-02; the after-images stay). */
+const SWING_RIBBON = false;
 
 const FIST_BY_TEXTURE: Record<string, { fx: number; fy: number }> = {
   ...Object.fromEntries(HEROES.map((h) => [`art-hero_fist${h.suffix}`, h.fist])),
@@ -473,8 +475,12 @@ export class NightScene extends Phaser.Scene {
           trail.closePath();
           trail.fillPath();
         };
-        band(reach * 0.62, reach * 1.08, 0.18);
-        band(reach * 0.86, reach * 1.02, 0.45);
+        // the ribbon is off (2026-12-02, user: the round arc round the swinger "없애 달라고, 칼 휘두르는 건 그대로"):
+        // only the blade and its after-images show the swing
+        if (SWING_RIBBON) {
+          band(reach * 0.62, reach * 1.08, 0.18);
+          band(reach * 0.86, reach * 1.02, 0.45);
+        }
         prev = img.rotation;
         // after-images of the blade itself
         if (this.time.now - ghostAt > 24) {
