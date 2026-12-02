@@ -1096,9 +1096,10 @@ export class ForgeScene extends Phaser.Scene {
       const dot = this.add.graphics();
       dot.fillStyle(OUTCOME_INFO[o].color, 1);
       dot.fillCircle(RIGHT.x + 28, y + 9, 6);
-      label(this, RIGHT.x + 42, y, OUTCOME_INFO[o].name, 16, o === 'destroy' ? C.dangerHi : C.text, { weight: 700 });
+      const nameT = label(this, RIGHT.x + 42, y, OUTCOME_INFO[o].name, 16, o === 'destroy' ? C.dangerHi : C.text, { weight: 700 });
       const delta = o === 'great' ? '+2' : o === 'success' ? '+1' : o === 'keep' ? '±0' : o === 'down' ? '−1' : '영구 소멸';
-      const d = label(this, RIGHT.x + 100, y + 2, delta, 13, o === 'destroy' ? C.danger : C.dim, { weight: 700 });
+      // after the name (English names are wider than the Korean ones)
+      const d = label(this, Math.max(RIGHT.x + 100, nameT.x + nameT.width + 8), y + 2, delta, 13, o === 'destroy' ? C.danger : C.dim, { weight: 700 });
       if (o === 'down') this.downDelta = d;
       this.oddsTexts[o] = label(this, RIGHT.x + RIGHT.w - 20, y, '', 18, o === 'destroy' ? C.dangerHi : C.text, { weight: 900, origin: [1, 0] });
     });

@@ -21,6 +21,7 @@ import { LobbyScene } from './presentation/scenes/LobbyScene';
 import { DuelLobbyScene, myDuelInfo } from './presentation/scenes/DuelLobbyScene';
 import { keepPresence } from './online/presence';
 import { WorldMapScene } from './presentation/scenes/WorldMapScene';
+import { SettingsScene } from './presentation/scenes/SettingsScene';
 import { duel } from './online/duel';
 import { setupInvites } from './presentation/ui/invite';
 import { H, W } from './presentation/theme';
@@ -30,6 +31,8 @@ import { PORTRAIT } from './presentation/layout';
 import { account, noteSeasonBest, seasonBest, submitBest } from './online/account';
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
 import { weaponDisplayName } from './config/swordNames';
+import { loadLanguage } from './i18n';
+import { installDomHook, installTextHook } from './i18n/hooks';
 
 async function fontsReady() {
   const wanted = ['400 18px "Noto Sans KR"', '700 18px "Noto Sans KR"', '900 18px "Noto Sans KR"', '800 18px Cinzel'];
@@ -105,6 +108,10 @@ async function boot() {
   // portrait layout: no "turn your phone sideways" cover
   if (PORTRAIT) document.body.classList.add('portrait-mode');
   await fontsReady();
+  // English (settings › 언어): the dictionary first, then every text and page element goes through it
+  await loadLanguage();
+  installTextHook();
+  installDomHook();
   const core = new GameCore(browserStorage(new URLSearchParams(location.search).get('slot')));
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -119,7 +126,7 @@ async function boot() {
     fps: new URLSearchParams(location.search).has('timer') ? { forceSetTimeOut: true, target: 60 } : undefined,
     physics: { default: 'arcade', arcade: { debug: false } },
     // Lobby sits under Modal in the draw order so its confirm/rules pop-ups appear on top
-    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene, WorldMapScene],
+    scene: [BootScene, LobbyScene, DuelLobbyScene, ForgeScene, NightScene, ModalScene, GameOverScene, ShopScene, SkillScene, EveningScene, KingWrathScene, CardScene, StoryScene, PerkScene, CodexScene, HeroSelectScene, WorldMapScene, SettingsScene],
     callbacks: { preBoot: (g) => g.registry.set('core', core) },
   });
   initBank(game, Sfx.globalMuted);

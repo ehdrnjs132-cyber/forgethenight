@@ -53,6 +53,9 @@ export class LobbyScene extends Phaser.Scene {
     title.setStroke('#140a05', 8).setShadow(0, 4, '#000', 12, true, true);
     label(this, colX, titleY + (PORTRAIT ? 52 : 56), '무기를 강화하는 대장장이', PORTRAIT ? 20 : 20, C.text, { weight: 700, origin: [0.5, 0.5] }).setAlpha(0.85);
 
+    // settings (top left; user 2026-12-02: 언어 tab for the English version)
+    new Button(this, 24 + 64, 40, 128, 48, '⚙ 설정', { variant: 'dark', size: 18, onClick: () => this.openSettings() });
+
     // account (top right)
     this.accountBtn = new Button(this, W - 86, 40, 148, 48, '로그인', { variant: 'dark', size: 18, onClick: () => this.accountAction() });
     this.accountText = label(this, W - 176, 40, '', PORTRAIT ? 17 : 15, C.text, { weight: 700, origin: [1, 0.5] });
@@ -199,6 +202,11 @@ export class LobbyScene extends Phaser.Scene {
 
   private openCodex() {
     this.scene.launch('Codex', { returnTo: 'Lobby' });
+    this.scene.pause();
+  }
+
+  private openSettings() {
+    this.scene.launch('Settings', { returnTo: 'Lobby' });
     this.scene.pause();
   }
 

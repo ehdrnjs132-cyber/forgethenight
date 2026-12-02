@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { C, label } from '../theme';
 import { playSound } from '../audio/bank';
 import { skinBox } from './skin';
+import { t } from '../../i18n';
 
 /**
  * Keyboard hints are not shown on the buttons any more (user 2026-11-30: "단축키 표시 없어도 되고"); the keys
@@ -97,7 +98,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.plate = skinBox(scene, opts.variant === 'gold' ? 'gold' : 'wood', 0, 0, bw, bh);
     const subSize = opts.subSize ?? 12;
     this.main = label(scene, 0, opts.sub ? -Math.round(subSize * 0.75) : 0, text, size, look.text, { weight: 700, origin: [0.5, 0.5] });
-    this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, stripKeys(opts.sub), subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
+    this.subText = opts.sub ? label(scene, 0, size * 0.55 + subSize / 3, stripKeys(t(opts.sub)), subSize, look.sub, { weight: subSize > 12 ? 700 : 400, origin: [0.5, 0.5] }) : null;
     this.add([...(this.plate ? [this.plate] : []), this.bg, this.main, ...(this.subText ? [this.subText] : [])]);
     this.mainSize = size;
     this.subSize = subSize;
@@ -349,9 +350,9 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   setLabel(text: string, sub?: string): this {
-    if (this.main.text === text && (sub === undefined || this.subText?.text === stripKeys(sub))) return this;
+    if (this.main.text === t(text) && (sub === undefined || this.subText?.text === stripKeys(t(sub)))) return this;
     this.main.setText(text);
-    if (this.subText && sub !== undefined) this.subText.setText(stripKeys(sub));
+    if (this.subText && sub !== undefined) this.subText.setText(stripKeys(t(sub)));
     this.fit();
     this.redraw();
     return this;

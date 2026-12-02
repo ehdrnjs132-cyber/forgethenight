@@ -286,10 +286,13 @@ export class ChatBox {
     const d = document.createElement('div');
     const who = document.createElement('span');
     who.textContent = `${l.name}: `;
+    // what players typed stays as typed (English mode translates the rest of the page)
+    who.dataset.raw = '1';
     who.style.color = l.uid === duel.me?.uid ? '#ffd27a' : '#9ad0ff';
     who.style.fontWeight = '900';
     const text = document.createElement('span');
     text.textContent = l.text;
+    text.dataset.raw = '1';
     d.append(who, text);
     return d;
   }

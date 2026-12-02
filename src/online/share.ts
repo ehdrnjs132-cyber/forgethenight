@@ -10,6 +10,7 @@
 // spend the tap's user activation, and the browser then blocks the KakaoTalk pop-up on PC.
 
 import { swordFormIndex } from '../config/swordNames';
+import { t } from '../i18n';
 
 const SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js';
 
@@ -146,20 +147,20 @@ export function kakaoFeed(card: ShareCard) {
   return {
     objectType: 'feed',
     content: {
-      title: card.title,
-      description: card.description,
+      title: t(card.title),
+      description: t(card.description),
       imageUrl: card.imageUrl,
       // the icon fallback is square; the share cards are 2:1
       ...(card.imageUrl.includes('/assets/share/') ? { imageWidth: SHARE_IMAGE.width, imageHeight: SHARE_IMAGE.height } : {}),
       link,
     },
-    buttons: [{ title: '나도 강화하러 가기', link }],
+    buttons: [{ title: t('나도 강화하러 가기'), link }],
   };
 }
 
 /** The one-line brag that goes with the link outside KakaoTalk. */
 export function shareText(card: ShareCard): string {
-  return `${card.title} — ${card.description}`;
+  return `${t(card.title)} — ${t(card.description)}`;
 }
 
 async function copy(text: string): Promise<boolean> {
@@ -197,7 +198,7 @@ export async function shareCard(card: ShareCard): Promise<ShareResult> {
   }
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: card.title, text: shareText(card), url: card.url });
+      await navigator.share({ title: t(card.title), text: shareText(card), url: card.url });
       return 'native';
     } catch (e) {
       if ((e as { name?: string })?.name === 'AbortError') return 'cancelled';
