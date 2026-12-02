@@ -575,5 +575,68 @@
     "seconds": 0.6,
     "influence": 0.75,
     "prompt": "Picking up a sword from the ground: a quick metal scrape and a confident grip with a light ring"
+  },
+  "RUL-01": {
+    "slug": "roulette_offer",
+    "kind": "sfx",
+    "seconds": 2.5,
+    "influence": 0.6,
+    "prompt": "Dark ominous stinger: a sudden deep orchestral hit with a low taiko drum boom and a menacing low brass swell, dread and tension, no voice"
+  },
+  "RUL-02": {
+    "slug": "cock",
+    "kind": "sfx",
+    "seconds": 0.8,
+    "influence": 0.8,
+    "prompt": "Close-up old single-action revolver hammer being cocked back: two crisp mechanical metal clicks, heavy steel, dry, no reverb"
+  },
+  "RUL-03": {
+    "slug": "dry_click",
+    "kind": "sfx",
+    "seconds": 0.6,
+    "influence": 0.8,
+    "prompt": "Revolver trigger pulled on an empty chamber: a single sharp dry metallic click of the hammer falling, very close, tense silence after, no shot"
+  },
+  "RUL-04": {
+    "slug": "gunshot",
+    "kind": "sfx",
+    "seconds": 2.5,
+    "influence": 0.7,
+    "prompt": "One loud old black-powder revolver gunshot inside a large stone throne room: a sharp powerful crack and boom with a long dark echoing reverb tail"
+  },
+  "RUL-05": {
+    "slug": "spin",
+    "kind": "sfx",
+    "seconds": 1.5,
+    "influence": 0.75,
+    "prompt": "A revolver cylinder being spun fast by hand: a rapid ratcheting metallic clicking whirr that slows down and stops with a final click"
+  },
+  "RUL-06": {
+    "slug": "ricochet",
+    "kind": "sfx",
+    "seconds": 1.2,
+    "influence": 0.75,
+    "prompt": "A bullet ricocheting off a heavy gold metal crown: a bright sharp metallic ping and whining ricochet zing flying away"
+  },
+  "RUL-07": {
+    "slug": "king_laugh",
+    "kind": "sfx",
+    "seconds": 2.5,
+    "influence": 0.6,
+    "prompt": "A big fat cruel old king laughing deeply and menacingly, a booming evil belly laugh, echoing in a stone hall"
+  },
+  "RUL-08": {
+    "slug": "fall",
+    "kind": "sfx",
+    "seconds": 2.5,
+    "influence": 0.6,
+    "prompt": "A body collapsing onto a wooden floor with a heavy thud, followed by a deep low dark rumble fading into silence, tragic"
+  },
+  "RUL-09": {
+    "slug": "survive",
+    "kind": "sfx",
+    "seconds": 3,
+    "influence": 0.6,
+    "prompt": "Relief stinger: a held breath released, a warm low orchestral swell resolving into a hopeful major chord with a soft shimmer, no voice"
   }
 }

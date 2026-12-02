@@ -282,6 +282,7 @@ export class RouletteScene extends Phaser.Scene {
     this.tweens.add({ targets: this.cyl, angle: -(this.at * 360) / CHAMBERS, duration: 260, ease: 'Back.easeOut' });
     this.cameras.main.shake(120, 0.004);
     // my empty shot at him: he laughs and takes the gun; his empty shot at me: I live, for now
+    if (who === 'player') this.time.delayedCall(250, () => this.sfx.cue('RUL-07'));
     if (who === 'player') this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 하하하! 빈 약실이다.\n이번엔 내가 겨눌 차례다.', '신은 왕의 편이지.\n어디, 이번엔 내가 쏴 볼까.', '찰칵. 손이 떨리는군.\n후후, 내 차례다.']));
     else this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 쳇, 운 좋은 녀석.\n다시 네 차례다.', '살았군… 아직은.\n당겨라.', '찰칵. 다음엔 어떨까?\n네 차례다.']));
     this.turn = who === 'player' ? 'king' : 'player';
@@ -309,15 +310,17 @@ export class RouletteScene extends Phaser.Scene {
     this.tweens.add({ targets: boom, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
     if (who === 'player') {
       // my shot at the king glances off his crown: he lives, and so does the forge
-      this.sfx.slam();
+      this.time.delayedCall(120, () => this.sfx.cue('RUL-06'));
       this.tweens.add({ targets: this.panel, angle: -2, duration: 90, yoyo: true, repeat: 2 });
       this.time.delayedCall(900, () => {
         this.tweens.add({ targets: boom, alpha: 0, duration: 300 });
+        this.sfx.cue('RUL-07');
         this.talk('…총알이 왕관에 튕겨 나갔다.\n크하하! 재미있었다. 이번 세금은 봐주지.');
         this.time.delayedCall(1600, () => this.end(true));
       });
     } else {
       this.time.delayedCall(250, () => {
+        this.sfx.cue('RUL-08');
         const black = this.add.rectangle(W / 2, H / 2, W, H, 0x000000).setDepth(15).setAlpha(0);
         this.tweens.add({ targets: black, alpha: 0.92, duration: 900 });
         this.time.delayedCall(1100, () => {
@@ -331,6 +334,7 @@ export class RouletteScene extends Phaser.Scene {
   }
 
   private end(lived: boolean) {
+    if (lived) this.sfx.cue('RUL-09');
     this.buttons.forEach((b) => b.destroy());
     this.buttons = [];
     const tall = W < H;

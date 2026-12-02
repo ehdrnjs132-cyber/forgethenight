@@ -184,8 +184,10 @@ export class GameOverScene extends Phaser.Scene {
   private kingOffer(core: GameCore, data: GameOverData) {
     const sfx = new Sfx();
     this.offering = true;
-    sfx.rumble(1.4);
-    sfx.slam();
+    sfx.either('RUL-01', () => {
+      sfx.rumble(1.4);
+      sfx.slam();
+    });
     this.cameras.main.shake(600, 0.018);
     this.cameras.main.flash(220, 120, 0, 0);
     const tall = W < H;

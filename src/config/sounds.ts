@@ -126,6 +126,16 @@ export const SOUNDS: readonly SoundDef[] = [
   S('DUL-07-throw', 'weapon_throw', '무기 던지기'),
   S('DUL-08-stick', 'weapon_stick', '던진 무기가 땅에 박힘'),
   S('DUL-09-pickup', 'weapon_pickup', '무기 줍기'),
+  // ── the king's Russian roulette (2026-12-02)
+  S('RUL-01', 'roulette_offer', '왕의 룰렛 제안 (패배 화면이 흔들릴 때)'),
+  S('RUL-02', 'cock', '리볼버 해머 당기기 (방아쇠 전)'),
+  S('RUL-03', 'dry_click', '빈 약실 (찰칵)'),
+  S('RUL-04', 'gunshot', '총소리 (탕)'),
+  S('RUL-05', 'spin', '실린더 돌리기'),
+  S('RUL-06', 'ricochet', '총알이 왕관에 튕김'),
+  S('RUL-07', 'king_laugh', '왕의 웃음 (빈 약실 뒤)'),
+  S('RUL-08', 'fall', '쓰러짐 (내가 맞았을 때)'),
+  S('RUL-09', 'survive', '살아남음'),
 ];
 
 export const SOUND_BY_ID: Readonly<Record<string, SoundDef>> = Object.fromEntries(SOUNDS.map((s) => [s.id, s]));

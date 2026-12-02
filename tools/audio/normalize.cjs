@@ -22,6 +22,10 @@ const TARGETS = [
   [/^DUL-02$/, -19],
   [/^DUL-10-crit$/, -14],
   [/^DUL-0[6-9]/, -22], // duel stings and throw sounds: present but never blaring (2026-11-30)
+  // the king's roulette (2026-12-02): the shot loudest, the clicks close and dry, the rest under them
+  [/^RUL-04$/, -14],
+  [/^RUL-0[2356]$/, -18],
+  [/^RUL-/, -20],
   [/^BGM-04$/, -26], // quiet night bed
   [/^AMB-02$/, -32],
 ];
