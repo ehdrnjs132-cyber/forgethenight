@@ -1702,7 +1702,7 @@ export class ForgeScene extends Phaser.Scene {
       const more = GOD_HAMMER.unlockRents - g.rentsPaid;
       return more > 0 ? `\n\n세금을 ${more}번 더 내면 「신의 망치」가 열린다.` : '';
     }
-    if (g.rentsPaid === GOD_HAMMER.unlockRents) return `\n\n⚡ 「신의 망치」가 열렸다! 고른 강화 한 번이 성공·대성공이면 단숨에 +5.\n충전 ${g.charges}/${godHammerCap(s)} · 세금을 낼 때마다 1회 충전`;
+    if (g.rentsPaid === GOD_HAMMER.unlockRents) return `\n\n⚡ 「신의 망치」가 열렸다! 고른 강화 한 번은 절대 실패·파괴되지 않고 +1, 40% 확률로 단숨에 +5.\n충전 ${g.charges}/${godHammerCap(s)} · 세금을 낼 때마다 1회 충전`;
     return `\n\n⚡ 신의 망치 충전 ${g.charges}/${godHammerCap(s)}`;
   }
 
@@ -1723,7 +1723,7 @@ export class ForgeScene extends Phaser.Scene {
     }
     this.sfx.click();
     const armed = godHammer(this.core.state).armed;
-    this.toast(armed ? '신의 망치: 다음 강화가 성공·대성공이면 +5 · 결과와 관계없이 충전 1회 사용' : '신의 망치를 쓰지 않습니다', armed ? DIRECTION_INFO.odds.color : C.mute);
+    this.toast(armed ? '신의 망치: 다음 강화는 실패·파괴 없이 +1 · 40% 확률로 +5 · 충전 1회 사용' : '신의 망치를 쓰지 않습니다', armed ? DIRECTION_INFO.odds.color : C.mute);
   }
 
   /** 불사조의 모루: this weapon is the one revived if it breaks (or stop protecting it). */
@@ -2096,7 +2096,7 @@ export class ForgeScene extends Phaser.Scene {
           this.toast(`강화 보호석 발동 · ${r.protectedFrom === 'destroy' ? '파괴' : '하락'}을 막았습니다`, ITEMS.protect.color);
         else if (r.phoenix !== null) this.toast(`불사조의 모루 · 무기가 +${r.phoenix}으로 되살아났습니다 (오늘 남은 복구 ${phoenixLeft(this.core.state)}회)`, DIRECTION_INFO.insure.color);
         else if (r.divine) this.toast(`신의 망치 발동 · +${DIVINE_STEP}!`, DIRECTION_INFO.odds.color);
-        else if (r.godHammer) this.toast('신의 망치가 빗나갔다 · 성공이 아니어서 충전만 1회 썼습니다', C.mute);
+        else if (r.godHammer) this.toast('신의 망치 · +1 (이번엔 +5가 터지지 않았다)', DIRECTION_INFO.odds.color);
         else if (r.miracle) this.toast('기적의 불꽃 · 성공이 대성공으로 바뀌었습니다', DIRECTION_INFO.odds.color);
         else if (r.refund > 0) this.toast(`파편 줍기 · ${r.refund.toLocaleString()}G를 돌려받았습니다`, DIRECTION_INFO.insure.color);
         else if (r.nextFree) this.toast('몰아치기 · 3연속 성공! 다음 강화는 무료', DIRECTION_INFO.speed.color);

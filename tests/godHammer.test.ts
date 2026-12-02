@@ -14,7 +14,7 @@ const armed = (s: GameState, charges = 1): GameState => ({ ...s, godHammer: { re
 
 describe('신의 망치: unlocking and charging', () => {
   it('opens on the second paid rent with one charge; each later rent adds one, up to the cap', () => {
-    expect(GOD_HAMMER).toEqual({ unlockRents: 2, cap: 1 });
+    expect(GOD_HAMMER).toEqual({ unlockRents: 2, cap: 1, bigChance: 0.4 });
     let s = runWith([{}]);
     s = countRentPaid(s, 8);
     expect(godHammerUnlocked(s)).toBe(false);
@@ -58,48 +58,34 @@ describe('신의 망치: the chosen strike', () => {
     expect(r.ok && godHammer(r.state).armed).toBe(true);
   });
 
-  it('a success or a great success lands at +5; the charge is spent', () => {
-    for (const force of ['success', 'great'] as const) {
-      const s = armed(runWith([{ level: 7 }]));
-      // force skips the hammer (scripted strikes); roll for real with a seed that gives `force`
-      const seed = seedFor(s, force);
-      const r = enhance({ ...s, rng: seed }, 'w1');
+  it('never fails or breaks: +5 about 40% of the time, otherwise +1; the charge is spent (2026-12-02)', () => {
+    const base = { ...runWith([{ level: 9 }]), gold: 1e9 };
+    let big = 0;
+    const N = 400;
+    for (let seed = 1; seed <= N; seed++) {
+      const r = enhance({ ...armed(base), rng: seed }, 'w1');
       if (!r.ok) throw new Error(r.blocked);
-      expect(r.result.outcome).toBe('great');
-      expect(r.result.divine).toBe(true);
-      expect(r.result.godHammer).toBe(true);
-      expect(r.state.weapons[0].level).toBe(12);
-      expect(godHammer(r.state)).toMatchObject({ charges: 0, armed: false });
-    }
-  });
-
-  it('keep, drop or destruction happen as rolled, and the charge is still spent', () => {
-    for (const force of ['keep', 'down', 'destroy'] as const) {
-      const s = armed(runWith([{ level: 7 }]));
-      const r = enhance({ ...s, rng: seedFor(s, force) }, 'w1');
-      if (!r.ok) throw new Error(r.blocked);
-      expect(r.result.outcome).toBe(force);
-      expect(r.result.divine).toBe(false);
       expect(r.result.godHammer).toBe(true);
       expect(godHammer(r.state)).toMatchObject({ charges: 0, armed: false });
+      if (r.result.divine) {
+        big++;
+        expect(r.result.outcome).toBe('great');
+        expect(r.state.weapons[0].level).toBe(14);
+      } else {
+        expect(r.result.outcome).toBe('success');
+        expect(r.state.weapons[0].level).toBe(10);
+      }
     }
+    expect(big / N).toBeGreaterThan(0.33);
+    expect(big / N).toBeLessThan(0.47);
   });
 
   it('never goes past the enhancement cap', () => {
     const s = armed({ ...runWith([{ level: MAX_LEVEL - 2 }]), gold: 1e13 }); // +98 strikes are expensive
-    const r = enhance({ ...s, rng: seedFor(s, 'success') }, 'w1');
-    expect(r.ok && r.state.weapons[0].level).toBe(MAX_LEVEL);
-  });
-
-  it('rolls exactly like an unarmed strike (one roll, no extra draw)', () => {
-    const base = runWith([{ level: 9 }]);
-    for (let seed = 1; seed <= 40; seed++) {
-      const plain = enhance({ ...base, rng: seed }, 'w1');
-      const god = enhance({ ...armed(base), rng: seed }, 'w1');
-      if (!plain.ok || !god.ok) throw new Error();
-      expect(god.state.rng).toBe(plain.state.rng);
-      const up = plain.result.outcome === 'success' || plain.result.outcome === 'great';
-      expect(god.result.outcome).toBe(up ? 'great' : plain.result.outcome);
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = enhance({ ...s, rng: seed }, 'w1');
+      expect(r.ok && r.state.weapons[0].level).toBeLessThanOrEqual(MAX_LEVEL);
+      expect(r.ok && r.state.weapons[0].level).toBeGreaterThan(MAX_LEVEL - 2);
     }
   });
 
@@ -124,12 +110,3 @@ describe('신의 망치: the chosen strike', () => {
     expect(core.dispatch({ type: 'TOGGLE_GOD_HAMMER' })).toEqual({ type: 'godHammerBlocked', reason: 'empty' });
   });
 });
-
-/** A seed whose first roll for `s.weapons[0]` gives `outcome` (search, deterministic). */
-function seedFor(s: GameState, outcome: string): number {
-  for (let seed = 1; seed < 20_000; seed++) {
-    const r = enhance({ ...s, rng: seed, godHammer: undefined }, s.weapons[0].id);
-    if (r.ok && r.result.outcome === outcome) return seed;
-  }
-  throw new Error(`no seed for ${outcome}`);
-}

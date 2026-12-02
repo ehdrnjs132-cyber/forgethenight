@@ -12,7 +12,7 @@ import { isTutorialDone } from './tutorial';
 import { apprenticeFree, consume, enhanceCostFor, festivalToday, isArmed, sellPrice } from './economy';
 import { skillTotals } from './skills';
 import { MASTER_DESTROY_MUL, type EnhanceItem } from '../../config/economy';
-import { DIVINE_STEP } from '../../config/forgeSkills';
+import { DIVINE_STEP, GOD_HAMMER } from '../../config/forgeSkills';
 import { REFUND_CAP } from '../../config/skillTree';
 import { spendGodHammer } from './godHammer';
 import { logOutcome, logStrike } from './dayLog';
@@ -223,8 +223,8 @@ function apply(prepared: Prepared, cand: EnhanceCandidate): { state: GameState; 
   let outcome: Outcome = protectedFrom ? 'keep' : cand.outcome;
   let newLevel = protectedFrom ? before.level : cand.level;
   const upward = outcome === 'success' || outcome === 'great';
-  // 신의 망치 (chosen one-shot): the strike rolled as usual; a success or great success lands at +5
-  const godHammer = prepared.godHammer === true && upward;
+  // 신의 망치 (chosen one-shot): its own roll (enhance) — +5 when it lands big, else a plain +1
+  const godHammer = prepared.godHammer === true && upward && cand.divine;
   if (godHammer) {
     newLevel = Math.min(MAX_LEVEL, before.level + DIVINE_STEP);
     outcome = 'great'; // shown like the old 신의 망치: the great-success beat with its own banner
@@ -333,6 +333,14 @@ export function enhance(prev: GameState, weaponId: string, opts: EnhanceOptions 
     const second = rollCandidate(p.state, p.before, p.row, p.rng);
     if (candidateScore(second) > candidateScore(cand)) cand = second;
     p.doubled = true;
+  }
+  // 신의 망치 (2026-12-02): no fail, no break — +5 at GOD_HAMMER.bigChance, otherwise +1
+  if (p.godHammer) {
+    const big = p.rng.next() < GOD_HAMMER.bigChance;
+    const lv = p.before.level;
+    cand = big
+      ? { rolled: 'great', outcome: 'great', level: Math.min(MAX_LEVEL, lv + DIVINE_STEP), miracle: false, divine: true }
+      : { rolled: 'success', outcome: 'success', level: Math.min(MAX_LEVEL, lv + 1), miracle: false, divine: false };
   }
   p.state = { ...p.state, rng: p.rng.state };
   const r = apply(p, cand);
