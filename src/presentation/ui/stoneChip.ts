@@ -3,7 +3,9 @@ import { ITEMS, type EnhanceItem } from '../../config/economy';
 import { C, css, label } from '../theme';
 import { shapeTexture } from './bake';
 
-const SHORT: Record<EnhanceItem, string> = { protect: '보호석', master: '행운석' };
+/** A switchable stone, or the time stone (a one-tap undo, 2026-12-02). */
+export type ChipItem = EnhanceItem | 'timeStone';
+const SHORT: Record<ChipItem, string> = { protect: '보호석', master: '행운석', timeStone: '역행석' };
 
 /** A small on/off switch for an enhancement stone, showing how many are owned. (x, y) is the top-left. */
 export class StoneChip extends Phaser.GameObjects.Container {
@@ -20,7 +22,7 @@ export class StoneChip extends Phaser.GameObjects.Container {
     y: number,
     private readonly cw: number,
     private readonly ch: number,
-    readonly item: EnhanceItem,
+    readonly item: ChipItem,
     onClick: () => void,
   ) {
     super(scene, x + cw / 2, y + ch / 2);

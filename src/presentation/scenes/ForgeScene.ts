@@ -1065,6 +1065,8 @@ export class ForgeScene extends Phaser.Scene {
       const chip = new StoneChip(this, 64 + i * 100, PB.stonesY - 16, 94, 32, item, () => this.toggleStone(item));
       this.stoneChips.push(chip);
     });
+    // the time stone in the third place (where the old 장인석 was; 2026-12-02, user: "시간 역행석 샀는데 사용을 못 해")
+    this.stoneChips.push(new StoneChip(this, 64 + ENHANCE_ITEMS.length * 100, PB.stonesY - 16, 94, 32, 'timeStone', () => this.useTimeStone()));
     // sub: ' ' so the sub line exists (cost, price, weapon) and can be filled in by renderOdds
     // the action row (2026-11-27): 판매 · [ 강화 ] — the big button on the right, under the thumb;
     // no 장착 (the best weapon always goes into a fight)
@@ -1117,6 +1119,7 @@ export class ForgeScene extends Phaser.Scene {
       const chip = new StoneChip(this, RIGHT.x + 20 + i * 94, warnY + 122, 88, 34, item, () => this.toggleStone(item));
       this.stoneChips.push(chip);
     });
+    this.stoneChips.push(new StoneChip(this, RIGHT.x + 20 + ENHANCE_ITEMS.length * 94, warnY + 122, 88, 34, 'timeStone', () => this.useTimeStone()));
 
     this.enhanceBtn = new Button(this, RIGHT.x + RIGHT.w / 2, RIGHT.y + 444, 276, 72, '강화', {
       variant: 'gold',
@@ -1647,17 +1650,23 @@ export class ForgeScene extends Phaser.Scene {
   /** Stone chips, the time-stone button and the merchant button. */
   private renderItems() {
     const s = this.core.state;
-    const anyStone = ENHANCE_ITEMS.some((i) => itemCount(s, i) > 0);
+    const anyStone = ENHANCE_ITEMS.some((i) => itemCount(s, i) > 0) || itemCount(s, 'timeStone') > 0;
     this.stoneTitle.setVisible(anyStone);
+    const undoable = canUndo(s) === null && !this.animating;
     this.stoneChips.forEach((chip) => {
       const n = itemCount(s, chip.item);
       chip.setVisible(anyStone);
+      if (chip.item === 'timeStone') {
+        // tappable whenever one is owned; it glows while there is a strike to undo
+        chip.set(n, false, !this.animating && n > 0);
+        chip.setHighlight(undoable);
+        return;
+      }
       chip.set(n, isArmed(s, chip.item), !this.animating && n > 0);
       chip.setHighlight(n > 0 && !this.core.hasSeen(STONE_HINT_ID));
     });
-    const undoable = canUndo(s) === null && !this.animating;
-    this.undoBtn.setVisible(undoable);
-    if (undoable) this.undoBtn.setLabel(`⟲ 시간 역행석 사용 (보유 ${itemCount(s, 'timeStone')})`);
+    // the old one-line button under the anvil is replaced by the chip
+    this.undoBtn.setVisible(false);
     this.shopBtn.setVisible(merchantHere(s));
     const pts = s.player.skillPoints;
     // stars are learned only after sunset (user 2026-11-27): in the forge the tree is a preview, so no "buy now" pulse
@@ -1741,6 +1750,18 @@ export class ForgeScene extends Phaser.Scene {
     this.core.dispatch({ type: 'TOGGLE_ITEM', item });
     const on = isArmed(this.core.state, item);
     this.toast(on ? `${ITEMS[item].name}: 다음 강화 한 번에 쓰고 사라집니다` : `${ITEMS[item].name}: 사용하지 않습니다`, on ? ITEMS[item].color : C.mute);
+  }
+
+  /** The time-stone chip: undo the strike just made, or say why it cannot. */
+  private useTimeStone() {
+    if (this.animating) return;
+    const why = canUndo(this.core.state);
+    if (why) {
+      this.sfx.denied();
+      this.toast(why === 'no-stone' ? '시간 역행석이 없습니다 · 상인 모르가 두 번 올 때마다 가져옵니다' : '되돌릴 강화가 없습니다 · 강화 직후에 누르면 직전 강화 한 번을 되돌립니다', C.mute);
+      return;
+    }
+    this.undo();
   }
 
   private undo() {
