@@ -1,18 +1,22 @@
-// The king's Russian roulette (user 2026-12-02, sample): after DAY 20, a player who cannot pay the rent is
-// offered one last game by the king instead of dying outright. One bullet, six chambers; the player and the
-// king take turns. On the player's turn: pull the trigger, or spin the cylinder once per game and then pull.
-// The king pulls on his own turn. If the shot comes on his turn the bullet glances off his crown and he
-// spares the forge; if it comes on the player's, the run ends.
+// The king's Russian roulette (user 2026-12-02): from DAY 20, a run ended by an unpaid tax gets one last
+// game, once a run — the king offers it on the game-over screen (GameOverScene.kingOffer). One bullet, six
+// chambers; the player and the king take turns. On the player's turn: pull the trigger, or spin the cylinder
+// once per game and then pull. The king pulls on his own turn. If the shot comes on his turn the bullet
+// glances off his crown and he waives the tax (the run comes back); on the player's, the run stays lost.
+// The picture shows the gun on the player on their turn, and the player's gun on the king on his.
 //
-// SAMPLE: opened with `?roulette` (see BootScene) and not yet wired into the real unpaid-rent death; the end
-// screen offers "again" and "lobby".
+// `?roulette` (BootScene) opens a sample game whose result counts for nothing.
 import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import { Sfx } from '../audio/sfx';
 import { drawKing } from '../fx/kingArt';
 import { FONT, H, W, label } from '../theme';
+import type { GameCore } from '../../core/game';
+import type { GameOverSummary } from '../../core/state/types';
 
 const CHAMBERS = 6;
+/** Where the chambers sit on the painted cylinder: `ring` = their distance from the centre (share of R), `size` = the cylinder's share of the picture. */
+const CYL_ART = { ring: 0.58, size: 0.97 };
 type Turn = 'player' | 'king';
 
 export class RouletteScene extends Phaser.Scene {
@@ -30,14 +34,23 @@ export class RouletteScene extends Phaser.Scene {
   private odds!: Phaser.GameObjects.Text;
   private turnTag!: Phaser.GameObjects.Text;
   private buttons: Phaser.GameObjects.Container[] = [];
-  private king!: Phaser.GameObjects.Container;
-  private kingScale = 1;
+  private panel!: Phaser.GameObjects.Container;
+  private pics: Partial<Record<Turn, Phaser.GameObjects.Image>> = {};
+  private R = 130;
+  private real: { summary: GameOverSummary } | null = null;
 
   constructor() {
     super('Roulette');
   }
 
-  create() {
+  preload() {
+    // the painted pictures (Higgsfield, 2026-12-02); without them the drawn king and cylinder stand in
+    for (const k of ['aim_me', 'aim_king', 'cylinder']) if (!this.textures.exists(`art-roulette_${k}`)) this.load.image(`art-roulette_${k}`, `assets/world/roulette_${k}.jpg`);
+  }
+
+  create(data?: { summary?: GameOverSummary }) {
+    // from the game-over screen (a real unpaid tax) the result counts; from `?roulette` it is the sample
+    this.real = data?.summary ? { summary: data.summary } : null;
     bindMusic(this, 'BGM-05', null);
     this.bullet = Phaser.Math.Between(0, CHAMBERS - 1);
     this.at = 0;
@@ -48,77 +61,96 @@ export class RouletteScene extends Phaser.Scene {
     this.over = false;
     this.holes = [];
     this.buttons = [];
+    this.pics = {};
     const tall = W < H;
     const big = tall ? 1.25 : 1;
 
-    // ── the room: black, a red glow behind the king, a table edge
     this.add.rectangle(W / 2, H / 2, W, H, 0x050304);
     if (this.textures.exists('art-king_bg')) {
-      const bg = this.add.image(W / 2, H / 2, 'art-king_bg').setAlpha(0.35);
+      const bg = this.add.image(W / 2, H / 2, 'art-king_bg').setAlpha(0.25);
       bg.setScale(Math.max(W / bg.width, H / bg.height));
     }
-    const kingY = tall ? H * 0.36 : H * 0.62;
-    const kingX = tall ? W / 2 : W * 0.27;
-    const glow = this.add.graphics();
-    for (let i = 20; i >= 1; i--) glow.fillStyle(0x6a0606, 0.02).fillEllipse(kingX, kingY - 120, 200 + i * 40, 160 + i * 30);
-    this.kingScale = Math.min(W / 1280, H / 720) * (tall ? 0.62 : 0.5);
-    const { king, rim } = drawKing(this, kingX, kingY);
-    king.setScale(this.kingScale);
-    this.king = king;
-    this.tweens.add({ targets: rim, alpha: { from: 0.6, to: 1 }, duration: 900, yoyo: true, repeat: -1 });
-    const table = this.add.graphics();
-    const tableY = tall ? H * 0.5 : H * 0.8;
-    table.fillStyle(0x1a0f0a, 1).fillRect(0, tableY, W, H - tableY);
-    table.fillStyle(0x3a2216, 1).fillRect(0, tableY, W, 6);
 
-    label(this, W / 2, tall ? H * 0.045 : 36, '왕의 룰렛', 34 * big, 0xff4a3a, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 8);
-    label(this, W / 2, tall ? H * 0.075 : 70, '탄환 하나 · 약실 여섯 · 번갈아 당긴다', 18 * big, 0xb8a8a0, { weight: 700, origin: [0.5, 0.5] });
+    // ── the picture: the gun on me (my turn) or the gun on the king (his turn). Phone: the top square; PC: the left.
+    const P = tall ? W : H - 96;
+    const px = tall ? W / 2 : 40 + P / 2;
+    const py = tall ? 92 + P / 2 : 72 + P / 2;
+    this.panel = this.add.container(px, py);
+    const painted = this.textures.exists('art-roulette_aim_me') && this.textures.exists('art-roulette_aim_king');
+    if (painted) {
+      for (const [turn, key] of [['player', 'art-roulette_aim_me'], ['king', 'art-roulette_aim_king']] as const) {
+        const img = this.add.image(0, 0, key);
+        img.setScale(P / Math.max(img.width, img.height)).setAlpha(turn === 'player' ? 1 : 0);
+        img.setData('base', img.scale);
+        this.pics[turn] = img;
+        this.panel.add(img);
+      }
+    } else {
+      const { king } = drawKing(this, 0, P * 0.22);
+      king.setScale((P / 1280) * 1.6);
+      this.panel.add(king);
+    }
+    // dark edges so the picture sinks into the room, and a band at its foot for the king's words
+    const shade = this.add.graphics();
+    for (let i = 0; i < 12; i++) shade.lineStyle(18, 0x050304, 0.1).strokeRect(-P / 2 + i * 9, -P / 2 + i * 9, P - i * 18, P - i * 18);
+    for (let i = 0; i < 20; i++) shade.fillStyle(0x050304, 0.04 + i * 0.02).fillRect(-P / 2, P / 2 - 200 + i * 10, P, 10);
+    this.panel.add(shade);
+    // the picture's zoom-in on a turn change stays inside its square
+    this.panel.setMask(this.make.graphics({}, false).fillStyle(0xffffff).fillRect(px - P / 2, py - P / 2, P, P).createGeometryMask());
 
-    // the king's words
-    const sayX = tall ? W / 2 : W * 0.27;
-    const sayY = tall ? H * 0.125 : 130;
+    label(this, W / 2, tall ? 34 : 30, '왕의 룰렛', 34 * big, 0xff4a3a, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 8).setDepth(12);
+    label(this, W / 2, tall ? 70 : 60, '탄환 하나 · 약실 여섯 · 번갈아 당긴다', 18 * big, 0xb8a8a0, { weight: 700, origin: [0.5, 0.5] }).setDepth(12);
+
+    // the king's words, at the foot of the picture
     this.say = this.add
-      .text(sayX, sayY, '', { fontFamily: FONT, fontSize: `${Math.round(24 * big)}px`, fontStyle: '900', color: '#ffd8c8', stroke: '#000000', strokeThickness: 7, align: 'center', wordWrap: { width: tall ? W - 80 : W * 0.48 }, resolution: 2 })
+      .text(px, py + P / 2 - (tall ? 80 : 64), '', { fontFamily: FONT, fontSize: `${Math.round(24 * big)}px`, fontStyle: '900', color: '#ffd8c8', stroke: '#000000', strokeThickness: 7, align: 'center', wordWrap: { width: P - 60 }, resolution: 2 })
       .setOrigin(0.5)
       .setDepth(10);
 
-    // ── the revolver's cylinder (seen from behind): six chambers, the one at the top is under the hammer
-    const cx = tall ? W / 2 : W * 0.72;
-    const cy = tall ? H * 0.64 : H * 0.42;
-    const R = tall ? 150 : 120;
+    // ── the cylinder seen from behind; the chamber at the top is under the hammer. Phone: under the picture; PC: right.
+    const top = tall ? py + P / 2 : 0;
+    const room = H - top;
+    const cx = tall ? W / 2 : (40 + P + W) / 2;
+    const cy = tall ? top + room * 0.4 : H * 0.44;
+    const R = tall ? Math.min(140, room * 0.22) : 130;
+    this.R = R;
     this.cyl = this.add.container(cx, cy);
-    const body = this.add.graphics();
-    body.fillStyle(0x0c0c0e, 1).fillCircle(0, 0, R + 14);
-    body.fillStyle(0x4a4a52, 1).fillCircle(0, 0, R);
-    body.lineStyle(4, 0x8a8a96, 1).strokeCircle(0, 0, R);
-    // flutes between the chambers
-    for (let i = 0; i < CHAMBERS; i++) {
-      const a = ((i + 0.5) / CHAMBERS) * Math.PI * 2 - Math.PI / 2;
-      body.fillStyle(0x2a2a30, 1).fillCircle(Math.cos(a) * R, Math.sin(a) * R, R * 0.16);
+    if (this.textures.exists('art-roulette_cylinder')) {
+      const img = this.add.image(0, 0, 'art-roulette_cylinder');
+      img.setScale((2 * R) / (Math.min(img.width, img.height) * CYL_ART.size));
+      const m = this.make.graphics({}, false).fillStyle(0xffffff).fillCircle(cx, cy, R * 1.02);
+      img.setMask(m.createGeometryMask());
+      this.cyl.add(img);
+    } else {
+      const body = this.add.graphics();
+      body.fillStyle(0x0c0c0e, 1).fillCircle(0, 0, R + 14);
+      body.fillStyle(0x4a4a52, 1).fillCircle(0, 0, R);
+      body.lineStyle(4, 0x8a8a96, 1).strokeCircle(0, 0, R);
+      for (let i = 0; i < CHAMBERS; i++) {
+        const a = ((i + 0.5) / CHAMBERS) * Math.PI * 2 - Math.PI / 2;
+        body.fillStyle(0x2a2a30, 1).fillCircle(Math.cos(a) * R, Math.sin(a) * R, R * 0.16);
+      }
+      body.fillStyle(0x1a1a1e, 1).fillCircle(0, 0, R * 0.18);
+      this.cyl.add(body);
     }
-    body.fillStyle(0x1a1a1e, 1).fillCircle(0, 0, R * 0.18);
-    body.fillStyle(0x6a6a74, 1).fillCircle(0, 0, R * 0.08);
-    this.cyl.add(body);
     for (let i = 0; i < CHAMBERS; i++) {
       const a = (i / CHAMBERS) * Math.PI * 2 - Math.PI / 2;
-      const h = this.add.graphics({ x: Math.cos(a) * R * 0.6, y: Math.sin(a) * R * 0.6 });
-      this.drawHole(h, R * 0.2, false);
+      const h = this.add.graphics({ x: Math.cos(a) * R * CYL_ART.ring, y: Math.sin(a) * R * CYL_ART.ring });
+      this.drawHole(h, this.holeR(), false);
       this.holes.push(h);
       this.cyl.add(h);
     }
-    // the hammer: a red notch above the top chamber (does not turn)
-    const ham = this.add.graphics({ x: cx, y: cy - R - 22 });
-    ham.fillStyle(0xff3a2a, 1).fillTriangle(-18, -16, 18, -16, 0, 12);
-    this.odds = label(this, cx, cy + R + (tall ? 46 : 38), '', 24 * big, 0xffe0a0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 6);
-    this.turnTag = label(this, cx, cy - R - (tall ? 64 : 56), '', 26 * big, 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 7);
+    const ham = this.add.graphics({ x: cx, y: cy - R - 18 });
+    ham.fillStyle(0xff3a2a, 1).fillTriangle(-16, -14, 16, -14, 0, 10);
+    this.odds = label(this, cx, cy + R + (tall ? 40 : 40), '', 24 * big, 0xffe0a0, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 6);
+    this.turnTag = label(this, cx, cy - R - (tall ? 52 : 56), '', 26 * big, 0xffffff, { weight: 900, origin: [0.5, 0.5] }).setStroke('#000000', 7);
 
     // ── buttons (the player's turn)
-    const by = tall ? H * 0.86 : H * 0.84;
+    const by = tall ? H - Math.max(70, room * 0.14) : H * 0.86;
     const bw = tall ? 300 : 230;
     const gap = tall ? 330 : 250;
-    const bx = tall ? W / 2 : W * 0.72;
-    this.buttons.push(this.button(bx - gap / 2, by, bw, '방아쇠 당기기', 0xb02018, () => this.pull('player')));
-    this.buttons.push(this.button(bx + gap / 2, by, bw, '실린더 돌리기', 0x3a4a6a, () => this.spin()));
+    this.buttons.push(this.button(cx - gap / 2, by, bw, '방아쇠 당기기', 0xb02018, () => this.pull('player')));
+    this.buttons.push(this.button(cx + gap / 2, by, bw, '실린더 돌리기', 0x3a4a6a, () => this.spin()));
 
     this.refresh();
     this.talk('세금 대신… 목숨을 걸어 보겠나?\n탄환은 하나. 네가 먼저 당겨라.');
@@ -127,8 +159,28 @@ export class RouletteScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.pull('player'));
   }
 
+  /** Whose turn the picture shows: the gun on me, or on the king. */
+  private showTurn(turn: Turn) {
+    const on = this.pics[turn];
+    const off = this.pics[turn === 'player' ? 'king' : 'player'];
+    if (!on || !off) return;
+    const base = on.getData('base') as number;
+    this.tweens.killTweensOf(on);
+    this.tweens.killTweensOf(off);
+    off.setScale(off.getData('base') as number);
+    on.setScale(base * 1.06);
+    this.tweens.add({ targets: on, alpha: 1, duration: 450 });
+    this.tweens.add({ targets: off, alpha: 0, duration: 450 });
+    this.tweens.add({ targets: on, scale: base, duration: 900, ease: 'Cubic.easeOut' });
+  }
+
   private drawHole(g: Phaser.GameObjects.Graphics, r: number, spent: boolean) {
     g.clear();
+    if (this.textures.exists('art-roulette_cylinder')) {
+      // the painting has the chambers: a spent one gets a dark cross
+      if (spent) g.fillStyle(0x000000, 0.55).fillCircle(0, 0, r).lineStyle(5, 0xc02a1a, 0.9).lineBetween(-r * 0.6, -r * 0.6, r * 0.6, r * 0.6).lineBetween(-r * 0.6, r * 0.6, r * 0.6, -r * 0.6);
+      return;
+    }
     g.fillStyle(0x050506, 1).fillCircle(0, 0, r);
     g.lineStyle(3, spent ? 0x3a3a40 : 0x9a9aa6, 1).strokeCircle(0, 0, r);
     if (spent) g.lineStyle(3, 0x5a1a14, 1).lineBetween(-r * 0.6, -r * 0.6, r * 0.6, r * 0.6).lineBetween(-r * 0.6, r * 0.6, r * 0.6, -r * 0.6);
@@ -195,7 +247,7 @@ export class RouletteScene extends Phaser.Scene {
   }
 
   private holeR() {
-    return (W < H ? 150 : 120) * 0.2;
+    return this.R * 0.22;
   }
 
   /** Whoever's turn it is pulls the trigger on the chamber under the hammer. */
@@ -230,6 +282,7 @@ export class RouletteScene extends Phaser.Scene {
     if (who === 'player') this.talk(Phaser.Utils.Array.GetRandom(['…찰칵. 살았군.\n이번엔 내 차례다.', '운이 좋구나.\n어디, 나도 한 번.', '찰칵. 떨리나?\n후후, 내 차례다.']));
     else this.talk(Phaser.Utils.Array.GetRandom(['찰칵. 하하하!\n다시 네 차례다.', '신은 왕의 편이지.\n당겨라.', '봤느냐? 왕은 죽지 않는다.\n네 차례다.']));
     this.turn = who === 'player' ? 'king' : 'player';
+    this.showTurn(this.turn);
     this.time.delayedCall(700, () => {
       this.busy = false;
       this.refresh();
@@ -254,7 +307,7 @@ export class RouletteScene extends Phaser.Scene {
     if (who === 'king') {
       // the bullet glances off his crown: he lives, and so does the forge
       this.sfx.slam();
-      this.tweens.add({ targets: this.king, angle: -6, duration: 90, yoyo: true, repeat: 2 });
+      this.tweens.add({ targets: this.panel, angle: -2, duration: 90, yoyo: true, repeat: 2 });
       this.time.delayedCall(900, () => {
         this.tweens.add({ targets: boom, alpha: 0, duration: 300 });
         this.talk('…총알이 왕관에 튕겨 나갔다.\n크하하! 재미있었다. 이번 세금은 봐주지.');
@@ -282,8 +335,23 @@ export class RouletteScene extends Phaser.Scene {
     label(this, W / 2, y, lived ? '살아남았다!' : '쓰러졌다…', 54 * (tall ? 1.2 : 1), lived ? 0xffd860 : 0xc04040, { weight: 900, origin: [0.5, 0.5] })
       .setStroke('#000000', 10)
       .setDepth(30);
-    label(this, W / 2, y + (tall ? 64 : 52), '(샘플: 아직 실제 게임 결과에는 반영되지 않습니다)', 18 * (tall ? 1.2 : 1), 0xb0a090, { weight: 700, origin: [0.5, 0.5] }).setDepth(30);
     const by = y + (tall ? 170 : 130);
+    if (this.real) {
+      // the real thing: the result goes into the game (lived = the run comes back, tax waived)
+      const core = this.registry.get('core') as GameCore | undefined;
+      core?.dispatch({ type: 'ROULETTE_RESULT', lived });
+      label(this, W / 2, y + (tall ? 64 : 52), lived ? '이번 세금은 면제됐다. 대장간은 아직 내 것이다.' : '대장간을 빼앗겼다.', 20 * (tall ? 1.2 : 1), 0xe0d0c0, { weight: 700, origin: [0.5, 0.5] }).setDepth(30);
+      const summary = this.real.summary;
+      const go = this.button(W / 2, by, tall ? 360 : 300, lived ? '대장간으로 돌아가기' : '계속', lived ? 0xb08020 : 0x3a3a46, () => {
+        this.cameras.main.fadeOut(400, 0, 0, 0);
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
+          lived ? this.scene.start('Lobby') : this.scene.start('GameOver', { summary, reason: 'died' }),
+        );
+      });
+      go.setDepth(30);
+      return;
+    }
+    label(this, W / 2, y + (tall ? 64 : 52), '(샘플: 실제 게임 결과에는 반영되지 않습니다)', 18 * (tall ? 1.2 : 1), 0xb0a090, { weight: 700, origin: [0.5, 0.5] }).setDepth(30);
     const again = this.button(W / 2 - (tall ? 170 : 140), by, tall ? 300 : 240, '다시 하기', 0xb02018, () => this.scene.restart());
     const lobby = this.button(W / 2 + (tall ? 170 : 140), by, tall ? 300 : 240, '로비로', 0x3a3a46, () => this.scene.start('Lobby'));
     again.setDepth(30);

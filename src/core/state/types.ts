@@ -186,6 +186,8 @@ export interface GameState {
   freeEnhance?: boolean;
   /** 왕의 자비 already used this run. */
   mercyUsed?: boolean;
+  /** The king's Russian roulette was already played this run (2026-12-02: once a run, from DAY 20). */
+  rouletteUsed?: boolean;
   daily?: DailyCounters;
   /** 운명 분열 switched on for the next enhancement. */
   splitArmed?: boolean;

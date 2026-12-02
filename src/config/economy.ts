@@ -70,6 +70,8 @@ export const WEAPON_BASE_PRICE = 0;
 // 2026-11-27 (user, problem #2): 22%/day (×4 a week) outran any steady income, so the rent was
 // settled by an all-in coin flip; 16%/day is about ×2.8 a week.
 export const RENT = { base: 150, growth: 1.16, firstAfter: 5, minGap: 5, maxGap: 5 };
+/** From this day an unpaid tax ends the run with the king's Russian roulette first (once a run, 2026-12-02). */
+export const ROULETTE_FROM_DAY = 20;
 
 /**
  * From DAY fromDay the king and Morr price by the purse (user 2026-12-01: one +30–40 sale bought every

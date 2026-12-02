@@ -7,7 +7,7 @@ import type Phaser from 'phaser';
 import { duel, type DuelMsg, type LobbyPlayer } from '../../online/duel';
 
 /** Screens that must not be left in the middle: a fight, the king's visit, the run's end. */
-const BUSY = ['Night', 'KingWrath', 'GameOver'];
+const BUSY = ['Night', 'KingWrath', 'GameOver', 'Roulette'];
 
 export function setupInvites(game: Phaser.Game) {
   let card: HTMLDivElement | null = null;

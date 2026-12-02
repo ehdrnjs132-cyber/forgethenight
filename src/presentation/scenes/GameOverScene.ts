@@ -10,6 +10,7 @@ import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
 import { Sfx } from '../audio/sfx';
 import { playTime } from '../format';
+import type { GameCore } from '../../core/game';
 
 export interface GameOverData {
   summary: GameOverSummary;
@@ -21,12 +22,23 @@ export interface GameOverData {
 /** What the gambler says when he comes to collect and the purse is empty. */
 const DEBT_LINES = ['약속한 날이다, 대장장이.', '…없다고? 흐흐.', '그럼 이 대장간이랑 망치, 전부 내 거다. 넌 나가.'];
 
+/** The king's lines when he offers the roulette (DAY 20+ unpaid tax, 2026-12-02). Tap to go on. */
+const ROULETTE_OFFER = [
+  '크크크… 참담한 얼굴이군.',
+  '대장간을 잃기엔 아깝지 않나, 꼬마 대장장이?',
+  '어디, 러시안 룰렛 한 판 해 볼까?\n살아남으면 이번 세금은 없던 걸로 해 주지.',
+];
+
 export class GameOverScene extends Phaser.Scene {
+  /** The king's roulette offer is on screen: the lobby button waits. */
+  private offering = false;
+
   constructor() {
     super('GameOver');
   }
 
   create(data: GameOverData) {
+    this.offering = false;
     const debt = data.reason === 'debt';
     bindMusic(this, debt ? 'BGM-07' : 'BGM-09', null);
     const sfx = new Sfx();
@@ -56,6 +68,9 @@ export class GameOverScene extends Phaser.Scene {
       new Sfx().cue('GOV-01');
       this.summary(data, 500);
       this.time.delayedCall(300, () => sfx.fall());
+      // DAY 20+ unpaid tax (2026-12-02): a second after the screen sinks in, the king offers his roulette
+      const core = this.registry.get('core') as GameCore | undefined;
+      if (core?.rouletteOffer) this.time.delayedCall(1000 + 500 + 600, () => this.kingOffer(core, data));
       return;
     }
 
@@ -162,7 +177,91 @@ export class GameOverScene extends Phaser.Scene {
     this.input.keyboard!.once('keydown-ENTER', () => this.begin());
   }
 
+  /**
+   * The king's offer (2026-12-02: "패배 창 뜨고 1초 후 … 화면 흔들리면서 왕의 대화 컷씬 … 러시안 룰렛 한번 해볼까"):
+   * the screen shakes, he looms up over the defeat and talks, then the player takes the gun or walks away.
+   */
+  private kingOffer(core: GameCore, data: GameOverData) {
+    const sfx = new Sfx();
+    this.offering = true;
+    sfx.rumble(1.4);
+    sfx.slam();
+    this.cameras.main.shake(600, 0.018);
+    this.cameras.main.flash(220, 120, 0, 0);
+    const tall = W < H;
+    const layer = this.add.container(0, 0).setDepth(50);
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setInteractive();
+    layer.add(dim);
+    this.tweens.add({ targets: dim, fillAlpha: 0.78, duration: 500 });
+    const glow = this.add.graphics().setAlpha(0);
+    for (let i = 18; i >= 1; i--) glow.fillStyle(0x7a0808, 0.025).fillEllipse(W / 2, H * 0.42, 220 + i * 46, 260 + i * 40);
+    layer.add(glow);
+    this.tweens.add({ targets: glow, alpha: 1, duration: 700 });
+    if (this.textures.exists('art-king')) {
+      const king = this.add.image(W / 2, H + 40, 'art-king').setOrigin(0.5, 1);
+      king.setScale((H * (tall ? 0.62 : 0.78)) / king.height);
+      layer.add(king);
+      const y = tall ? H * 0.7 : H * 0.98;
+      king.setY(y + 120).setAlpha(0);
+      this.tweens.add({ targets: king, y, alpha: 1, duration: 700, ease: 'Cubic.easeOut' });
+      this.tweens.add({ targets: king, scale: king.scale * 1.03, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 700 });
+    }
+    // the dialogue box
+    const bw = Math.min(W - 40, 900);
+    const by = tall ? H * 0.8 : H * 0.8;
+    const box = this.add.graphics();
+    box.fillStyle(0x0a0405, 0.92).fillRoundedRect(W / 2 - bw / 2, by - 80, bw, 160, 16);
+    box.lineStyle(3, 0xa0281c, 1).strokeRoundedRect(W / 2 - bw / 2, by - 80, bw, 160, 16);
+    const name = label(this, W / 2 - bw / 2 + 28, by - 58, '왕', tall ? 28 : 24, 0xff5a3a, { weight: 900, origin: [0, 0.5] });
+    const say = label(this, W / 2, by + 12, '', tall ? 28 : 24, 0xffe8d8, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: bw - 60 });
+    const next = label(this, W / 2 + bw / 2 - 24, by + 62, '▼', 18, 0xb08070, { weight: 900, origin: [1, 0.5] });
+    this.tweens.add({ targets: next, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
+    layer.add([box, name, say, next]);
+    for (const o of [box, name, say, next]) {
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, alpha: 1, duration: 400, delay: 500 });
+    }
+    let i = 0;
+    const show = () => {
+      say.setText(ROULETTE_OFFER[i]);
+      say.setAlpha(0);
+      this.tweens.add({ targets: say, alpha: 1, duration: 250 });
+      sfx.cue('STY-03-king');
+      if (i === ROULETTE_OFFER.length - 1) {
+        next.setVisible(false);
+        this.cameras.main.shake(300, 0.01);
+        this.time.delayedCall(400, choose);
+      }
+    };
+    const choose = () => {
+      const yes = new Button(this, W / 2 - (tall ? 170 : 150), by + 140, tall ? 300 : 260, 64, '방아쇠를 잡는다', { variant: 'danger', size: 22, onClick: () => go(true) });
+      const no = new Button(this, W / 2 + (tall ? 170 : 150), by + 140, tall ? 300 : 260, 64, '포기한다', { size: 22, onClick: () => go(false) });
+      yes.setDepth(60);
+      no.setDepth(60);
+    };
+    const go = (play: boolean) => {
+      if (!this.offering) return;
+      this.offering = false;
+      if (!play) {
+        core.dispatch({ type: 'ROULETTE_RESULT', lived: false });
+        this.scene.restart({ ...data });
+        return;
+      }
+      sfx.cock();
+      this.cameras.main.fadeOut(500, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Roulette', { summary: data.summary }));
+    };
+    this.time.delayedCall(900, show);
+    dim.on('pointerdown', () => {
+      if (i < ROULETTE_OFFER.length - 1 && say.alpha >= 1) {
+        i++;
+        show();
+      }
+    });
+  }
+
   private begin() {
+    if (this.offering) return;
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Lobby'));
   }

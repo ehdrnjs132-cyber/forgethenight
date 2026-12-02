@@ -20,7 +20,7 @@ import { loseGamble, sleep, startNight, winGamble, type NightBlock, type NightRe
 import { randomSeed } from './rng';
 import { codexKey } from '../config/swordNames';
 import { SPECIAL_FORMS } from '../config/specialWeapons';
-import { NIGHT_ARENA } from '../config/economy';
+import { NIGHT_ARENA, ROULETTE_FROM_DAY } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
 import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
@@ -54,6 +54,8 @@ export type Action =
   | { type: 'TOGGLE_SPLIT' }
   /** Arm / disarm 신의 망치 for the next strike (2026-11-27). */
   | { type: 'TOGGLE_GOD_HAMMER' }
+  /** The king's Russian roulette ended (2026-12-02): lived = the run comes back with this tax waived. */
+  | { type: 'ROULETTE_RESULT'; lived: boolean }
   /** The weapon 불사조의 모루 protects (null: none). */
   | { type: 'SET_PHOENIX_TARGET'; weaponId: string | null }
   | { type: 'CHOOSE_SPLIT'; index: 0 | 1 }
@@ -212,6 +214,12 @@ export class GameCore {
   gameOverRent: RentNotice | null = null;
   /** The gambler's loan that went unpaid and ended the run (its own game-over screen, 2026-11-30), else null. */
   gameOverLoan: LoanNotice | null = null;
+  /**
+   * The king's Russian roulette (2026-12-02): when an unpaid tax ends a run on DAY 20 or later (once a run),
+   * the run as it stood that morning, lives back and the tax waived, waiting for the roulette's result.
+   * Kept in memory only: closing the game on the game-over screen gives the chance up.
+   */
+  rouletteOffer: { revive: GameState } | null = null;
 
   /**
    * Start a morning and save it. Unpaid rent can take the last life: then the run ends here and a fresh
@@ -224,8 +232,13 @@ export class GameCore {
     this.lastRentNotice = g.rent;
     this.gameOverRent = null;
     this.gameOverLoan = null;
+    this.rouletteOffer = null;
     if (g.state.lives <= 0) {
       this.gameOverRent = g.rent?.lifeLost ? g.rent : null;
+      if (this.gameOverRent && g.state.day >= ROULETTE_FROM_DAY && !g.state.rouletteUsed) {
+        const waived: RentNotice = { ...this.gameOverRent, lifeLost: false, mercy: true };
+        this.rouletteOffer = { revive: { ...g.state, lives: Math.max(1, state.lives), rouletteUsed: true, lastRent: waived } };
+      }
       // the king first: an unpaid rent the same morning is his scene
       this.gameOverLoan = !this.gameOverRent && g.loan && !g.loan.paid ? g.loan : null;
       const s = g.state.stats;
@@ -466,6 +479,17 @@ export class GameCore {
         this.commit({ ...this.state, splitArmed: !this.state.splitArmed, ...(g?.armed && !this.state.splitArmed ? { godHammer: { ...g, armed: false } } : {}) });
         this.emit('changed', this.state);
         return { type: 'ok' };
+      }
+      case 'ROULETTE_RESULT': {
+        const offer = this.rouletteOffer;
+        this.rouletteOffer = null;
+        if (!offer || !action.lived) return { type: 'noRevive' };
+        // the fresh run started at the game over is dropped; the old one goes on, the tax forgiven
+        this.lastRentNotice = null;
+        this.gameOverRent = null;
+        this.commit(offer.revive);
+        this.emit('changed', this.state);
+        return { type: 'revived' };
       }
       case 'TOGGLE_GOD_HAMMER': {
         if (this.state.pendingSplit) return { type: 'godHammerBlocked', reason: 'split' };
