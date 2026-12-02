@@ -84,7 +84,7 @@ export const PERKS: readonly Perk[] = [
   P('s_market', 'silver', '시장 감각', 'coins', (l) => `무기 판매가 +${10 * l}%`, (e, l) => { e.sell += 0.1 * l; }),
   P('s_ledger', 'silver', '거래 장부', 'scroll', (l) => `강화 비용 −${12 * l}%`, (e, l) => { e.costCut += 0.12 * l; }),
   P('s_protect', 'silver', '보호석 주머니', 'stone', (l) => `세금을 낼 때마다 강화 보호석 +${2 * l}개`, (e, l) => { e.rentProtect += 2 * l; }),
-  P('s_luck', 'silver', '행운석 주머니', 'clover', (l) => `세금을 낼 때마다 행운 강화석 +${2 * l}개`, (e, l) => { e.rentLuck += 2 * l; }),
+  P('s_luck', 'silver', '행운석 주머니', 'clover', (l) => `세금을 낼 때마다 행운석 +${2 * l}개`, (e, l) => { e.rentLuck += 2 * l; }),
   P('s_awake', 'silver', '각성의 값', 'flame', (l) => `+10 이상 무기 판매가 +${15 * l}%`, (e, l) => { e.awakenSell += 0.15 * l; }),
   P('s_wind', 'silver', '둘째 숨', 'lungs', (l) => `체력이 바닥나면 하루 1번, 최대 체력의 ${20 * l}%를 되찾음`, (e, l) => { e.secondWind += 20 * l; }),
   P('s_careful', 'silver', '꼼꼼한 손', 'drop', (l) => `하락의 ${18 * l}%가 유지로 바뀜`, (e, l) => { e.downKeep += 18 * l; }),

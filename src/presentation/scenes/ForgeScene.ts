@@ -1683,7 +1683,7 @@ export class ForgeScene extends Phaser.Scene {
     this.sfx.click();
     this.core.dispatch({ type: 'TOGGLE_ITEM', item });
     const on = isArmed(this.core.state, item);
-    this.toast(on ? `${ITEMS[item].name}: 다음 강화에 사용합니다` : `${ITEMS[item].name}: 사용하지 않습니다`, on ? ITEMS[item].color : C.mute);
+    this.toast(on ? `${ITEMS[item].name}: 다음 강화 한 번에 쓰고 사라집니다` : `${ITEMS[item].name}: 사용하지 않습니다`, on ? ITEMS[item].color : C.mute);
   }
 
   private undo() {

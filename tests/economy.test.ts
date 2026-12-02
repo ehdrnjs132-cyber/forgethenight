@@ -140,7 +140,7 @@ describe('merchant Morr (§15)', () => {
 });
 
 describe('enhancement stones', () => {
-  it('protection turns a destruction into keep and is spent only then', () => {
+  it('protection turns a destruction into keep; switched on, it is spent on the strike whatever it rolls', () => {
     const base = { ...runWith([{ level: 20 }, {}]), items: { protect: 2 } };
     const destroyRoll = seedFor(base, 'w1', 'destroy');
     const armed = toggleArmed(destroyRoll, 'protect');
@@ -155,24 +155,25 @@ describe('enhancement stones', () => {
     const b = enhance(successRoll, 'w1');
     if (!b.ok) throw new Error();
     expect(b.result.protectedFrom).toBeNull();
-    expect(b.state.items.protect).toBe(2);
+    expect(b.state.items.protect).toBe(1);
+    expect(b.state.armed.protect).toBeFalsy();
   });
 
-  it('luck and master shift the odds and are spent on the attempt', () => {
-    const s = toggleArmed(toggleArmed({ ...runWith([{ level: 20 }, {}]), items: { luck: 1, master: 1 } }, 'luck'), 'master');
+  it('the 행운석 halves destruction and is spent on one strike, then switches off', () => {
+    const s = toggleArmed({ ...runWith([{ level: 20 }, {}]), items: { master: 3 } }, 'master');
     const base = ENHANCE_TABLE[20];
-    const row = effectiveRow(20, { great: 3, success: 5, destroy: -base.destroy / 2 });
+    const row = effectiveRow(20, { destroy: -base.destroy / 2 });
     const a = enhance(s, 'w1');
     if (!a.ok) throw new Error();
     expect(a.result.row.destroy).toBeCloseTo(row.destroy);
     expect(a.result.row.great).toBeCloseTo(row.great);
-    expect(a.state.items).toEqual({ luck: 0, master: 0 });
-    expect(a.state.armed).toEqual({ luck: false, master: false });
+    expect(a.state.items).toEqual({ master: 2 });
+    expect(a.state.armed).toEqual({});
   });
 
   it('cannot switch on a stone you do not own', () => {
     const s = runWith([{}]);
-    expect(toggleArmed(s, 'luck')).toBe(s);
+    expect(toggleArmed(s, 'master')).toBe(s);
   });
 });
 

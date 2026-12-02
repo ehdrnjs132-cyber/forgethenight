@@ -3,7 +3,7 @@ import { ITEMS, type EnhanceItem } from '../../config/economy';
 import { C, css, label } from '../theme';
 import { shapeTexture } from './bake';
 
-const SHORT: Record<EnhanceItem, string> = { protect: '보호석', luck: '행운석', master: '장인석' };
+const SHORT: Record<EnhanceItem, string> = { protect: '보호석', master: '행운석' };
 
 /** A small on/off switch for an enhancement stone, showing how many are owned. (x, y) is the top-left. */
 export class StoneChip extends Phaser.GameObjects.Container {

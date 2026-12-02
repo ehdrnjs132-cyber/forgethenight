@@ -85,9 +85,11 @@ export const WEALTH = {
   lineStep: 1.5,
   rentShare: 0.2,
   rentFree: 3,
-  starShare: 0.02,
-  starStep: 0.0005,
-  itemShare: { protect: 0.03, luck: 0.02, master: 0.05, timeStone: 0.08, resetBook: 0.03 } as Partial<Record<ItemId, number>>,
+  // a little dearer (2026-12-02, user: "스킬 가격 좀만 더 올리자 25부터"; was 0.02 + 0.0005 per star)
+  starShare: 0.025,
+  starStep: 0.0007,
+  // the time stone is priced on its own (TIME_STONE)
+  itemShare: { protect: 0.03, master: 0.05, resetBook: 0.03 } as Partial<Record<ItemId, number>>,
 };
 
 /** Prices shown to the player: tens under 1,000G, hundreds above (user 2026-12-01: "백단위로 깔끔하게"). */
@@ -137,11 +139,16 @@ export const WEAPON_CARD = { unlockDay: 30, levels: 3, enabled: false };
 /** Rack keys at the merchant: each opens one locked slot; price doubles with each key bought. */
 export const KEY_BASE_PRICE = 300;
 
-export type ItemId = 'heart' | 'protect' | 'revive' | 'luck' | 'master' | 'timeStone' | 'resetBook' | 'key';
+// the old 행운 강화석 ('luck') is gone since 2026-12-02 (user: "기존 행운석은 삭제"); 'master' is now called 행운석
+export type ItemId = 'heart' | 'protect' | 'revive' | 'master' | 'timeStone' | 'resetBook' | 'key';
 
-/** Items that can be switched on before an enhancement attempt. */
-export type EnhanceItem = 'protect' | 'luck' | 'master';
-export const ENHANCE_ITEMS: readonly EnhanceItem[] = ['protect', 'luck', 'master'];
+/**
+ * Items that can be switched on before an enhancement attempt. Since 2026-12-02 (user: "모든 석들은 한 번 켜고 한 번
+ * 휘두르면 없어지는 걸로, 신의 망치처럼") a stone switched on is spent on the next strike, whatever it rolls, and
+ * switches itself off.
+ */
+export type EnhanceItem = 'protect' | 'master';
+export const ENHANCE_ITEMS: readonly EnhanceItem[] = ['protect', 'master'];
 
 export interface ItemDef {
   name: string;
@@ -158,11 +165,10 @@ export interface ItemDef {
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   heart: { name: '생명의 심장', desc: '즉시 목숨 +1 (최대 10)', price: 3_000, perVisit: 1, chance: 0.3, fromDay: 1, color: 0xff5a6a },
-  protect: { name: '강화 보호석', desc: '켜 두면 하락·파괴를 유지로 바꾸고 소모', price: 1_200, perVisit: 2, chance: 1, fromDay: 1, color: 0x6fc3ff },
+  protect: { name: '강화 보호석', desc: '켜면 다음 강화 한 번의 하락·파괴를 유지로 · 한 번 휘두르면 사라짐', price: 1_200, perVisit: 2, chance: 1, fromDay: 1, color: 0x6fc3ff },
   revive: { name: '부활석', desc: '밤에 쓰러지면 목숨 감소 없이 HP 50% 부활', price: 1_500, perVisit: 1, chance: 0.8, fromDay: 1, color: 0xffd36b },
-  luck: { name: '행운 강화석', desc: '켜 두면 다음 강화 대성공 +3%p, 성공 +5%p', price: 800, perVisit: 2, chance: 0.8, fromDay: 1, color: 0x8fe07a },
-  master: { name: '장인의 강화석', desc: '켜 두면 다음 강화의 파괴 확률 절반', price: 2_000, perVisit: 1, chance: 0.5, fromDay: 1, color: 0xc89bff },
-  timeStone: { name: '시간 역행석', desc: '직전 강화 1회를 되돌림 · 파괴된 무기도 복원', price: 3_000, perVisit: 1, chance: 0.15, fromDay: 15, color: 0x7fe9e0 },
+  master: { name: '행운석', desc: '켜면 다음 강화 한 번의 파괴 확률 절반 · 한 번 휘두르면 사라짐', price: 2_000, perVisit: 1, chance: 0.5, fromDay: 1, color: 0xc89bff },
+  timeStone: { name: '시간 역행석', desc: '직전 강화 1회를 되돌림 · 파괴된 무기도 복원', price: 3_000, perVisit: 1, chance: 1, fromDay: 15, color: 0x7fe9e0 },
   key: { name: '무기보관함 열쇠', desc: '무기걸이의 잠긴 칸 하나를 엽니다 (최대 4칸)', price: KEY_BASE_PRICE, perVisit: 1, chance: 1, fromDay: 1, color: 0xc8a06a },
   resetBook: { name: '스킬 초기화 서적', desc: '스킬트리 별을 모두 지우고, 별의 원래 가격만큼 골드를 돌려받는다', price: 1_000, perVisit: 1, chance: 0.4, fromDay: 1, color: 0xd9c7a0 },
 };
@@ -170,10 +176,15 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 /** Display order in the shop. */
 // no hearts any more (2026-11-20): unpaid rent ends the run, so lives no longer matter
 // 부활석 left the shop on 2026-11-30 (user: "필요없으니 없애줘"); stones already bought still work
-export const SHOP_ORDER: readonly ItemId[] = ['key', 'timeStone', 'protect', 'master', 'luck', 'resetBook'];
+export const SHOP_ORDER: readonly ItemId[] = ['key', 'timeStone', 'protect', 'master', 'resetBook'];
 
-export const LUCK_BONUS = { great: 3, success: 5 };
-/** The master stone multiplies the destroy chance by this. */
+/**
+ * 시간 역행석 (2026-12-02, user: "2번 올 때마다 파는데, 가격이 재산의 절반"): Morr brings one on every
+ * second visit (DAY 16, 24, 32 …) and asks half the gold held (never under its base price).
+ */
+export const TIME_STONE = { everyVisits: 2, goldShare: 0.5 };
+
+/** The 행운석 (id master) multiplies the destroy chance by this. */
 export const MASTER_DESTROY_MUL = 0.5;
 
 export const MERCHANT = {

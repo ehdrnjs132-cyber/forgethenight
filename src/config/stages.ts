@@ -121,7 +121,7 @@ export const STAGES: readonly StageDef[] = [
       [guard(20, 'sword', 'ice', 4), guard(20, 'spear', 'earth', 4), guard(20, 'axe', 'water', 4), guard(19, 'sword', 'fire', 2, '세금 징수원', 'collector')],
       [guard(25, 'spear', 'fire', 16, '장터 경비대장', 'captain'), guard(20, 'sword', 'earth', 2, '세금 징수원', 'collector')],
     ],
-    reward: { luck: 2, protect: 2 },
+    reward: { master: 2, protect: 2 },
   },
   {
     id: '1-3',
@@ -151,6 +151,6 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [guard(27, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(27, 'spear', 'earth', 2, '세금 징수원', 'collector'), guard(28, 'axe', 'ice', 4)] },
       { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [guard(29, 'spear', 'water', 6, '관문 중장병', 'halberdier'), guard(29, 'axe', 'fire', 6, '관문 중장병', 'halberdier')] },
     ],
-    reward: { timeStone: 2, master: 2, protect: 3, luck: 2 },
+    reward: { timeStone: 2, master: 4, protect: 3 },
   },
 ];

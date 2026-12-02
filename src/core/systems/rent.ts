@@ -31,7 +31,7 @@ function rentPaid(state: GameState, day: number, paid: number): GameState {
   const back = Math.round(paid * e.rentKickback);
   if (back > 0) s = { ...s, gold: s.gold + back };
   if (e.rentProtect > 0 || e.rentLuck > 0)
-    s = { ...s, items: { ...s.items, protect: (s.items.protect ?? 0) + e.rentProtect, luck: (s.items.luck ?? 0) + e.rentLuck } };
+    s = { ...s, items: { ...s.items, protect: (s.items.protect ?? 0) + e.rentProtect, master: (s.items.master ?? 0) + e.rentLuck } };
   s = offerPerks(s, paid);
   if (cursedLine && !s.perkOffer) {
     const d = deliverCursed(s);

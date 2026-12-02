@@ -84,7 +84,7 @@ describe('왕의 하사품 (rent perks, 2026-11-27)', () => {
     const paid = r.notice!.amount;
     expect(r.state.gold).toBe(100_000 - paid + Math.round(paid * 0.16));
     expect(r.state.items.protect).toBe((s.items.protect ?? 0) + 2);
-    expect(r.state.items.luck).toBe((s.items.luck ?? 0) + 4);
+    expect(r.state.items.master).toBe((s.items.master ?? 0) + 4);
   });
 
   it('왕의 총애 puts every next visit a day later', () => {

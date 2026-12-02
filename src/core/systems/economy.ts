@@ -1,5 +1,5 @@
 // Selling (§14), the merchant Morr (§15) and the consumables he sells. Pure functions over GameState.
-import { SALE_AWAKEN, KEY_BASE_PRICE, ENHANCE_COST_MIN, ENHANCE_COST_RATE, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_MULTIPLIER, SALE_PRICES, SHOP_ORDER, WEALTH, roundGold, type EnhanceItem, type ItemId } from '../../config/economy';
+import { SALE_AWAKEN, KEY_BASE_PRICE, ENHANCE_COST_MIN, ENHANCE_COST_RATE, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_MULTIPLIER, SALE_PRICES, SHOP_ORDER, TIME_STONE, WEALTH, roundGold, type EnhanceItem, type ItemId } from '../../config/economy';
 import { INVENTORY_CAP, INVENTORY_START, INVENTORY_STEP } from '../../config/weapons';
 import { Rng } from '../rng';
 import type { GameState, StockEntry } from '../state/types';
@@ -88,7 +88,7 @@ export function sellPrice(state: GameState, level: number, golden = false, curse
 /** What Morr asks today, after 단골 discounts. */
 export function shopPrice(state: GameState, entry: StockEntry): number {
   const d = Math.min(0.5, skillTotals(state, null).discount + treeEffects(state).shopCut);
-  const price = Math.max(entry.price, itemWealthPrice(state, entry.item));
+  const price = Math.max(entry.price, entry.item === 'timeStone' ? roundGold(state.gold * TIME_STONE.goldShare) : itemWealthPrice(state, entry.item));
   return d > 0 ? roundGold(price * (1 - d)) : price;
 }
 
@@ -146,6 +146,7 @@ export function openMerchant(prev: GameState): GameState {
   for (const item of SHOP_ORDER) {
     const def = ITEMS[item];
     if (prev.day < def.fromDay) continue;
+    if (item === 'timeStone' && (prev.day / MERCHANT.every) % TIME_STONE.everyVisits !== 0) continue;
     const chance = def.chance + (item === 'heart' ? skillTotals(prev, null).heartChance : 0);
     if (rng.next() >= chance) continue;
     if (item === 'key' && prev.inventoryCap >= INVENTORY_CAP) continue;

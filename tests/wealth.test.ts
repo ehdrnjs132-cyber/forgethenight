@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WEALTH, roundGold } from '../src/config/economy';
 import { collectRent, rentAmount, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
 import { buyNode, nodeBaseCost, nodeCost, ownedCount, starWealthShare, treeSpent } from '../src/core/systems/skillTree';
-import { shopPrice } from '../src/core/systems/economy';
+import { openMerchant, shopPrice } from '../src/core/systems/economy';
 import { TREE } from '../src/config/skillTree';
 import { withNodes } from './helpers';
 
@@ -79,5 +79,15 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     const poor = { ...r.state, gold: 200_000 };
     expect(nodeCost(poor, next.id)).toBe(roundGold(r.cost * WEALTH.lineStep));
     expect(nodeCost(poor, other.id)).toBeLessThan(r.cost);
+  });
+
+  it('Morr brings a time stone every second visit, for half the gold held', () => {
+    const shelf = (day: number) => openMerchant({ ...at(day, 400_000), merchant: null }).merchant!.stock.map((e) => e.item);
+    expect(shelf(16)).toContain('timeStone');
+    expect(shelf(24)).toContain('timeStone');
+    expect(shelf(20)).not.toContain('timeStone');
+    expect(shelf(12)).not.toContain('timeStone'); // from DAY 15
+    expect(shopPrice(at(16, 400_000), { item: 'timeStone', price: 3_000, left: 1 })).toBe(200_000);
+    expect(shopPrice(at(16, 2_000), { item: 'timeStone', price: 3_000, left: 1 })).toBe(3_000);
   });
 });

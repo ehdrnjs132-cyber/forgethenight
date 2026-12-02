@@ -83,10 +83,9 @@ export const MERCHANT_FIRST: readonly StoryLine[] = [
   { speaker: 'morr', text: '나흘마다 이 길을 지나간다네.' },
   { speaker: 'morr', text: '오늘부터 자네 대장간에도 들르기로 했지.' },
   { speaker: 'morr', text: '쓸 만한 물건 몇 가지를 보여 주지.' },
-  { speaker: 'morr', topic: '강화 보호석', text: '켜 두면 하락이나 파괴가 나와도 단계를 지켜 준다네.' },
-  { speaker: 'morr', topic: '행운 강화석', text: '켜 두면 다음 강화의 성공 확률이 오르지.' },
-  { speaker: 'morr', topic: '장인의 강화석', text: '파괴 확률을 절반으로 줄여 준다네.' },
-  { speaker: 'morr', topic: '장인의 강화석', text: '높은 단계를 노릴 때 아껴 쓰게.' },
+  { speaker: 'morr', topic: '강화 보호석', text: '켜고 치면 하락이나 파괴가 나와도 단계를 지켜 준다네.' },
+  { speaker: 'morr', topic: '행운석', text: '켜고 치면 파괴 확률이 절반으로 줄지.' },
+  { speaker: 'morr', text: '어느 돌이든 한 번 휘두르면 사라지니, 높은 단계를 노릴 때 아껴 쓰게.' },
   { speaker: 'morr', topic: '무기보관함 열쇠', text: '무기걸이의 잠긴 칸을 열어 주지.' },
   { speaker: 'morr', topic: '스킬 초기화 서적', text: '스킬트리에 쓴 골드를 전부 돌려받을 수 있다네.' },
   { speaker: 'morr', text: '운이 좋으면 아주 귀한 물건도 들고 오지.' },
@@ -110,7 +109,7 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
   broke: [
     { speaker: 'morr', text: '쇳조각 냄새가 나는군.', beat: 'morning' },
     { speaker: 'morr', text: '그새 하나 부숴 먹었나 보지?' },
-    { speaker: 'morr', topic: '강화 보호석', text: '보호석을 켜 두면 그런 일은 없을 텐데 말이야.' },
+    { speaker: 'morr', topic: '강화 보호석', text: '보호석을 켜고 쳤으면 그런 일은 없었을 텐데 말이야.' },
   ],
   rent: [
     { speaker: 'morr', text: '왕의 행렬이 이쪽으로 오고 있더군.', beat: 'morning' },
@@ -126,7 +125,7 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
   big: [
     { speaker: 'morr', text: '오오, 그 무기 좀 보게.', beat: 'morning' },
     { speaker: 'morr', text: '이 근방에서 그런 물건은 처음 보는군.' },
-    { speaker: 'morr', topic: '장인의 강화석', text: '장인의 강화석이 필요할 걸세.' },
+    { speaker: 'morr', topic: '행운석', text: '이제 행운석이 필요할 걸세.' },
   ],
 };
 
@@ -161,7 +160,7 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   7: [
     { speaker: 'morr', text: '드디어 이틀 뒤면 가면이랑 갑옷이 나오네!', beat: 'morning' },
     { speaker: 'morr', text: 'DAY 30 저녁, 지도를 펴고 빨간 점을 누르게. 제일 높은 검을 들고 간다네.' },
-    { speaker: 'morr', text: '보호석이랑 장인석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
+    { speaker: 'morr', text: '보호석이랑 행운석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
     { speaker: 'me', text: '…장사 수완 하나는 왕 못지않으시네요.' },
   ],
 };

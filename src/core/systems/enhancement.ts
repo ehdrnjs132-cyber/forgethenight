@@ -11,7 +11,7 @@ import { findWeapon, removeWeapon } from './weapons';
 import { isTutorialDone } from './tutorial';
 import { apprenticeFree, consume, enhanceCostFor, festivalToday, isArmed, sellPrice } from './economy';
 import { skillTotals } from './skills';
-import { LUCK_BONUS, MASTER_DESTROY_MUL, type EnhanceItem } from '../../config/economy';
+import { MASTER_DESTROY_MUL, type EnhanceItem } from '../../config/economy';
 import { DIVINE_STEP } from '../../config/forgeSkills';
 import { REFUND_CAP } from '../../config/skillTree';
 import { spendGodHammer } from './godHammer';
@@ -47,10 +47,6 @@ export function collectEnhanceMods(state: GameState, weapon: Weapon, rhythm = fa
   if (hm.success) mods.success = (mods.success ?? 0) + hm.success;
   if (hm.down) mods.down = (mods.down ?? 0) + hm.down;
   if (hm.destroy) mods.destroy = (mods.destroy ?? 0) + hm.destroy;
-  if (isArmed(state, 'luck')) {
-    mods.great = (mods.great ?? 0) + LUCK_BONUS.great;
-    mods.success = (mods.success ?? 0) + LUCK_BONUS.success;
-  }
   if (isArmed(state, 'master')) {
     const base = ENHANCE_TABLE[Math.min(weapon.level, ENHANCE_TABLE.length - 1)].destroy;
     mods.destroy = (mods.destroy ?? 0) - base * (1 - MASTER_DESTROY_MUL);
@@ -164,21 +160,25 @@ interface Prepared {
   before: Weapon;
   row: EnhanceRow;
   rng: Rng;
-  /** luck / master stones spent on the roll itself. */
+  /** Stones spent on this strike (each one switched on goes, whatever it rolls). */
   used: EnhanceItem[];
   free: boolean;
   doubled?: boolean;
   staminaRefund: number;
   /** An armed 신의 망치 charge was spent on this strike. */
   godHammer?: boolean;
+  /** A 강화 보호석 was switched on (and already spent) for this strike. */
+  protect?: boolean;
 }
 
 function prepare(prev: GameState, weaponId: string, opts: EnhanceOptions = {}, allowGodHammer = false): Prepared {
   const before = findWeapon(prev, weaponId)!;
   const row = effectiveRow(before.level, collectEnhanceMods(prev, before, opts.rhythm));
+  // every stone switched on is spent on this strike, whatever it rolls, and switches off (like 신의 망치)
   const used: EnhanceItem[] = [];
-  if (isArmed(prev, 'luck')) used.push('luck');
   if (isArmed(prev, 'master')) used.push('master');
+  const protect = isArmed(prev, 'protect');
+  if (protect) used.push('protect');
   const cost = enhanceCostFor(prev, before.level);
   // 견습생: this free strike uses one of the day's (몰아치기 and 대장간 축제 come first and keep it)
   const apprentice = !prev.freeEnhance && !festivalToday(prev) && apprenticeFree(prev);
@@ -189,6 +189,7 @@ function prepare(prev: GameState, weaponId: string, opts: EnhanceOptions = {}, a
     stats: { ...prev.stats, enhanceAttempts: prev.stats.enhanceAttempts + 1, goldSpentEnhancing: prev.stats.goldSpentEnhancing + cost },
   };
   for (const item of used) state = consume(state, item);
+  state = { ...state, armed: {} };
   if (apprentice) state = withDaily(state, { freeUsed: (daily(state).freeUsed ?? 0) + 1 });
   state = logStrike(state, cost); // today's record (the evening summary)
   const rng = new Rng(prev.rng);
@@ -206,7 +207,7 @@ function prepare(prev: GameState, weaponId: string, opts: EnhanceOptions = {}, a
     state = g.state;
     god = g.used;
   }
-  return { state, before, row, rng, used, free: prev.freeEnhance === true, staminaRefund, godHammer: god };
+  return { state, before, row, rng, used, free: prev.freeEnhance === true, staminaRefund, godHammer: god, protect };
 }
 
 /**
@@ -217,14 +218,10 @@ function apply(prepared: Prepared, cand: EnhanceCandidate): { state: GameState; 
   const { before, row } = prepared;
   let state = prepared.state;
   const used = [...prepared.used];
-  // Protection stone: a drop or destruction becomes keep, and only then is the stone spent.
-  const protectedFrom = (cand.outcome === 'down' || cand.outcome === 'destroy') && isArmed(state, 'protect') ? cand.outcome : null;
+  // Protection stone (spent in prepare): a drop or destruction becomes keep.
+  const protectedFrom = (cand.outcome === 'down' || cand.outcome === 'destroy') && prepared.protect ? cand.outcome : null;
   let outcome: Outcome = protectedFrom ? 'keep' : cand.outcome;
   let newLevel = protectedFrom ? before.level : cand.level;
-  if (protectedFrom) {
-    used.push('protect');
-    state = consume(state, 'protect');
-  }
   const upward = outcome === 'success' || outcome === 'great';
   // 신의 망치 (chosen one-shot): the strike rolled as usual; a success or great success lands at +5
   const godHammer = prepared.godHammer === true && upward;
