@@ -104,6 +104,34 @@ export const LAND2_MAP = {
   ),
 };
 
+/** Land 3, 안개 강 삼각주 (2026-12-02): ferry dock → stilt village → waterfall grotto → lake temple. */
+export const LAND3_MAP = {
+  ...landArt(
+    'land3_map',
+    [
+      [420, 1595], [390, 1530], [320, 1450], [255, 1360], [260, 1280], [300, 1225],
+      [280, 1160], [275, 1095], [330, 1045], [400, 1010], [430, 960], [400, 915], [370, 885],
+      [375, 830], [420, 775], [430, 720], [480, 665], [560, 640], [640, 610], [700, 575], [690, 530],
+      [560, 470], [430, 400], [350, 345], [320, 320], [400, 275], [500, 250], [590, 230], [680, 200], [620, 160],
+    ],
+    { '3-1': 5, '3-2': 12, '3-3': 20, '3-4': 29 },
+    900,
+    1600,
+  ),
+  // the PC picture (land3_map_wide.jpg, 1600 × 904)
+  wide: landArt(
+    'land3_map_wide',
+    [
+      [230, 900], [190, 830], [120, 765], [140, 700], [200, 662], [300, 640], [400, 618], [480, 600], [530, 560], [560, 540],
+      [650, 545], [760, 560], [870, 545], [950, 520], [1030, 545], [1080, 520],
+      [1180, 490], [1250, 460], [1310, 440], [1330, 340], [1360, 260], [1430, 215], [1385, 175],
+    ],
+    { '3-1': 4, '3-2': 9, '3-3': 15, '3-4': 22 },
+    1600,
+    904,
+  ),
+};
+
 /**
  * Foe pictures (tools/art/gen-stage.ts → process-fighter.ts): where the front fist is, as a share of the
  * picture, and how tall it stands in the fight (the plain fighters are 96).
@@ -128,6 +156,12 @@ export const FOE_ART = {
   ghoul: { fx: 0.917, fy: 0.4, height: 92 },
   boneknight: { fx: 0.923, fy: 0.377, height: 150 },
   lich: { fx: 0.925, fy: 0.425, height: 166 },
+  // land 3, 안개 강 삼각주: water folk (only a lightning sword really cuts them — never shown)
+  fishman: { fx: 0.914, fy: 0.417, height: 100 },
+  crabman: { fx: 0.872, fy: 0.427, height: 108 },
+  waterspirit: { fx: 0.907, fy: 0.419, height: 104 },
+  toadgeneral: { fx: 0.913, fy: 0.425, height: 150 },
+  siren: { fx: 0.9, fy: 0.415, height: 166 },
 } as const;
 
 export interface StageFoe {
@@ -173,6 +207,9 @@ const watchman = foe('watchman', '경비 반장');
 const skeleton = foe('skeleton', '해골 병사');
 const zombie = foe('zombie', '좀비 나무꾼');
 const ghoul = foe('ghoul', '굶주린 구울');
+const fishman = foe('fishman', '물고기 전사');
+const crabman = foe('crabman', '집게 게 전사');
+const wspirit = foe('waterspirit', '물의 정령');
 
 export const STAGES: readonly StageDef[] = [
   {
@@ -289,6 +326,65 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.33, line: '"산 자의 피를 바쳐라!!"', foes: [zombie(41, 'axe', 'earth', 5), zombie(41, 'axe', 'ice', 5), foe('boneknight', '묘지 근위 해골 기사')(42, 'sword', 'fire', 10)] },
     ],
     reward: { timeStone: 2, master: 5, protect: 4 },
+  },
+  // ── land 3, 안개 강 삼각주: water folk (2026-12-02). From here on the land's foes take a scratch from any
+  // sword but their counter (LAND_NEEDS: lightning); nothing says so.
+  {
+    id: '3-1',
+    place: '안개 낀 나루터',
+    goal: '안개 속 나루터를 차지한 물고기 전사들을 몰아내고 강을 건넌다',
+    cleared: '나루터가 조용해졌다 · 수상 마을로 가는 다리가 보인다',
+    ground: 'stage_dock',
+    waves: [
+      [fishman(44, 'spear', 'water', 4), fishman(44, 'sword', 'water', 4)],
+      [fishman(45, 'spear', 'water', 4), crabman(45, 'axe', 'water', 5), fishman(45, 'sword', 'water', 4)],
+      [crabman(46, 'axe', 'water', 5), crabman(46, 'axe', 'water', 5), fishman(46, 'spear', 'water', 4), wspirit(45, 'sword', 'water', 3)],
+      [foe('toadgeneral', '나루터 두꺼비 장군')(49, 'axe', 'water', 20)],
+    ],
+    reward: { protect: 3, master: 3 },
+  },
+  {
+    id: '3-2',
+    place: '물레방아 수상 마을',
+    goal: '물 위에 선 마을을 휘젓는 게 전사와 물의 정령들을 쓰러뜨린다',
+    cleared: '물레방아가 다시 돈다 · 폭포 쪽으로 길이 열렸다',
+    ground: 'stage_stilts',
+    waves: [
+      [crabman(47, 'axe', 'water', 5), crabman(47, 'axe', 'water', 5), wspirit(46, 'sword', 'water', 3)],
+      [wspirit(47, 'sword', 'water', 3), wspirit(47, 'spear', 'water', 3), fishman(48, 'spear', 'water', 4), fishman(48, 'sword', 'water', 4)],
+      [crabman(49, 'axe', 'water', 6), crabman(49, 'axe', 'water', 6), wspirit(48, 'sword', 'water', 3), fishman(49, 'spear', 'water', 4), fishman(49, 'sword', 'water', 4)],
+      [foe('crabman', '거대 집게 대장')(52, 'axe', 'water', 22)],
+    ],
+    reward: { master: 3, protect: 3 },
+  },
+  {
+    id: '3-3',
+    place: '폭포 뒤 동굴',
+    goal: '쏟아지는 폭포 뒤 동굴을 지키는 두꺼비 장군을 쓰러뜨린다',
+    cleared: '두꺼비 장군이 물속으로 가라앉았다 · 호수 신전이 보인다',
+    ground: 'stage_grotto',
+    waves: [
+      [wspirit(50, 'sword', 'water', 3), wspirit(50, 'spear', 'water', 3), wspirit(50, 'sword', 'water', 3), fishman(50, 'spear', 'water', 4)],
+      [crabman(51, 'axe', 'water', 6), crabman(51, 'axe', 'water', 6), fishman(51, 'sword', 'water', 4), fishman(51, 'spear', 'water', 4)],
+      [foe('toadgeneral', '폭포의 두꺼비 장군')(54, 'axe', 'water', 28), wspirit(51, 'sword', 'water', 3)],
+    ],
+    reward: { timeStone: 1, master: 3, protect: 3 },
+  },
+  {
+    id: '3-4',
+    place: '물의 여왕 호수 신전',
+    goal: '삼각주의 물을 다스리는 물의 여왕을 쓰러뜨린다',
+    cleared: '물의 여왕이 물거품이 되었다 · 월드 3 돌파! 다음은 폐광 언덕',
+    ground: 'stage_laketemple',
+    waves: [
+      [foe('toadgeneral', '신전 근위 두꺼비')(52, 'axe', 'water', 10), crabman(51, 'axe', 'water', 6), fishman(51, 'spear', 'water', 4), wspirit(51, 'sword', 'water', 3)],
+      [foe('siren', '물의 여왕 세이렌')(57, 'spear', 'water', 48)],
+    ],
+    summons: [
+      { at: 0.66, line: '"물결이여, 저 침입자를 삼켜라!"', foes: [wspirit(54, 'sword', 'water', 3), wspirit(54, 'spear', 'water', 3), fishman(54, 'spear', 'water', 4)] },
+      { at: 0.33, line: '"호수 밑바닥에서 영원히 잠들어라!!"', foes: [crabman(55, 'axe', 'water', 6), crabman(55, 'axe', 'water', 6), foe('toadgeneral', '신전 근위 두꺼비')(55, 'axe', 'water', 10)] },
+    ],
+    reward: { timeStone: 2, master: 6, protect: 5 },
   },
 ];
 

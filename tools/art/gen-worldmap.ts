@@ -134,7 +134,20 @@ PROMPTS.land2_wide =
   '(crisp hand-painted fantasy game art, clean outlines, night under a purple dusk sky, cold blue-green fog, green will-o-wisps), seen from high above at a gentle tilt. ' +
   'One clear winding dirt path runs through the whole picture and passes, in order: first an old overgrown graveyard at the forest edge with crooked tombstones and an iron gate; then an abandoned woodcutters hamlet of broken log cabins with collapsed roofs and green ghost lights in the windows; then a huge rotten hollow dead tree shrine with hanging chains and pale candles; and at the end a dark stone crypt entrance with a skull carved over its door and green mist pouring out. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 3, 안개 강 삼각주 (2026-12-02)
+PROMPTS.land3 =
+  'A closer, more detailed view of this land of the first reference image (a misty river delta of many winding water channels, reed beds, lily pads, small waterfalls and pools, glowing blue water, soft mist, at dusk under a purple sky), in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), tall vertical composition, seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first an old wooden ferry dock with moored boats and lanterns in the mist; then a village of wooden houses on stilts over the water with a big turning water wheel; then a tall waterfall with a dark grotto cave behind it and wet glittering rocks; and at the end a white stone lake temple on an island with a glowing blue water crystal on top. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land3_wide =
+  'The same land as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines; a misty river delta of many winding water channels, reed beds, lily pads, small waterfalls and pools, glowing blue water, soft mist, at dusk under a purple sky), seen from high above at a gentle tilt. ' +
+  'One clear winding path runs through the whole picture and passes, in order: first an old wooden ferry dock with moored boats and lanterns in the mist; then a village of wooden houses on stilts over the water with a big turning water wheel; then a tall waterfall with a dark grotto cave behind it and wet glittering rocks; and at the end a white stone lake temple on an island with a glowing blue water crystal on top. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land3: ['art-samples/kingdom_land3_crop.png', 'public/assets/world/land1_map.jpg'],
+  land3_wide: ['art-samples/worldmap_land3.png', 'public/assets/world/land1_map_wide.jpg'],
   land2: ['art-samples/kingdom_land2_crop.png', 'public/assets/world/land1_map.jpg'],
   land2_wide: ['art-samples/worldmap_land2.png', 'public/assets/world/land1_map_wide.jpg'],
   kingdom9: ['public/assets/world/kingdom_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],

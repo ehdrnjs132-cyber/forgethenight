@@ -1,7 +1,7 @@
 // The kingdom map (user 2026-12-01; the team's idea: "처음엔 현재 지역만 보여주다가 클리어할수록 넓혀가며 보여주기,
 // 지역을 클릭해서 들어가면 세부 타임라인 형태의 스테이지 — 슈퍼마리오 하듯이"). Ten lands on the way to the king,
 // four stages each (1-1 … 10-4). Positions are shares of the picture (tools/art/gen-worldmap.ts kingdom_game).
-import { LAND2_MAP, WORLD_MAP } from './stages';
+import { LAND2_MAP, LAND3_MAP, WORLD_MAP } from './stages';
 
 export interface LandArt {
   image: string;
@@ -32,7 +32,7 @@ export const KINGDOM_MAP = {
   lands: [
     { n: 1, name: '대장간 마을', at: [0.28, 0.845], detail: { image: WORLD_MAP.image, start: WORLD_MAP.forge, points: WORLD_MAP.points, road: WORLD_MAP.road, wide: WORLD_MAP.wide } },
     { n: 2, name: '검은 소나무 숲', at: [0.37, 0.74], detail: LAND2_MAP },
-    { n: 3, name: '안개 강 삼각주', at: [0.58, 0.62] },
+    { n: 3, name: '안개 강 삼각주', at: [0.58, 0.62], detail: LAND3_MAP },
     { n: 4, name: '폐광 언덕', at: [0.32, 0.5] },
     { n: 5, name: '붉은 협곡', at: [0.53, 0.42] },
     { n: 6, name: '얼어붙은 봉우리', at: [0.42, 0.305] },
