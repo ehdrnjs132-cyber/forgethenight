@@ -294,4 +294,6 @@ export interface Records {
   seen: string[];
   /** 무기 도감: sword forms ever held, as `element:form` (config/swordNames.ts; 2026-11-27). */
   forged?: string[];
+  /** Gifts already taken into a run (server/gifts.js ids; 2026-12-02), so none is applied twice. */
+  gifts?: string[];
 }

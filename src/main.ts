@@ -31,6 +31,7 @@ import { calmFrames } from './presentation/perf';
 import { PORTRAIT } from './presentation/layout';
 import { account, noteSeasonBest, seasonBest, submitBest } from './online/account';
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
+import { deliverGifts } from './online/gifts';
 import { weaponDisplayName } from './config/swordNames';
 import { loadLanguage } from './i18n';
 import { installDomHook, installTextHook } from './i18n/hooks';
@@ -83,6 +84,9 @@ function setupOnline(core: GameCore) {
   };
   account.onChange(catchUp);
   catchUp();
+  // gifts for this player (server/gifts.js, 2026-12-02)
+  account.onChange(() => void deliverGifts(core));
+  void deliverGifts(core);
 }
 
 /**

@@ -19,7 +19,8 @@ export function godHammerCap(state: GameState): number {
 }
 
 export function godHammerUnlocked(state: GameState): boolean {
-  return godHammer(state).rentsPaid >= GOD_HAMMER.unlockRents;
+  // gifted charges (server/gifts.js) can be used before the second paid rent
+  return godHammer(state).rentsPaid >= GOD_HAMMER.unlockRents || godHammer(state).charges > 0;
 }
 
 /** A rent visit on `rentDay` was paid: count it once; from the unlock on it also adds a charge. */
@@ -27,7 +28,8 @@ export function countRentPaid(state: GameState, rentDay: number): GameState {
   const g = godHammer(state);
   if (g.counted.includes(rentDay)) return state;
   const rentsPaid = g.rentsPaid + 1;
-  const charges = rentsPaid >= GOD_HAMMER.unlockRents ? Math.min(godHammerCap(state), g.charges + 1) : g.charges;
+  // a rent adds one up to the cap; charges already above it (gifts) are kept, never cut down
+  const charges = rentsPaid >= GOD_HAMMER.unlockRents && g.charges < godHammerCap(state) ? g.charges + 1 : g.charges;
   return { ...state, godHammer: { ...g, rentsPaid, charges, counted: [...g.counted, rentDay].slice(-20) } };
 }
 

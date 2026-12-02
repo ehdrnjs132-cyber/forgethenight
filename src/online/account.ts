@@ -128,6 +128,26 @@ async function call<T>(path: string, body?: unknown, timeoutMs = 40_000): Promis
 
 const creds = () => (saved ? { uid: saved.uid, token: saved.token } : {});
 
+/** A gift for this player (server/gifts.js). */
+export interface Gift {
+  id: string;
+  godHammer?: number;
+  note?: string;
+}
+
+/** Gifts waiting for the signed-in player (none when signed out or offline). */
+export async function fetchGifts(): Promise<Gift[]> {
+  if (!saved) return [];
+  const r = await call<{ gifts: Gift[] }>('/api/gifts', creds());
+  return Array.isArray(r.gifts) ? r.gifts : [];
+}
+
+/** Tell the server the gift is in the save now. */
+export async function claimGift(id: string): Promise<void> {
+  if (!saved) return;
+  await call('/api/gifts/claim', { ...creds(), id });
+}
+
 /** Signed-in account's id and token (for the duel connection), or null. */
 export function accountCreds(): { uid: string; token: string } | null {
   return saved ? { uid: saved.uid, token: saved.token } : null;

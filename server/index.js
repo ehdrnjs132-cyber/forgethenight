@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { store } from './store.js';
 import { attachDuels } from './duel.js';
+import { GIFTS } from './gifts.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const clean = (v) => String(v || '').trim().replace(/^[A-Z_]+\s*=\s*/, '').replace(/^(['"])(.*)\1$/, '$2').trim();
@@ -286,6 +287,27 @@ app.get('/api/stats/gold-by-day', (req, res) => {
       return { day, count: v.length, avg: Math.round(sum / v.length), median: Math.round(mid), min: v[0], max: v[v.length - 1] };
     });
   res.json({ ok: true, players, days });
+});
+
+// ───────────────────────── gifts for particular players (server/gifts.js, 2026-12-02)
+
+/** The signed-in player's gifts not claimed yet. */
+app.post('/api/gifts', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  const claimed = new Set(u.giftsClaimed || []);
+  res.json({ ok: true, gifts: GIFTS.filter((g) => g.uid === u.uid && !claimed.has(g.id)).map(({ uid: _u, ...g }) => g) });
+});
+
+/** The game took the gift into its save: it is not handed out again. */
+app.post('/api/gifts/claim', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  const id = String(req.body?.id || '');
+  if (!GIFTS.some((g) => g.uid === u.uid && g.id === id)) return res.status(404).json({ ok: false, error: 'none' });
+  u.giftsClaimed = [...new Set([...(u.giftsClaimed || []), id])];
+  store.set(`u:${u.uid}`, u);
+  res.json({ ok: true });
 });
 
 app.get('/api/ranking', (req, res) => {

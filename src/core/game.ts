@@ -10,7 +10,7 @@ import { buyNode, resetTree, treeEffects, type NodeBuyBlock, type TreeResetBlock
 import { collectRent } from './systems/rent';
 import { pickPerk, rerollPerks, type PerkBlock } from './systems/rentPerks';
 import { markMerchantTalk, merchantTalkDue } from './systems/merchantTalk';
-import { toggleGodHammer, type GodHammerBlock } from './systems/godHammer';
+import { godHammer, toggleGodHammer, type GodHammerBlock } from './systems/godHammer';
 import { playCard, playWeaponCard, type CardBlock, type CardFace, type WeaponCardBlock } from './systems/cards';
 import { buy, consume, itemCount, openMerchant, sell, toggleArmed, undoEnhance, type BuyBlock, type SellBlock, type UndoBlock } from './systems/economy';
 import type { EnhanceItem, ItemId } from '../config/economy';
@@ -83,7 +83,9 @@ export type Action =
   /** The gambler's card-table talk played this run. */
   | { type: 'GAMBLER_INTRO' }
   /** Online duel settled by the server: the bet won (+) or lost (−). */
-  | { type: 'DUEL_GOLD'; delta: number };
+  | { type: 'DUEL_GOLD'; delta: number }
+  /** A gift from the server (server/gifts.js): 신의 망치 charges into this run, once per id. */
+  | { type: 'GIFT'; id: string; godHammer?: number };
 
 export type ActionResult =
   | { type: 'enhanced'; result: EnhanceResult }
@@ -422,6 +424,17 @@ export class GameCore {
         this.emit('changed', this.state);
         // a run ended by unpaid rent reports that visit (the wrath scene shows it)
         return { type: 'slept', day: this.state.day, rent: over ? this.gameOverRent : this.lastRentNotice, gameOver: over };
+      }
+      case 'GIFT': {
+        const taken = this.records.gifts ?? [];
+        if (!action.id || taken.includes(action.id)) return { type: 'ok' };
+        const n = Math.max(0, Math.min(99, Math.floor(action.godHammer ?? 0)));
+        const g = godHammer(this.state);
+        this.records = { ...this.records, gifts: [...taken, action.id] };
+        this.save.saveRecords(this.records);
+        if (n > 0) this.commit({ ...this.state, godHammer: { ...g, charges: g.charges + n } });
+        this.emit('changed', this.state);
+        return { type: 'ok' };
       }
       case 'DUEL_GOLD': {
         const delta = Math.trunc(action.delta);
