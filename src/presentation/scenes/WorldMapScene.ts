@@ -8,6 +8,8 @@ import type { GameCore } from '../../core/game';
 import { KINGDOM_MAP, currentLand, type LandArt, type MapLand } from '../../config/worldMap';
 import { STAGES, STAGE_UNLOCK_DAY } from '../../config/stages';
 import { stageBlock } from '../../core/systems/stages';
+import { STAGE_CUTSCENES } from '../../config/story';
+import type { StoryData } from './StoryScene';
 import { heroOf } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
@@ -193,7 +195,9 @@ export class WorldMapScene extends Phaser.Scene {
     const MH = img.height;
     this.layer.add(img);
     // mended once its stage is cleared (land 2's bridge after 2-2); the first look plays the repair
-    const mend = d.mended && this.textures.exists(`art-${d.mended.image}`) && STAGES.findIndex((x) => x.id === d.mended!.after) < this.cleared ? d.mended : null;
+    // from the day after the clear (2026-12-02, user: "2-2 클리어 이후 다음 날 밤에 들어가면 투명화 연출로 고쳐진 다리로, 대화 컷신")
+    const clearedOn = d.mended ? this.core.state.stages?.clearedOn?.[d.mended.after] : undefined;
+    const mend = d.mended && this.textures.exists(`art-${d.mended.image}`) && STAGES.findIndex((x) => x.id === d.mended!.after) < this.cleared && (clearedOn === undefined || this.core.state.day > clearedOn) ? d.mended : null;
     if (mend) {
       const fixed = this.add.image(0, 0, `art-${mend.image}`).setOrigin(0).setDisplaySize(MW, MH);
       this.layer.add(fixed);
@@ -203,8 +207,21 @@ export class WorldMapScene extends Phaser.Scene {
         fixed.setAlpha(0);
         this.time.delayedCall(900, () => {
           this.sfx.cue('ENH-03');
-          this.cameras.main.flash(500, 255, 230, 170);
-          this.tweens.add({ targets: fixed, alpha: 1, duration: 1400, ease: 'Sine.easeInOut' });
+          // the mended picture fades in over the broken one, then the short scene plays over the map
+          this.tweens.add({
+            targets: fixed,
+            alpha: 1,
+            duration: 2200,
+            ease: 'Sine.easeInOut',
+            onComplete: () => {
+              const lines = STAGE_CUTSCENES[mend.after];
+              if (!lines || !this.scene.isActive()) return;
+              const data: StoryData = { next: 'WorldMap', overlay: true, noBackdrop: true, lines, seenId: `stage-scene-${mend.after}` };
+              this.scene.launch('Story', data);
+              this.scene.bringToTop('Story');
+              this.scene.pause();
+            },
+          });
           this.say('무너진 다리가 수리되었다! 이제 건너갈 수 있다');
         });
       }

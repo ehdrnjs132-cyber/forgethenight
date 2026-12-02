@@ -174,6 +174,19 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   ],
 };
 
+// ───────────────────────── after a stage (2026-12-02, user: "2-2 클리어하면 저주를 풀고 다리가 고쳐졌다 짧은 대화 컷신")
+/** A short scene played once, right after a stage is first cleared (then the evening as usual). */
+export const STAGE_CUTSCENES: Record<string, readonly StoryLine[]> = {
+  '2-2': [
+    { speaker: 'narration', text: '좀비 나무꾼들이 쓰러지자, 마을을 뒤덮던 초록 안개가 걷히기 시작한다.' },
+    { speaker: 'me', text: '…안개가 걷힌다. 저주가 풀린 건가?' },
+    { speaker: 'narration', text: '쓰러졌던 나무꾼들의 얼굴에 사람의 빛이 돌아온다.' },
+    { speaker: 'narration', text: '"고, 고맙소… 왕의 징수관이 우리 마을에 걸어 둔 저주였소."' },
+    { speaker: 'narration', text: '풀려난 나무꾼들이 연장을 들고 협곡으로 달려간다. 쿵, 쿵… 무너진 돌다리가 다시 이어진다.' },
+    { speaker: 'me', text: '다리가 이어졌어. 이제 저 고목까지 건너갈 수 있겠어!' },
+  ],
+};
+
 // ───────────────────────── 도박꾼의 카드 내기 (user 2026-11-27): the first evening it opens (DAY 7)
 export const GAMBLER_SEEN_ID = 'gambler-first';
 

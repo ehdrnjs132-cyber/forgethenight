@@ -87,7 +87,7 @@ export function enterStage(prev: GameState, weaponId?: string): { ok: true; stat
   const picked = weaponId ? prev.weapons.find((w) => w.id === weaponId) : undefined;
   const weapon = picked && canBring(stage, picked) ? picked : stageWeapon(prev);
   if (!weapon) return { ok: false, reason: 'no-weapon' };
-  return { ok: true, state: { ...prev, stages: { cleared: prev.stages?.cleared ?? 0, triedDay: prev.day } }, stage, weapon };
+  return { ok: true, state: { ...prev, stages: { ...prev.stages, cleared: prev.stages?.cleared ?? 0, triedDay: prev.day } }, stage, weapon };
 }
 
 /** Cleared: the reward stones and the next stage. */
@@ -96,7 +96,9 @@ export function clearStage(prev: GameState, id: string): { state: GameState; rew
   if (!stage || stage.id !== id) return { state: prev, reward: {} };
   const items = { ...prev.items };
   for (const [k, n] of Object.entries(stage.reward) as [ItemId, number][]) items[k] = (items[k] ?? 0) + n;
-  return { state: { ...prev, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day } }, reward: stage.reward };
+  // the day it was cleared: a land's change on the map (land 2's bridge) shows from the next day on
+  const clearedOn = { ...(prev.stages?.clearedOn ?? {}), [id]: prev.day };
+  return { state: { ...prev, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward: stage.reward };
 }
 
 /** Failed: the sword taken along loses one level (never below +0). */

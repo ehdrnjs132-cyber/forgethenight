@@ -16,7 +16,7 @@ import { ELEMENT_INFO, type Element } from '../../config/weapons';
 import { weaponDisplayName } from '../../config/swordNames';
 import { DOPPEL_COMBAT, REVEAL, TEMPERAMENTS } from '../../config/doppelganger';
 import { COMBOS, COMBO_COUNTER_WINDOW, DASH, DOPPEL_AI, HEAVY, HITSTOP, PLAYER_COMBAT, type MoveClass } from '../../config/hackslash';
-import { ITEMS, REVIVE } from '../../config/economy';
+import { REVIVE } from '../../config/economy';
 import { ARMOR_CAP, CRIT_BASE, LAST_STAND_HP, type SkillEffects } from '../../config/skills';
 import { milestoneTier } from '../../config/appearance';
 import { glowStrength } from '../weaponArt';
@@ -100,6 +100,9 @@ function fighterOf(scene: Phaser.Scene, hero: Hero): string {
   const k = `art-hero_fist${hero.suffix}`;
   return scene.textures.exists(k) ? k : 'art-hero_fist';
 }
+/** The crescent slash pictures are off (2026-12-02). */
+const NO_SLASH = true;
+
 const FIST_BY_TEXTURE: Record<string, { fx: number; fy: number }> = {
   ...Object.fromEntries(HEROES.map((h) => [`art-hero_fist${h.suffix}`, h.fist])),
   // 왕성 잠입 foes (2026-12-01)
@@ -581,9 +584,6 @@ export class NightScene extends Phaser.Scene {
     this.sfx.swing(fx.kind === 'heavy');
     this.slashSprite(x, y, fx.ang, fx.range, col, fx.power > 1);
     if (fx.kind === 'heavy' || fx.kind === 'element') {
-      const c = fx.kind === 'element' && fx.el ? (ELEMENT_INFO[fx.el as Element]?.glow ?? col) : col;
-      const ring = this.add.image(x, y, 'ring').setTint(c).setBlendMode('ADD').setScale(0.2).setDepth(12);
-      this.tweens.add({ targets: ring, scale: (fx.range * 2) / 128, alpha: 0, duration: 360, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
       this.swingBlade(r.blade, r.sprite, fx.ang, 300, 260);
       return;
     }
@@ -750,8 +750,6 @@ export class NightScene extends Phaser.Scene {
     const x = Phaser.Math.Clamp(this.player.x + Math.cos(ang) * 420, 80, this.field.width - 80);
     const y = Phaser.Math.Clamp(this.player.y + Math.sin(ang) * 380, 80, this.field.height - 80);
     // the rift
-    const rift = this.add.image(x, y, 'ring').setTint(0x9b5cff).setBlendMode('ADD').setScale(0.1).setDepth(7);
-    this.tweens.add({ targets: rift, scale: 1.6, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => rift.destroy() });
     this.sfx.boom();
 
     const anim = !this.rig && this.textures.exists(`anim-hero_${d.weapon.cls}_walk`) ? `hero_${d.weapon.cls}` : '';
@@ -778,17 +776,13 @@ export class NightScene extends Phaser.Scene {
     const t = TEMPERAMENTS[d.temperament];
     const loud = Phaser.Math.Clamp((d.weapon.level / 30) * (1 + t.glowBias), 0, 1.4);
     const aura = this.add.graphics().setDepth(8).setBlendMode(Phaser.BlendModes.ADD);
-    const glow = ELEMENT_INFO[d.weapon.element].glow;
-    for (let k = 4; k >= 1; k--) {
-      aura.fillStyle(glow, (0.025 + loud * 0.05) * k);
-      aura.fillEllipse(0, 0, 70 + k * 18 + loud * 40, 40 + k * 10 + loud * 20);
-    }
+    // no glowing oval under a foe any more (2026-12-02, user: "원 모양 연출 삭제"): the layer stays empty
     this.tweens.add({ targets: aura, alpha: 0.4, duration: 600 - loud * 250, yoyo: true, repeat: -1 });
     const sparks = this.add.particles(0, 0, 'spark', {
       speed: { min: 20, max: 60 + loud * 120 },
       lifespan: 500,
       scale: { start: 0.25 + loud * 0.25, end: 0 },
-      tint: glow,
+      tint: ELEMENT_INFO[d.weapon.element].glow,
       blendMode: 'ADD',
       frequency: Math.max(40, 600 - loud * 520),
     }).setDepth(9);
@@ -1030,8 +1024,6 @@ export class NightScene extends Phaser.Scene {
     if (tier >= 2) this.sfx.awaken(tier);
     if (tier >= 2) this.cameras.main.shake(140 + tier * 60, 0.004 + tier * 0.002);
     if (tier >= 3) this.cameras.main.flash(180, (col >> 16) & 255, (col >> 8) & 255, col & 255);
-    const ring = this.add.image(r.sprite.x, r.sprite.y, 'ring').setTint(col).setBlendMode('ADD').setScale(0.2).setDepth(29);
-    this.tweens.add({ targets: ring, scale: 2 + tier * 0.8, alpha: 0, duration: 500 + tier * 100, onComplete: () => ring.destroy() });
     const head = label(this, W / 2, 128, 'WEAPON REVEALED!', 20 + tier * 2, C.text, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(120);
     const main = this.add
       .text(W / 2, 176, weaponLabel(r.d, true), { fontFamily: DISPLAY, fontSize: `${40 + tier * 8}px`, fontStyle: '900', color: css(col), stroke: '#140a05', strokeThickness: 10, resolution: 2 })
@@ -1301,8 +1293,6 @@ export class NightScene extends Phaser.Scene {
       this.thrown = null;
       this.bladeBusy.delete(img);
       this.sfx.cue('DUL-09-pickup');
-      const ring = this.add.image(this.player.x, this.player.y, 'ring').setTint(this.glowColor).setBlendMode('ADD').setScale(0.2).setDepth(12);
-      this.tweens.add({ targets: ring, scale: 1.1, alpha: 0, duration: 280, onComplete: () => ring.destroy() });
     }
   }
 
@@ -1366,6 +1356,8 @@ export class NightScene extends Phaser.Scene {
 
   /** A painted crescent slash swept the way the blow goes (Higgsfield fx-slash, 2026-11-30). */
   private slashSprite(x: number, y: number, ang: number, range: number, col: number, big: boolean) {
+    // no crescent any more (2026-12-02, user: "반달 모양 연출 삭제"): the blade swing and the hit sparks show the blow
+    if (NO_SLASH) return;
     // 2026-12-01 (user: the big purple ring round her "이상해"): a thin white-gold arc (Higgsfield fx-slash2) in
     // FRONT of her, bulging the way the blow goes and sweeping through it, untinted; its arc centre is at the
     // picture's left edge, so that sits on the swinger
@@ -1538,8 +1530,6 @@ export class NightScene extends Phaser.Scene {
     this.invuln = REVIVE.invuln;
     this.sfx.revive();
     this.cameras.main.flash(500, 255, 220, 120);
-    const ring = this.add.image(this.player.x, this.player.y, 'ring').setTint(ITEMS.revive.color).setDepth(30).setBlendMode('ADD').setScale(0.2);
-    this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
     for (const r of this.living()) {
       const a = Phaser.Math.Angle.Between(this.player.x, this.player.y, r.sprite.x, r.sprite.y);
       r.sprite.setVelocity(Math.cos(a) * 520, Math.sin(a) * 520);
@@ -1839,6 +1829,7 @@ export class NightScene extends Phaser.Scene {
       }),
     );
   }
+
 
   private stageFail(reason: 'death' | 'abandon') {
     if (!this.stage) return;

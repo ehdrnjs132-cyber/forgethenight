@@ -33,6 +33,8 @@ export interface StoryData {
   kingPresent?: boolean;
   /** Instead of resuming `next`: call this at the end (it opens the next screen itself) with the screen dark. */
   then?: () => void;
+  /** Over another picture (the world map): no forge behind it, only a light shade. */
+  noBackdrop?: boolean;
 }
 
 const BOX = PORTRAIT ? { x: 24, w: W - 48, h: 250, y: H - 280 } : { x: 120, w: W - 240, h: 170, y: H - 196 };
@@ -82,12 +84,12 @@ export class StoryScene extends Phaser.Scene {
 
     // the forge behind everything; night over it first, a warm morning later
     const bgKey = this.textures.exists('art-forge_rack_bg') ? 'art-forge_rack_bg' : 'art-forge_bg';
-    if (this.textures.exists(bgKey)) {
+    if (this.textures.exists(bgKey) && !this.opts.noBackdrop) {
       const bg = this.add.image(W / 2, H / 2, bgKey);
       bg.setScale(Math.max(W / bg.width, H / bg.height));
     }
     this.morningTint = this.add.rectangle(W / 2, H / 2, W, H, 0xffb36a, 0).setBlendMode(Phaser.BlendModes.ADD);
-    this.night = this.add.rectangle(W / 2, H / 2, W, H, 0x05030a, this.opts.morning ? 0.25 : 0.86);
+    this.night = this.add.rectangle(W / 2, H / 2, W, H, 0x05030a, this.opts.noBackdrop ? 0.35 : this.opts.morning ? 0.25 : 0.86);
     // when the king bursts in, the forge turns into his scene: door broken, red light, guards (2026-11-30)
     this.kingBg = null;
     if (this.textures.exists('art-king_bg')) {

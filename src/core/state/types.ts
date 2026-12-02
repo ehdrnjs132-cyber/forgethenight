@@ -209,7 +209,7 @@ export interface GameState {
   /** Seconds spent playing this run (the game counts it while a run screen is open; 2026-11-27). */
   playSeconds?: number;
   /** 왕성 잠입 (2026-12-01): stages cleared so far, and the day of the last try (one a day). */
-  stages?: { cleared: number; triedDay?: number };
+  stages?: { cleared: number; triedDay?: number; clearedOn?: Record<string, number> };
   /** 왕의 하사품 owned: perk id → level (config/rentPerks.ts). */
   perks?: Record<string, number>;
   /** The gambler's free rescue bet (once a run): its evening, X cards so far, and how it ended. */

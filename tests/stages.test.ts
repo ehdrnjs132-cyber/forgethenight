@@ -83,3 +83,14 @@ describe('the nine lands', () => {
     for (const st of STAGES.filter((s) => s.id.endsWith('-4'))) expect(st.waves[st.waves.length - 1].some((f) => f.hits >= 18)).toBe(true);
   });
 });
+
+describe('a land changes the day after its stage', () => {
+  it('remembers the day each stage was first cleared', () => {
+    const s0 = { ...at(STAGE_UNLOCK_DAY + 6), stages: { cleared: 5 } };
+    const r = clearStage(s0, '2-2');
+    expect(r.state.stages?.clearedOn?.['2-2']).toBe(STAGE_UNLOCK_DAY + 6);
+    const e = enterStage({ ...r.state, day: STAGE_UNLOCK_DAY + 7 });
+    if (!e.ok) throw new Error(e.reason);
+    expect(e.state.stages?.clearedOn?.['2-2']).toBe(STAGE_UNLOCK_DAY + 6); // kept on the next try
+  });
+});
