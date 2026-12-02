@@ -122,7 +122,21 @@ PROMPTS.land1_wide =
   'and at the far right a rich walled manor house of the tax collector with a small golden tower, the treasury. ' +
   'Fields and pine trees, a rock cliff along the top edge, the road clearly visible the whole way and never hidden. ' +
   'No text, no letters, no numbers, no labels, no UI, no people.';
+// land 2, 검은 소나무 숲 (2026-12-02, user: "스테이지 2는 언데드 느낌으로"): a haunted black pine forest of the dead
+PROMPTS.land2 =
+  'A closer, more detailed view of the dark pine forest of the first reference image, in exactly the same art style as the references ' +
+  '(crisp hand-painted fantasy game art, clean outlines), at night under a purple dusk sky, tall vertical composition, seen from high above at a gentle tilt. ' +
+  'A haunted forest of tall black pines, cold blue-green fog, eerie green glowing will-o-wisps, dead twisted trees. ' +
+  'One clear winding dirt path runs through the whole picture and passes, in order: first an old overgrown graveyard at the forest edge with crooked tombstones and an iron gate; then an abandoned woodcutters hamlet of broken log cabins with collapsed roofs and green ghost lights in the windows; then a huge rotten hollow dead tree shrine with hanging chains and pale candles; and at the end a dark stone crypt entrance with a skull carved over its door and green mist pouring out. The path starts at the very bottom and climbs to the top, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
+PROMPTS.land2_wide =
+  'The same haunted black pine forest as the first reference image, redrawn as a WIDE landscape composition in exactly the same art style and colours ' +
+  '(crisp hand-painted fantasy game art, clean outlines, night under a purple dusk sky, cold blue-green fog, green will-o-wisps), seen from high above at a gentle tilt. ' +
+  'One clear winding dirt path runs through the whole picture and passes, in order: first an old overgrown graveyard at the forest edge with crooked tombstones and an iron gate; then an abandoned woodcutters hamlet of broken log cabins with collapsed roofs and green ghost lights in the windows; then a huge rotten hollow dead tree shrine with hanging chains and pale candles; and at the end a dark stone crypt entrance with a skull carved over its door and green mist pouring out. The path starts at the bottom-left corner and winds across to the right edge, clearly visible the whole way. ' +
+  'No text, no letters, no numbers, no labels, no UI, no people.';
 const REF: Record<string, string[]> = {
+  land2: ['art-samples/kingdom_land2_crop.png', 'public/assets/world/land1_map.jpg'],
+  land2_wide: ['art-samples/worldmap_land2.png', 'public/assets/world/land1_map_wide.jpg'],
   kingdom9: ['public/assets/world/kingdom_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],
   land1_wide: ['public/assets/world/land1_map.jpg', 'public/assets/world/kingdom_dusk.jpg'],
   land1: ['art-samples/kingdom_land1_crop.png', 'public/assets/world/kingdom_dusk.jpg'],

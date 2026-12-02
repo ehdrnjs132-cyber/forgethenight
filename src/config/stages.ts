@@ -67,6 +67,43 @@ export const WORLD_MAP = {
   })(),
 };
 
+/** Land 2's road on its tall picture (gen-worldmap land2 → land2_map.jpg), traced on 900 × 1600. */
+const LAND2_ROAD: [number, number][] = [
+  [400, 1590], [385, 1530], [420, 1465], [480, 1400], [515, 1335], [505, 1290],
+  [470, 1200], [420, 1130], [365, 1080], [335, 1020], [360, 960], [400, 915], [430, 880],
+  [480, 835], [495, 790], [460, 755], [415, 725], [410, 690], [455, 655], [510, 625], [555, 595], [570, 575],
+  [480, 520], [425, 445], [400, 380], [345, 335], [300, 305], [315, 265], [315, 232],
+];
+const LAND2_STOPS: Record<string, number> = { '2-1': 5, '2-2': 12, '2-3': 21, '2-4': 28 };
+
+/** A land's picture with its traced road and stops, as shares of the picture. */
+export function landArt(image: string, road: [number, number][], stops: Record<string, number>, w: number, h: number) {
+  const q = ([x, y]: [number, number]) => ({ x: x / w, y: y / h });
+  return {
+    image,
+    start: q(road[0]),
+    points: Object.fromEntries(Object.entries(stops).map(([id, i]) => [id, q(road[i])])) as Record<string, { x: number; y: number }>,
+    road: road.map(q),
+  };
+}
+
+/** Land 2, 검은 소나무 숲 (2026-12-02): graveyard gate → woodcutters' hamlet → rotten tree shrine → skull crypt. */
+export const LAND2_MAP = {
+  ...landArt('land2_map', LAND2_ROAD, LAND2_STOPS, 900, 1600),
+  // the PC picture (gen-worldmap land2_wide → land2_map_wide.jpg, 1600 × 904): the path runs left to right
+  wide: landArt(
+    'land2_map_wide',
+    [
+      [60, 880], [150, 845], [240, 815], [320, 790], [430, 770], [530, 740], [585, 690], [600, 630], [650, 585], [700, 560],
+      [780, 560], [880, 575], [950, 555], [985, 500], [965, 455], [990, 425], [1040, 410],
+      [1120, 420], [1210, 415], [1280, 385], [1320, 345], [1380, 320], [1410, 285], [1460, 262],
+    ],
+    { '2-1': 3, '2-2': 9, '2-3': 16, '2-4': 23 },
+    1600,
+    904,
+  ),
+};
+
 /**
  * Foe pictures (tools/art/gen-stage.ts → process-fighter.ts): where the front fist is, as a share of the
  * picture, and how tall it stands in the fight (the plain fighters are 96).
@@ -85,6 +122,12 @@ export const FOE_ART = {
   watchman: { fx: 0.92, fy: 0.41, height: 120 },
   gatekeeper: { fx: 0.907, fy: 0.401, height: 150 },
   reeve: { fx: 0.917, fy: 0.45, height: 160 },
+  // land 2, 검은 소나무 숲: the undead (2026-12-02, user: "스테이지 2는 언데드 느낌으로")
+  skeleton: { fx: 0.905, fy: 0.448, height: 100 },
+  zombie: { fx: 0.925, fy: 0.413, height: 104 },
+  ghoul: { fx: 0.917, fy: 0.4, height: 92 },
+  boneknight: { fx: 0.923, fy: 0.377, height: 150 },
+  lich: { fx: 0.925, fy: 0.425, height: 166 },
 } as const;
 
 export interface StageFoe {
@@ -127,6 +170,9 @@ const foe = (art: NonNullable<StageFoe['art']>, name: string) => (level: number,
 const militia = foe('militia', '마을 경비병');
 const lackey = foe('lackey', '징수소 심부름꾼');
 const watchman = foe('watchman', '경비 반장');
+const skeleton = foe('skeleton', '해골 병사');
+const zombie = foe('zombie', '좀비 나무꾼');
+const ghoul = foe('ghoul', '굶주린 구울');
 
 export const STAGES: readonly StageDef[] = [
   {
@@ -185,6 +231,64 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [watchman(29, 'spear', 'water', 6), watchman(29, 'axe', 'fire', 6)] },
     ],
     reward: { timeStone: 2, master: 4, protect: 3 },
+  },
+  // ── land 2, 검은 소나무 숲: the undead (2026-12-02). Any sword bites here; the 상성 starts in land 3.
+  {
+    id: '2-1',
+    place: '숲 입구 무덤가',
+    goal: '숲으로 드는 무덤가에서 무덤을 박차고 일어난 해골 병사들을 다시 잠재운다',
+    cleared: '해골들이 흙으로 돌아갔다 · 나무꾼 마을로 가는 길이 열렸다',
+    ground: 'stage_graveyard',
+    waves: [
+      [skeleton(30, 'sword', 'ice', 4), skeleton(30, 'spear', 'earth', 4)],
+      [skeleton(31, 'axe', 'fire', 4), skeleton(31, 'sword', 'water', 4), ghoul(30, 'sword', 'lightning', 3)],
+      [skeleton(32, 'spear', 'ice', 4), ghoul(31, 'sword', 'earth', 3), ghoul(31, 'sword', 'fire', 3), skeleton(32, 'axe', 'water', 4)],
+      [foe('boneknight', '무덤지기 해골 기사')(35, 'sword', 'ice', 18)],
+    ],
+    reward: { protect: 3, master: 2 },
+  },
+  {
+    id: '2-2',
+    place: '버려진 나무꾼 마을',
+    goal: '빈 오두막에서 비틀거리며 몰려나오는 좀비 나무꾼들을 헤치고 지나간다',
+    cleared: '마을이 조용해졌다 · 썩은 고목으로 가는 길이 보인다',
+    ground: 'stage_hamlet',
+    waves: [
+      [zombie(32, 'axe', 'earth', 5), zombie(32, 'axe', 'fire', 5), zombie(32, 'axe', 'water', 5)],
+      [zombie(33, 'axe', 'ice', 5), ghoul(32, 'sword', 'lightning', 3), ghoul(32, 'sword', 'earth', 3), zombie(33, 'axe', 'fire', 5)],
+      [skeleton(34, 'spear', 'water', 4), zombie(34, 'axe', 'ice', 5), zombie(34, 'axe', 'earth', 5), ghoul(33, 'sword', 'fire', 3), ghoul(33, 'sword', 'ice', 3)],
+      [foe('zombie', '거구 좀비 나무꾼')(37, 'axe', 'earth', 20)],
+    ],
+    reward: { master: 3, protect: 2 },
+  },
+  {
+    id: '2-3',
+    place: '썩은 고목 사당',
+    goal: '쇠사슬이 늘어진 고목 사당을 지키는 해골 기사를 쓰러뜨린다',
+    cleared: '해골 기사가 무너졌다 · 지하 묘지의 문이 드러났다',
+    ground: 'stage_shrine',
+    waves: [
+      [ghoul(35, 'sword', 'fire', 3), ghoul(35, 'sword', 'ice', 3), ghoul(35, 'sword', 'water', 3), skeleton(35, 'spear', 'earth', 4)],
+      [skeleton(36, 'sword', 'lightning', 5), skeleton(36, 'axe', 'fire', 5), zombie(36, 'axe', 'ice', 5), zombie(36, 'axe', 'earth', 5)],
+      [foe('boneknight', '고목 사당의 해골 기사')(40, 'sword', 'lightning', 26), skeleton(37, 'spear', 'water', 4)],
+    ],
+    reward: { timeStone: 1, master: 2, protect: 3 },
+  },
+  {
+    id: '2-4',
+    place: '해골 군주의 지하 묘지',
+    goal: '숲의 죽은 자들을 부리는 해골 군주, 리치를 쓰러뜨린다',
+    cleared: '리치가 재가 되었다 · 월드 2 돌파! 다음은 안개 강 삼각주',
+    ground: 'stage_crypt',
+    waves: [
+      [foe('boneknight', '묘지 근위 해골 기사')(38, 'sword', 'ice', 10), skeleton(37, 'spear', 'fire', 4), skeleton(37, 'axe', 'earth', 4), ghoul(36, 'sword', 'water', 3)],
+      [foe('lich', '해골 군주 리치')(44, 'spear', 'ice', 46)],
+    ],
+    summons: [
+      { at: 0.66, line: '"일어나라, 나의 병사들이여…"', foes: [skeleton(40, 'sword', 'fire', 4), skeleton(40, 'spear', 'water', 4), ghoul(39, 'sword', 'lightning', 3)] },
+      { at: 0.33, line: '"산 자의 피를 바쳐라!!"', foes: [zombie(41, 'axe', 'earth', 5), zombie(41, 'axe', 'ice', 5), foe('boneknight', '묘지 근위 해골 기사')(42, 'sword', 'fire', 10)] },
+    ],
+    reward: { timeStone: 2, master: 5, protect: 4 },
   },
 ];
 

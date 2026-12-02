@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { MERCHANT_PLOT } from '../src/config/story';
 import { MERCHANT } from '../src/config/economy';
-import { STAGE_UNLOCK_DAY, STAGES, WORLD_MAP } from '../src/config/stages';
+import { STAGE_UNLOCK_DAY, STAGES } from '../src/config/stages';
+import { KINGDOM_MAP } from '../src/config/worldMap';
 import { merchantVisitNo } from '../src/core/systems/merchantTalk';
 import { runWith } from './helpers';
 
@@ -19,6 +20,11 @@ describe('모르의 비밀 통로', () => {
 
   it('visit 5 unrolls the map, which has a dot for every stage', () => {
     expect(MERCHANT_PLOT[5].some((l) => l.beat === 'worldmap')).toBe(true);
-    for (const s of STAGES) expect(WORLD_MAP.points[s.id]).toBeDefined();
+    // every stage has its dot on its own land's map (both the phone and the PC picture)
+    for (const s of STAGES) {
+      const d = KINGDOM_MAP.lands[Number(s.id.split('-')[0]) - 1].detail!;
+      expect(d.points[s.id]).toBeDefined();
+      expect(d.wide?.points[s.id]).toBeDefined();
+    }
   });
 });
