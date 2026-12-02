@@ -430,7 +430,8 @@ export class ForgeScene extends Phaser.Scene {
     const st = this.core.state;
     const due = rentDueDay(st);
     const left = due - st.day;
-    const hide = left <= 0 || !!this.restBig;
+    // shown always (2026-12-02, user: "핸드폰 화면에서 D-day가 안 보여"): the big 다음 날 now sits under it
+    const hide = left <= 0;
     w.box.setVisible(!hide);
     if (hide) return;
     w.big.setText(`세금 D-${left}`);
@@ -1170,7 +1171,6 @@ export class ForgeScene extends Phaser.Scene {
     if (call === this.restCalling) return;
     this.restCalling = call;
     this.refresh(); // the 강화 button turns into 다음 날 (and back)
-    this.time.delayedCall(0, () => this.paintRentWall());
     if (!PORTRAIT) {
       this.sleepBtn?.setHighlight(call);
       return;
@@ -1181,7 +1181,8 @@ export class ForgeScene extends Phaser.Scene {
       // right under the stamina bar, so the smith and the anvil stay visible (2026-11-30)
       const room = CARD.y - ForgeScene.SB.y;
       const bh = Math.round(Math.min(112, Math.max(80, room * 0.2)));
-      const y = ForgeScene.SB.y + 34 + bh / 2 + (room > 520 ? 60 : 0);
+      // under the wall's D-day (which stays), then the day's best sword under it
+      const y = (PORTRAIT ? ForgeScene.SB.y + 128 : ForgeScene.SB.y + 34) + bh / 2 + (room > 640 ? 40 : 0);
       this.restBig = new Button(this, W / 2, y, Math.round(bh * 3.8), bh, '다음 날 ▶', {
         variant: 'gold',
         size: Math.round(bh * 0.38),
@@ -1595,10 +1596,6 @@ export class ForgeScene extends Phaser.Scene {
     const key = (k: string) => (PORTRAIT ? '' : ` · ${k}`);
     // worn out (2026-12-02 bug: after the lobby and back the big 다음 날 never came and the day could not end):
     // the 강화 button itself becomes 다음 날
-    if (this.wornOut()) {
-      this.enhanceBtn.setEnabled(!this.animating && !this.core.state.pendingSplit);
-      this.enhanceBtn.setLabel('다음 날 ▶', '체력이 바닥났다 · 밤으로');
-    } else
     this.enhanceBtn.setLabel(
       w && w.level >= MAX_LEVEL ? '최대 단계' : '강화',
       w && w.level >= MAX_LEVEL ? `+${MAX_LEVEL} 도달` : !w ? (PORTRAIT ? '' : 'Space') : cost === 0 ? `무료${key('Space')}` : `${cost.toLocaleString()}G${this.core.state.gold < cost ? ' · 골드 부족' : ''}${key('Space')}`,
@@ -1932,8 +1929,11 @@ export class ForgeScene extends Phaser.Scene {
 
   private tryEnhance(confirmLast = false) {
     if (this.animating) return;
+    // worn out: no strike; the big 다음 날 (or the top bar's) ends the day
     if (this.wornOut()) {
-      this.openEvening();
+      this.sfx.denied();
+      this.toast('체력이 바닥났습니다 · 「다음 날」로 쉬면 아침에 회복됩니다', C.dangerHi);
+      if (this.restBig) this.tweens.add({ targets: this.restBig, scale: 1.08, duration: 160, yoyo: true, repeat: 1 });
       return;
     }
     const w = this.selected();
