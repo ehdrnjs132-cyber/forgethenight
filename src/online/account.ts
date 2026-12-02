@@ -20,9 +20,10 @@ export interface RankRow {
 
 /**
  * Ranking season; must match SEASON in server/index.js. Season 2 started with the reset of 2026-11-19,
- * season 3 with the reset of 2026-11-26: only enhancements made from then on count (see seasonBest).
+ * season 3 with the reset of 2026-11-26, season 4 with the reset of 2026-12-02: only enhancements made from
+ * then on count (see seasonBest).
  */
-export const RANK_SEASON = 3;
+export const RANK_SEASON = 4;
 const SEASON_KEY = 'ftn.seasonBest';
 
 /** This device's best of the current season (the lifetime best in records may be from an old season). */
