@@ -252,7 +252,9 @@ app.get('/api/profile/:uid', (req, res) => {
  * and max per day, from every run's day-by-day log (and the current day of players with no log yet).
  * Numbers only: no names or ids leave the server.
  */
-app.get('/api/stats/gold-by-day', (_req, res) => {
+app.get('/api/stats/gold-by-day', (req, res) => {
+  // ?exclude=name1,name2 leaves those players out (e.g. the developers' own test accounts)
+  const skip = new Set(String(req.query.exclude || '').split(',').map((s) => s.trim()).filter(Boolean));
   const byDay = new Map();
   const add = (day, gold) => {
     const d = Number(day);
@@ -264,7 +266,7 @@ app.get('/api/stats/gold-by-day', (_req, res) => {
   let players = 0;
   for (const [, u] of store.entries('u:')) {
     const pr = u.profile;
-    if (!pr) continue;
+    if (!pr || skip.has(String(u.name || '').trim())) continue;
     players++;
     const logs = [...(Array.isArray(pr.runs) ? pr.runs : []), pr.goldByDay || {}];
     let any = false;
