@@ -355,9 +355,8 @@ export class RouletteScene extends Phaser.Scene {
       return;
     }
     label(this, W / 2, y + (tall ? 64 : 52), '(샘플: 실제 게임 결과에는 반영되지 않습니다)', 18 * (tall ? 1.2 : 1), 0xb0a090, { weight: 700, origin: [0.5, 0.5] }).setDepth(30);
-    const again = this.button(W / 2 - (tall ? 170 : 140), by, tall ? 300 : 240, '다시 하기', 0xb02018, () => this.scene.restart());
-    const lobby = this.button(W / 2 + (tall ? 170 : 140), by, tall ? 300 : 240, '로비로', 0x3a3a46, () => this.scene.start('Lobby'));
-    again.setDepth(30);
+    // no second try (user 2026-12-02: "다시하기는 없애줘 그냥 죽은걸로"): one game, and it is over
+    const lobby = this.button(W / 2, by, tall ? 300 : 240, '로비로', 0x3a3a46, () => this.scene.start('Lobby'));
     lobby.setDepth(30);
   }
 }
