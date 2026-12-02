@@ -287,6 +287,7 @@ export class NightScene extends Phaser.Scene {
     const start = this.online ? this.online.sides[this.online.you] : { x: F.width / 2, y: F.height / 2 + 120 };
     // real-time silhouette shadows (2026-12-02, user: "몬스터나 캐릭터 실시간 그림자"): one per body, synced every frame
     this.shadows = [];
+    this.bladeShadows = [];
     this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncShadows, this);
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncShadows, this);
     this.player = this.physics.add.sprite(start.x, start.y, this.rig ? fighterOf(this, heroOf(this.core.state)) : this.heroAnim ? `anim-${this.heroAnim}_walk` : 'player', 0).setDepth(10);
@@ -295,6 +296,7 @@ export class NightScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     const nw = this.nd.weapon;
     this.myBlade = nw.kind === 'weapon' ? this.makeBlade(nw.weapon) : null;
+    if (this.myBlade) this.addBladeShadow(this.myBlade, this.player);
 
     for (let i = 0; i < 90; i++) {
       this.numbers.push(
@@ -678,8 +680,41 @@ export class NightScene extends Phaser.Scene {
     this.shadows.push({ src, sh });
   }
 
+  private bladeShadows: { src: Phaser.GameObjects.Image; owner: Phaser.GameObjects.Sprite; sh: Phaser.GameObjects.Image }[] = [];
+
+  /** The sword's shadow (2026-12-02, user: "칼 그림자도"): its picture mirrored about its owner's feet and flattened like the body's. */
+  private addBladeShadow(src: Phaser.GameObjects.Image, owner: Phaser.GameObjects.Sprite) {
+    const sh = this.add.image(src.x, src.y, src.texture.key, src.frame.name).setTintFill(0x000000).setAlpha(0).setDepth(4);
+    this.bladeShadows.push({ src, owner, sh });
+  }
+
   /** Every frame (after the bodies moved): each shadow copies its body's frame, facing, size and fade. */
   private syncShadows() {
+    for (let i = this.bladeShadows.length - 1; i >= 0; i--) {
+      const { src, owner, sh } = this.bladeShadows[i];
+      if (!src.active) {
+        sh.destroy();
+        this.bladeShadows.splice(i, 1);
+        continue;
+      }
+      // a thrown sword far from its owner: no shadow (it flies or sticks in the ground on its own)
+      const feet = owner.y + owner.displayHeight * (1 - owner.originY);
+      if (!owner.active || Math.abs(src.x - owner.x) > owner.displayWidth * 1.6 || src.y > feet + 10) {
+        sh.setVisible(false);
+        continue;
+      }
+      // mirror about the ground line at the feet, squashed by the same k as the body's shadow
+      const k = 0.42;
+      const c = Math.cos(src.rotation);
+      const sn = Math.sin(src.rotation);
+      const along = Math.hypot(c, k * sn);
+      const across = Math.hypot(sn, k * c);
+      if (sh.texture.key !== src.texture.key || sh.frame.name !== src.frame.name) sh.setTexture(src.texture.key, src.frame.name);
+      sh.setOrigin(src.originX, src.originY).setFlipX(src.flipX).setFlipY(!src.flipY);
+      sh.setPosition(src.x + owner.displayWidth * 0.06, feet + (feet - src.y) * k);
+      sh.setRotation(Math.atan2(-k * sn, c)).setScale(src.scaleX * along, src.scaleY * across);
+      sh.setVisible(src.visible && owner.visible).setAlpha(0.55 * src.alpha * owner.alpha);
+    }
     for (let i = this.shadows.length - 1; i >= 0; i--) {
       const { src, sh } = this.shadows[i];
       if (!src.active) {
@@ -841,6 +876,7 @@ export class NightScene extends Phaser.Scene {
       strafeDir: Math.random() < 0.5 ? 1 : -1, dodgeCd: 0, flinch: 0, revealed: REVEAL.openFromStart, engagedAt: this.elapsed, shape, anim,
       blade: this.makeBlade(d.weapon),
     };
+    if (r.blade) this.addBladeShadow(r.blade, s);
     this.physics.add.collider(s, this.player);
     for (const o of this.rivals) this.physics.add.collider(s, o.sprite);
     this.rivals.push(r);
