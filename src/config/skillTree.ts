@@ -121,6 +121,11 @@ export const GOLDEN_SELL_MUL = 2;
  * whole 보험 branch used to give back 101%, so breaking a weapon paid more than selling it).
  */
 export const REFUND_CAP = 40;
+/**
+ * The streak gifts' success bonus (대성공의 여운 + 연속 타격 + 연쇄 성공) together stop at this many %p
+ * (user 2026-12-02: "한도 15~20퍼까지 … 저러면 무한으로 성공 가능").
+ */
+export const PERK_SUCCESS_CAP = 20;
 /** Hammer speed before any skill: 50% slower than the old normal (user decision 2026-11-26). */
 export const BASE_SPEED = 0.5;
 /**

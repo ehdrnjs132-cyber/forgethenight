@@ -13,7 +13,7 @@ import { apprenticeFree, consume, enhanceCostFor, festivalToday, isArmed, sellPr
 import { skillTotals } from './skills';
 import { MASTER_DESTROY_MUL, type EnhanceItem } from '../../config/economy';
 import { DIVINE_STEP, GOD_HAMMER } from '../../config/forgeSkills';
-import { REFUND_CAP } from '../../config/skillTree';
+import { PERK_SUCCESS_CAP, REFUND_CAP } from '../../config/skillTree';
 import { spendGodHammer } from './godHammer';
 import { logOutcome, logStrike } from './dayLog';
 
@@ -32,7 +32,8 @@ export function collectEnhanceMods(state: GameState, weapon: Weapon, rhythm = fa
   const great = (sk.enhanceGreat ?? 0) + t.great;
   const streak = weapon.streak ?? 0;
   // 왕의 하사품: 대성공의 여운, 연속 타격 (every 3rd success in a row), 연쇄 성공 (per success in a row)
-  const perk = (state.afterGreat ? t.greatEcho : 0) + (streak > 0 && streak % 3 === 0 ? t.comboStrike : 0) + Math.min(streak, 5) * t.chainSuccess;
+  // together they stop at PERK_SUCCESS_CAP (2026-12-02: no endless guaranteed successes)
+  const perk = Math.min(PERK_SUCCESS_CAP, (state.afterGreat ? t.greatEcho : 0) + (streak > 0 && streak % 3 === 0 ? t.comboStrike : 0) + Math.min(streak, 5) * t.chainSuccess);
   const success = (sk.enhanceSuccess ?? 0) + t.success + (rhythm ? t.rhythm : 0) + perk;
   const destroy = -(sk.enhanceSafety ?? 0) - t.destroy;
   const mods: EnhanceMods = {
