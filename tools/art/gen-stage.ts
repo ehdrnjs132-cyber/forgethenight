@@ -59,6 +59,18 @@ if (mode === 'guard') {
   const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
     '--image-references', what, '--wait', '--wait-timeout', '15m'];
   await save(await run(args), `tools/art/out/keys/walk${name === 'ruby' ? '' : `_${name}`}.png`);
+} else if (mode === 'guardref') {
+  // a foe in the fighters' stance who must look like an existing character (the king, 2026-12-02):
+  // what = "<picture path>|<extra look>"; reference 1 = the pose, reference 2 = the look
+  const [look, extra] = what.split('|');
+  const prompt =
+    'Redraw the FIRST reference image (a weaponless fighter in a 3/4 side view facing right, knees bent in a ready fighting stance, ' +
+    'the front fist forward at chest height and the back fist raised, both hands EMPTY and clenched) with exactly the same pose and size, ' +
+    `but as the character of the SECOND reference image: the same face, crown, clothes, armour and colours. ${extra ?? ''} Full body, nothing cut off. ${STYLE} ` +
+    'Flat solid pure green #00b050 background everywhere, no glow, no shadow, no weapon in the hands, no text.';
+  const args = ['generate', 'create', 'gpt_image_2_6', '--prompt', `"${prompt.replace(/"/g, "'")}"`, '--aspect_ratio', '1:1', '--resolution', '2k', '--quality', 'high', '--output_format', 'png',
+    '--image-references', 'public/assets/world/hero_fist.png', '--image-references', look, '--wait', '--wait-timeout', '15m'];
+  await save(await run(args), `art-samples/stage_${name}.png`);
 } else if (mode === 'fx') {
   // a glowing effect on pure black, drawn with ADD blending in the fight (2026-12-01: the aim marker under the
   // apprentice — user: "화살표·원형 불빛 빼고 좋은 연출은 힉스필드로")

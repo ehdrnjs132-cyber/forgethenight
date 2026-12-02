@@ -139,18 +139,39 @@ export const LAND4_MAP = {
   wide: landArt('land4_map_wide', [[40, 880], [110, 850], [210, 820], [330, 788], [480, 738], [600, 700], [680, 650], [660, 590], [600, 540], [565, 495], [600, 465], [650, 450], [780, 425], [900, 405], [1000, 400], [1120, 400], [1240, 392], [1330, 360], [1360, 300], [1420, 255], [1450, 232], [1400, 212]], {'4-1': 3, '4-2': 11, '4-3': 14, '4-4': 21}, 1600, 904),
 };
 
-/** Land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown) (2026-12-02). */
+/** Land 5, 붉은 협곡: zig-zag cliff, carved temple, chain bridge, ziggurat, fire-god face (2026-12-02, redrawn with its own layout). */
 export const LAND5_MAP = {
-  ...landArt('land5_map', [[480, 1595], [420, 1520], [380, 1430], [420, 1340], [445, 1300], [430, 1220], [410, 1150], [350, 1100], [260, 1060], [200, 1000], [240, 940], [330, 905], [470, 895], [620, 875], [690, 830], [680, 780], [590, 750], [480, 725], [380, 700], [330, 650], [450, 560], [560, 470], [500, 420], [420, 385], [420, 355], [500, 330], [590, 305], [650, 280], [620, 255], [520, 235]], {'5-1': 4, '5-2': 12, '5-3': 18, '5-4': 29}, 900, 1600),
+  ...landArt('land5_map', [[555, 1595], [525, 1500], [540, 1420], [420, 1350], [310, 1320], [270, 1260], [150, 1200], [130, 1160], [250, 1110], [330, 1090], [230, 1060], [110, 1040], [190, 1000], [300, 975], [420, 930], [430, 880], [380, 830], [400, 740], [330, 690], [240, 640], [170, 600], [190, 545], [300, 520], [350, 490], [290, 465], [180, 450], [110, 420], [150, 385], [260, 370], [330, 375], [500, 465], [690, 410], [330, 375], [250, 330], [130, 330], [170, 295], [290, 285], [340, 260], [270, 240], [200, 225]], {'5-1': 2, '5-2': 13, '5-3': 31, '5-4': 39}, 900, 1600),
   // the PC picture (land5_map_wide.jpg, 1600 × 904)
-  wide: landArt('land5_map_wide', [[290, 900], [250, 830], [270, 760], [330, 690], [430, 680], [540, 640], [620, 585], [700, 565], [770, 550], [860, 535], [905, 500], [860, 470], [810, 450], [870, 428], [960, 418], [1080, 420], [1200, 410], [1265, 395], [1300, 350], [1290, 310], [1350, 280], [1440, 258], [1450, 232], [1390, 212]], {'5-1': 3, '5-2': 8, '5-3': 14, '5-4': 23}, 1600, 904),
+  wide: landArt('land5_map_wide', [[130, 900], [110, 840], [140, 780], [250, 745], [380, 728], [480, 718], [585, 690], [560, 640], [470, 620], [420, 565], [490, 520], [540, 500], [460, 470], [350, 462], [330, 425], [420, 400], [470, 385], [360, 368], [470, 400], [560, 440], [760, 472], [930, 440], [960, 420], [1080, 470], [1170, 490], [1200, 455], [1300, 420], [1240, 380], [1260, 330], [1380, 300], [1300, 262], [1330, 232], [1420, 212]], {'5-1': 2, '5-2': 17, '5-3': 22, '5-4': 32}, 1600, 904),
 };
 
-/** Land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown) (2026-12-02). */
+/** Land 6, 얼어붙은 봉우리: a road round a frozen lake, viking village, stave church, runestones, ice hall (2026-12-02, redrawn with its own layout). */
 export const LAND6_MAP = {
-  ...landArt('land6_map', [[360, 1595], [310, 1520], [285, 1440], [320, 1375], [420, 1310], [520, 1270], [575, 1225], [560, 1160], [490, 1110], [400, 1060], [310, 1010], [265, 965], [300, 925], [390, 895], [500, 875], [620, 850], [700, 805], [760, 770], [700, 740], [640, 720], [580, 705], [470, 620], [400, 530], [470, 480], [570, 450], [590, 420], [510, 395], [410, 370], [390, 345], [460, 320], [540, 295], [580, 265], [590, 240]], {'6-1': 3, '6-2': 14, '6-3': 20, '6-4': 32}, 900, 1600),
+  ...landArt('land6_map', [[220, 1595], [265, 1500], [330, 1410], [450, 1385], [570, 1340], [655, 1280], [700, 1200], [760, 1120], [820, 1050], [870, 960], [850, 880], [790, 820], [850, 760], [870, 620], [860, 500], [830, 430], [760, 370], [620, 345], [470, 330], [330, 345], [180, 380], [90, 450], [220, 720], [400, 840], [330, 790], [320, 740], [400, 700], [450, 670], [470, 640]], {'6-1': 2, '6-2': 11, '6-3': 18, '6-4': 28}, 900, 1600),
   // the PC picture (land6_map_wide.jpg, 1600 × 904)
-  wide: landArt('land6_map_wide', [[300, 900], [350, 845], [380, 828], [520, 780], [600, 740], [595, 690], [560, 660], [620, 620], [700, 585], [800, 558], [900, 548], [980, 545], [1080, 540], [1150, 525], [1200, 505], [1330, 460], [1420, 420], [1440, 380], [1380, 340], [1330, 300], [1250, 272], [1180, 250], [1230, 228], [1300, 200]], {'6-1': 2, '6-2': 9, '6-3': 14, '6-4': 23}, 1600, 904),
+  wide: landArt('land6_map_wide', [[200, 900], [230, 830], [290, 780], [420, 760], [600, 740], [800, 730], [1060, 720], [1250, 700], [1400, 660], [1500, 600], [1510, 540], [1450, 480], [1350, 330], [1200, 250], [1000, 215], [830, 205], [600, 215], [420, 230], [260, 280], [140, 370], [150, 460], [380, 760], [600, 740], [790, 715], [720, 640], [700, 580], [790, 520], [850, 470], [860, 430]], {'6-1': 2, '6-2': 11, '6-3': 15, '6-4': 28}, 1600, 904),
+};
+
+/** Land 7, 뇌운 고원: storm folk on floating islands (only an earth sword really cuts them — never shown) (2026-12-02). */
+export const LAND7_MAP = {
+  ...landArt('land7_map', [[590, 1420], [560, 1330], [530, 1240], [480, 1170], [420, 1110], [370, 1060], [340, 1010], [330, 985], [420, 960], [470, 880], [480, 780], [520, 720], [560, 660], [530, 615], [440, 580], [340, 540], [290, 480], [240, 430], [200, 390], [230, 350]], {'7-1': 1, '7-2': 7, '7-3': 13, '7-4': 19}, 900, 1600),
+  // the PC picture (land7_map_wide.jpg, 1600 × 904)
+  wide: landArt('land7_map_wide', [[120, 790], [200, 770], [260, 760], [380, 700], [460, 640], [550, 600], [700, 570], [800, 540], [880, 520], [960, 480], [1000, 450], [1120, 420], [1180, 380], [1260, 340], [1330, 300], [1350, 270]], {'7-1': 1, '7-2': 5, '7-3': 10, '7-4': 15}, 1600, 904),
+};
+
+/** Land 9, 왕궁: the king himself (only the snake line really cuts him — never shown) (2026-12-02). */
+export const LAND9_MAP = {
+  ...landArt('land9_map', [[450, 1595], [450, 1480], [450, 1380], [450, 1200], [450, 1060], [450, 960], [450, 900], [450, 780], [450, 680], [450, 560], [450, 520], [450, 400], [450, 320], [450, 250]], {'9-1': 2, '9-2': 6, '9-3': 10, '9-4': 13}, 900, 1600),
+  // the PC picture (land9_map_wide.jpg, 1600 × 904)
+  wide: landArt('land9_map_wide', [[30, 450], [120, 450], [200, 450], [350, 455], [480, 455], [600, 455], [750, 455], [880, 460], [1000, 470], [1040, 470], [1150, 520], [1260, 540], [1360, 520], [1380, 470]], {'9-1': 2, '9-2': 5, '9-3': 9, '9-4': 13}, 1600, 904),
+};
+
+/** Land 8, 왕도 성벽: the king's guard in three rings of walls (only the dog line really cuts them — never shown) (2026-12-02). */
+export const LAND8_MAP = {
+  ...landArt('land8_map', [[440, 1595], [450, 1500], [440, 1420], [440, 1300], [440, 1200], [440, 1100], [440, 1000], [450, 930], [450, 880], [440, 780], [440, 700], [450, 640], [440, 560], [440, 480], [440, 420], [450, 370]], {'8-1': 2, '8-2': 8, '8-3': 11, '8-4': 15}, 900, 1600),
+  // the PC picture (land8_map_wide.jpg, 1600 × 904)
+  wide: landArt('land8_map_wide', [[40, 440], [120, 460], [200, 465], [330, 460], [420, 470], [500, 470], [620, 480], [700, 500], [770, 490], [860, 520], [980, 560], [1100, 520], [1150, 480], [1200, 460]], {'8-1': 2, '8-2': 5, '8-3': 8, '8-4': 13}, 1600, 904),
 };
 
 /**
@@ -201,6 +222,20 @@ export const FOE_ART = {
   icegolem: { fx: 0.919, fy: 0.412, height: 120 },
   frostgiant: { fx: 0.915, fy: 0.422, height: 160 },
   icequeen: { fx: 0.857, fy: 0.391, height: 170 },
+  // land 7, 뇌운 고원: storm folk on floating islands (only an earth sword really cuts them — never shown)
+  stormsprite: { fx: 0.899, fy: 0.478, height: 90 },
+  harpy: { fx: 0.913, fy: 0.388, height: 108 },
+  coilgolem: { fx: 0.914, fy: 0.406, height: 120 },
+  thunderknight: { fx: 0.939, fy: 0.391, height: 150 },
+  stormlord: { fx: 0.92, fy: 0.425, height: 170 },
+  // land 9, 왕궁: the king himself (only the snake line really cuts him — never shown)
+  serpentguard: { fx: 0.93, fy: 0.388, height: 104 },
+  courtmage: { fx: 0.849, fy: 0.463, height: 108 },
+  executioner: { fx: 0.915, fy: 0.395, height: 120 },
+  serpentknight: { fx: 0.918, fy: 0.414, height: 150 },
+  kingfoe: { fx: 0.911, fy: 0.419, height: 211 },
+  // land 8, 왕도 성벽: the king's guard in three rings of walls (only the dog line really cuts them — never shown)
+
 } as const;
 
 export interface StageFoe {
@@ -237,7 +272,6 @@ export interface StageDef {
   summons?: { at: number; line: string; foes: StageFoe[] }[];
 }
 
-const guard = (level: number, cls: WeaponClass, element: Element, hits: number, name = '왕성 경비병', art: StageFoe['art'] = 'guard'): StageFoe => ({ name, level, cls, element, hits, art });
 
 const foe = (art: NonNullable<StageFoe['art']>, name: string) => (level: number, cls: WeaponClass, element: Element, hits: number): StageFoe => ({ name, level, cls, element, hits, art });
 const militia = foe('militia', '마을 경비병');
@@ -246,6 +280,15 @@ const watchman = foe('watchman', '경비 반장');
 const skeleton = foe('skeleton', '해골 병사');
 const zombie = foe('zombie', '좀비 나무꾼');
 const ghoul = foe('ghoul', '굶주린 구울');
+const royalguard = foe('guard', '왕성 경비병');
+const taxman = foe('collector', '세금 징수원');
+const halberd = foe('halberdier', '성벽 중장병');
+const sguard = foe('serpentguard', '뱀 문장 근위병');
+const mage = foe('courtmage', '궁정 마법사');
+const headsman = foe('executioner', '왕궁 처형인');
+const sprite = foe('stormsprite', '번개 꼬마 정령');
+const harpy = foe('harpy', '뇌조 하피');
+const coil = foe('coilgolem', '구리 코일 골렘');
 const yeti = foe('yeti', '아기 설인');
 const wolfman = foe('icewolfman', '서리 늑대 전사');
 const icegolem = foe('icegolem', '얼음 골렘');
@@ -495,9 +538,9 @@ export const STAGES: readonly StageDef[] = [
   // ── land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown) (2026-12-02)
   {
     id: '5-1',
-    place: '그을린 협곡 초소',
-    goal: '불타 버린 초소에 진을 친 불꽃 임프들과 샐러맨더를 몰아낸다',
-    cleared: '초소의 불길이 잦아들었다 · 용암 강 돌다리가 보인다',
+    place: '사막 대상 요새',
+    goal: '협곡 입구 대상 요새를 차지한 불꽃 임프들과 샐러맨더를 몰아낸다',
+    cleared: '요새의 불길이 잦아들었다 · 절벽을 오르는 계단길이 보인다',
     ground: 'stage_scorched',
     waves: [
       [imp(68, 'sword', 'fire', 4), imp(68, 'spear', 'fire', 4), imp(68, 'axe', 'fire', 4)],
@@ -509,9 +552,9 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '5-2',
-    place: '용암 강 돌다리',
-    goal: '용암 강 위 좁은 돌다리를 막아선 용암 거한들을 밀어낸다',
-    cleared: '돌다리를 건넜다 · 불기둥 동굴로 길이 이어진다',
+    place: '바위에 새긴 신전',
+    goal: '절벽을 깎아 만든 신전 앞을 막아선 용암 거한들을 밀어낸다',
+    cleared: '신전 앞이 열렸다 · 용암 위 사슬 다리가 보인다',
     ground: 'stage_lavabridge',
     waves: [
       [magma(71, 'axe', 'fire', 6), magma(71, 'axe', 'fire', 6)],
@@ -523,9 +566,9 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '5-3',
-    place: '불기둥 동굴',
-    goal: '불기둥이 솟구치는 동굴 속 화룡 기사를 쓰러뜨린다',
-    cleared: '화룡 기사가 쓰러졌다 · 제단으로 가는 계단이 드러났다',
+    place: '흑요석 지구라트',
+    goal: '사슬 다리 건너 흑요석 지구라트를 지키는 화룡 기사를 쓰러뜨린다',
+    cleared: '화룡 기사가 쓰러졌다 · 불의 신 얼굴로 가는 길이 드러났다',
     ground: 'stage_firecave',
     waves: [
       [salam(74, 'axe', 'fire', 5), salam(74, 'sword', 'fire', 5), imp(74, 'spear', 'fire', 4), imp(74, 'sword', 'fire', 4)],
@@ -536,8 +579,8 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '5-4',
-    place: '화염 제단',
-    goal: '협곡 꼭대기 제단에서 불을 다스리는 화염의 군주를 쓰러뜨린다',
+    place: '불의 신 얼굴 제단',
+    goal: '절벽 꼭대기 불의 신 얼굴 제단에서 화염의 군주를 쓰러뜨린다',
     cleared: '이프리트의 불꽃이 꺼졌다 · 월드 5 돌파! 다음은 얼어붙은 봉우리',
     ground: 'stage_firealtar',
     waves: [
@@ -553,9 +596,9 @@ export const STAGES: readonly StageDef[] = [
   // ── land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown) (2026-12-02)
   {
     id: '6-1',
-    place: '눈 덮인 산장',
-    goal: '눈에 파묻힌 산장을 차지한 설인과 서리 늑대 전사들을 몰아낸다',
-    cleared: '산장에 다시 불이 지펴졌다 · 빙하 다리가 보인다',
+    place: '바이킹 마을',
+    goal: '용머리 지붕의 바이킹 마을을 차지한 설인과 서리 늑대 전사들을 몰아낸다',
+    cleared: '마을에 다시 불이 지펴졌다 · 호숫가 길을 따라간다',
     ground: 'stage_snowcamp',
     waves: [
       [yeti(76, 'sword', 'ice', 4), yeti(76, 'spear', 'ice', 4), yeti(76, 'axe', 'ice', 4)],
@@ -567,9 +610,9 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '6-2',
-    place: '빙하 얼음 다리',
-    goal: '갈라진 빙하 위 얼음 다리를 막아선 얼음 골렘들을 부순다',
-    cleared: '얼음 다리를 건넜다 · 수정 동굴로 길이 이어진다',
+    place: '호숫가 나무 교회',
+    goal: '호숫가 나무 교회 앞을 막아선 얼음 골렘들을 부순다',
+    cleared: '골렘들이 부서졌다 · 룬 스톤 언덕이 보인다',
     ground: 'stage_icebridge',
     waves: [
       [icegolem(79, 'axe', 'ice', 6), icegolem(79, 'axe', 'ice', 6)],
@@ -581,9 +624,9 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '6-3',
-    place: '얼음 수정 동굴',
-    goal: '얼어붙은 폭포 옆 수정 동굴에서 서리 거인을 쓰러뜨린다',
-    cleared: '서리 거인이 얼음 조각이 되었다 · 궁전으로 가는 길이 열렸다',
+    place: '룬 스톤 언덕',
+    goal: '빛나는 룬 스톤 언덕을 지키는 서리 거인을 쓰러뜨린다',
+    cleared: '서리 거인이 얼음 조각이 되었다 · 호수 위 얼음 길이 열렸다',
     ground: 'stage_icecave',
     waves: [
       [wolfman(82, 'axe', 'ice', 5), wolfman(82, 'sword', 'ice', 5), yeti(82, 'spear', 'ice', 4), yeti(82, 'sword', 'ice', 4)],
@@ -594,8 +637,8 @@ export const STAGES: readonly StageDef[] = [
   },
   {
     id: '6-4',
-    place: '얼음 여왕의 궁전',
-    goal: '봉우리 꼭대기 얼음 궁전의 주인, 얼음 여왕을 쓰러뜨린다',
+    place: '얼음 호수 궁전',
+    goal: '얼어붙은 호수 한가운데 얼음 궁전의 주인, 얼음 여왕을 쓰러뜨린다',
     cleared: '얼음 여왕이 녹아내렸다 · 월드 6 돌파! 다음은 뇌운 고원',
     ground: 'stage_icepalace',
     waves: [
@@ -608,68 +651,178 @@ export const STAGES: readonly StageDef[] = [
     ],
     reward: { timeStone: 2, master: 8, protect: 7 },
   },
-];
-
-/**
- * Land 8, 왕도 성벽 (2026-12-02): the royal guard that first stood in land 1, kept for the capital's walls. Not in
- * STAGES yet (lands 2–7 come first); places, levels and rewards still to be tuned when it is opened.
- */
-export const LAND8_STAGES: readonly StageDef[] = [
+  // ── land 7, 뇌운 고원: storm folk on floating islands (only an earth sword really cuts them — never shown) (2026-12-02)
+  {
+    id: '7-1',
+    place: '피뢰침 감시탑',
+    goal: '구름 위 첫 섬의 감시탑을 지키는 번개 정령과 하피들을 몰아낸다',
+    cleared: '감시탑의 번개가 잦아들었다 · 코일 섬으로 사슬 다리가 이어진다',
+    ground: 'stage_copperwatch',
+    waves: [
+      [sprite(84, 'sword', 'lightning', 4), sprite(84, 'spear', 'lightning', 4), sprite(84, 'axe', 'lightning', 4)],
+      [harpy(85, 'axe', 'lightning', 5), harpy(85, 'sword', 'lightning', 5), sprite(85, 'spear', 'lightning', 4)],
+      [coil(86, 'axe', 'lightning', 6), harpy(86, 'sword', 'lightning', 5), sprite(86, 'spear', 'lightning', 4), sprite(86, 'sword', 'lightning', 4)],
+      [foe('thunderknight', '감시탑의 뇌전 기사')(89, 'axe', 'lightning', 22)],
+    ],
+    reward: { protect: 4, master: 4 },
+  },
+  {
+    id: '7-2',
+    place: '구리 코일 섬',
+    goal: '불꽃이 튀는 구리 코일 섬을 지키는 코일 골렘들을 멈춰 세운다',
+    cleared: '코일이 멈췄다 · 천문대로 가는 다리가 열렸다',
+    ground: 'stage_coilisland',
+    waves: [
+      [coil(87, 'axe', 'lightning', 6), coil(87, 'axe', 'lightning', 6)],
+      [coil(88, 'axe', 'lightning', 6), harpy(88, 'sword', 'lightning', 5), harpy(88, 'spear', 'lightning', 5), sprite(87, 'sword', 'lightning', 4)],
+      [coil(89, 'axe', 'lightning', 6), coil(89, 'axe', 'lightning', 6), sprite(88, 'sword', 'lightning', 4), sprite(88, 'spear', 'lightning', 4), harpy(89, 'axe', 'lightning', 5)],
+      [foe('coilgolem', '코일 섬의 거대 골렘')(92, 'axe', 'lightning', 24)],
+    ],
+    reward: { master: 5, protect: 4 },
+  },
+  {
+    id: '7-3',
+    place: '황동 천문대',
+    goal: '폭풍을 읽는 황동 천문대의 뇌전 기사를 쓰러뜨린다',
+    cleared: '뇌전 기사가 쓰러졌다 · 폭풍의 눈 탑이 보인다',
+    ground: 'stage_observatory',
+    waves: [
+      [harpy(90, 'axe', 'lightning', 5), harpy(90, 'sword', 'lightning', 5), sprite(90, 'spear', 'lightning', 4), sprite(90, 'sword', 'lightning', 4)],
+      [coil(91, 'axe', 'lightning', 6), coil(91, 'axe', 'lightning', 6), harpy(91, 'sword', 'lightning', 5), harpy(91, 'spear', 'lightning', 5)],
+      [foe('thunderknight', '천문대의 뇌전 기사')(94, 'axe', 'lightning', 30), coil(91, 'axe', 'lightning', 6)],
+    ],
+    reward: { timeStone: 1, master: 5, protect: 5 },
+  },
+  {
+    id: '7-4',
+    place: '폭풍의 눈 탑',
+    goal: '폭풍의 눈 아래 탑에서 번개를 부리는 폭풍의 군주를 쓰러뜨린다',
+    cleared: '폭풍이 걷혔다 · 월드 7 돌파! 다음은 왕도 성벽',
+    ground: 'stage_teslatop',
+    waves: [
+      [foe('thunderknight', '탑 근위 뇌전 기사')(93, 'axe', 'lightning', 12), coil(92, 'axe', 'lightning', 6), harpy(92, 'sword', 'lightning', 5), sprite(92, 'spear', 'lightning', 4)],
+      [foe('stormlord', '폭풍의 군주')(97, 'spear', 'lightning', 54)],
+    ],
+    summons: [
+      { at: 0.66, line: '"번개가 너를 찾아낼 것이다!"', foes: [coil(94, 'axe', 'lightning', 6), coil(94, 'axe', 'lightning', 6), sprite(93, 'spear', 'lightning', 4)] },
+      { at: 0.33, line: '"하늘 전체가 너를 내리친다!!"', foes: [harpy(95, 'axe', 'lightning', 5), harpy(95, 'sword', 'lightning', 5), foe('thunderknight', '탑 근위 뇌전 기사')(95, 'axe', 'lightning', 12)] },
+    ],
+    reward: { timeStone: 2, master: 8, protect: 7 },
+  },
+  // ── land 8, 왕도 성벽: the king's guard in three rings of walls (only the dog line really cuts them — never shown) (2026-12-02)
   {
     id: '8-1',
-    place: '왕도 외성 초소',
-    goal: '세금 징수소를 지키는 경비병을 쓰러뜨리고 성벽으로 가는 길을 연다',
-    cleared: '징수소가 무너졌다 · 마을 장터로 가는 길이 열렸다',
-    ground: 'stage_village',
+    place: '해자 앞 초소',
+    goal: '해자 앞 초소를 지키는 왕성 경비병들을 뚫고 도개교를 건넌다',
+    cleared: '도개교가 내려왔다 · 시장 광장으로 들어간다',
+    ground: 'stage_outpost',
     waves: [
-      [guard(14, 'spear', 'earth', 3), guard(14, 'sword', 'fire', 3)],
-      [guard(16, 'axe', 'earth', 4), guard(16, 'spear', 'water', 4), guard(16, 'sword', 'ice', 4)],
-      [guard(22, 'axe', 'lightning', 14, '징수소 경비대장', 'captain')],
+      [royalguard(92, 'sword', 'earth', 4), royalguard(92, 'spear', 'earth', 4), royalguard(92, 'axe', 'earth', 4)],
+      [taxman(93, 'axe', 'earth', 5), taxman(93, 'sword', 'earth', 5), royalguard(93, 'spear', 'earth', 4)],
+      [halberd(94, 'axe', 'earth', 6), taxman(94, 'sword', 'earth', 5), royalguard(94, 'spear', 'earth', 4), royalguard(94, 'sword', 'earth', 4)],
+      [foe('captain', '초소의 왕도 경비대장')(97, 'axe', 'earth', 22)],
     ],
-    reward: { protect: 2, master: 1 },
+    reward: { protect: 4, master: 4 },
   },
   {
     id: '8-2',
-    place: '왕도 시장',
-    goal: '장터의 세금을 쓸어 담는 징수원들과 경비병을 몰아낸다',
-    cleared: '징수원들이 달아났다 · 마을 관문까지 길이 트였다',
-    ground: 'stage_market',
+    place: '왕도 시장 광장',
+    goal: '시장 광장을 지키는 징수원들과 중장병을 몰아낸다',
+    cleared: '광장이 조용해졌다 · 안쪽 성벽 대문이 보인다',
+    ground: 'stage_capitalmarket',
     waves: [
-      [guard(17, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(17, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(17, 'spear', 'ice', 2, '세금 징수원', 'collector')],
-      [guard(19, 'spear', 'water', 4), guard(19, 'axe', 'fire', 4), guard(18, 'sword', 'lightning', 2, '세금 징수원', 'collector')],
-      [guard(20, 'sword', 'ice', 4), guard(20, 'spear', 'earth', 4), guard(20, 'axe', 'water', 4), guard(19, 'sword', 'fire', 2, '세금 징수원', 'collector')],
-      [guard(25, 'spear', 'fire', 16, '장터 경비대장', 'captain'), guard(20, 'sword', 'earth', 2, '세금 징수원', 'collector')],
+      [halberd(95, 'axe', 'earth', 6), halberd(95, 'axe', 'earth', 6)],
+      [halberd(96, 'axe', 'earth', 6), taxman(96, 'sword', 'earth', 5), taxman(96, 'spear', 'earth', 5), royalguard(95, 'sword', 'earth', 4)],
+      [halberd(97, 'axe', 'earth', 6), halberd(97, 'axe', 'earth', 6), royalguard(96, 'sword', 'earth', 4), royalguard(96, 'spear', 'earth', 4), taxman(97, 'axe', 'earth', 5)],
+      [foe('halberdier', '광장의 거대 중장병')(100, 'axe', 'earth', 24)],
     ],
-    reward: { master: 2, protect: 2 },
+    reward: { master: 5, protect: 4 },
   },
   {
     id: '8-3',
-    place: '왕도 성문',
-    goal: '마을을 막아선 관문의 중장 경비병과 수문장을 쓰러뜨리고 징수관 저택으로 간다',
-    cleared: '수문장이 쓰러졌다 · 관문이 열렸다',
-    ground: 'stage_gate',
+    place: '안쪽 성벽 대문',
+    goal: '안쪽 성벽 대문을 막아선 수문장을 쓰러뜨린다',
+    cleared: '수문장이 쓰러졌다 · 황금 돔이 눈앞이다',
+    ground: 'stage_maingate',
     waves: [
-      [guard(22, 'spear', 'earth', 6, '관문 중장병', 'halberdier'), guard(21, 'sword', 'fire', 4)],
-      [guard(23, 'spear', 'ice', 6, '관문 중장병', 'halberdier'), guard(23, 'axe', 'lightning', 6, '관문 중장병', 'halberdier'), guard(22, 'sword', 'water', 4)],
-      [guard(24, 'spear', 'fire', 6, '관문 중장병', 'halberdier'), guard(24, 'spear', 'earth', 6, '관문 중장병', 'halberdier'), guard(23, 'axe', 'ice', 4), guard(23, 'sword', 'lightning', 4)],
-      [guard(30, 'axe', 'earth', 22, '관문 수문장', 'warden')],
+      [taxman(98, 'axe', 'earth', 5), taxman(98, 'sword', 'earth', 5), royalguard(98, 'spear', 'earth', 4), royalguard(98, 'sword', 'earth', 4)],
+      [halberd(99, 'axe', 'earth', 6), halberd(99, 'axe', 'earth', 6), taxman(99, 'sword', 'earth', 5), taxman(99, 'spear', 'earth', 5)],
+      [foe('captain', '안쪽 성벽 수문장')(102, 'axe', 'earth', 30), halberd(99, 'axe', 'earth', 6)],
     ],
-    reward: { timeStone: 1, master: 1, protect: 2 },
+    reward: { timeStone: 1, master: 5, protect: 5 },
   },
   {
     id: '8-4',
-    place: '왕실 금고',
-    goal: '마을의 세금을 쌓아 둔 저택 금고의 주인, 징수관을 쓰러뜨린다',
-    cleared: '재무대신이 쓰러졌다 · 왕도 성벽 돌파! 다음은 왕궁',
-    ground: 'stage_treasury',
+    place: '황금 돔 왕실 금고',
+    goal: '왕국의 세금을 쌓아 둔 황금 돔 금고의 주인, 재무대신을 쓰러뜨린다',
+    cleared: '재무대신이 쓰러졌다 · 월드 8 돌파! 마지막은 왕궁',
+    ground: 'stage_royalvault',
     waves: [
-      [guard(26, 'spear', 'fire', 6, '관문 중장병', 'halberdier'), guard(26, 'axe', 'ice', 6, '관문 중장병', 'halberdier'), guard(25, 'sword', 'earth', 2, '세금 징수원', 'collector'), guard(25, 'sword', 'water', 2, '세금 징수원', 'collector')],
-      [guard(33, 'axe', 'lightning', 40, '왕실 재무대신 그리드', 'taxlord')],
+      [foe('captain', '금고 근위 경비대장')(101, 'axe', 'earth', 12), halberd(100, 'axe', 'earth', 6), taxman(100, 'sword', 'earth', 5), royalguard(100, 'spear', 'earth', 4)],
+      [foe('taxlord', '왕실 재무대신 그리드')(105, 'spear', 'earth', 54)],
     ],
     summons: [
-      { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [guard(27, 'sword', 'fire', 2, '세금 징수원', 'collector'), guard(27, 'spear', 'earth', 2, '세금 징수원', 'collector'), guard(28, 'axe', 'ice', 4)] },
-      { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [guard(29, 'spear', 'water', 6, '관문 중장병', 'halberdier'), guard(29, 'axe', 'fire', 6, '관문 중장병', 'halberdier')] },
+      { at: 0.66, line: '"세금 도둑이다! 성문을 닫아라!"', foes: [halberd(102, 'axe', 'earth', 6), halberd(102, 'axe', 'earth', 6), royalguard(101, 'spear', 'earth', 4)] },
+      { at: 0.33, line: '"왕의 금화에 손대지 마라!!"', foes: [taxman(103, 'axe', 'earth', 5), taxman(103, 'sword', 'earth', 5), foe('captain', '금고 근위 경비대장')(103, 'axe', 'earth', 12)] },
     ],
-    reward: { timeStone: 2, master: 4, protect: 3 },
+    reward: { timeStone: 2, master: 8, protect: 7 },
+  },
+  // ── land 9, 왕궁: the king himself (only the snake line really cuts him — never shown) (2026-12-02)
+  {
+    id: '9-1',
+    place: '쌍뱀 정문',
+    goal: '두 마리 황금 뱀이 지키는 왕궁 정문을 뚫는다',
+    cleared: '정문이 열렸다 · 분수 정원으로 들어간다',
+    ground: 'stage_palacegate',
+    waves: [
+      [sguard(98, 'sword', 'fire', 4), sguard(98, 'spear', 'fire', 4), sguard(98, 'axe', 'fire', 4)],
+      [mage(99, 'axe', 'fire', 5), mage(99, 'sword', 'fire', 5), sguard(99, 'spear', 'fire', 4)],
+      [headsman(100, 'axe', 'fire', 6), mage(100, 'sword', 'fire', 5), sguard(100, 'spear', 'fire', 4), sguard(100, 'sword', 'fire', 4)],
+      [foe('serpentknight', '정문의 뱀 기사단장')(103, 'axe', 'fire', 22)],
+    ],
+    reward: { protect: 4, master: 4 },
+  },
+  {
+    id: '9-2',
+    place: '분수 정원',
+    goal: '분수 정원을 순찰하는 근위병과 궁정 마법사들을 쓰러뜨린다',
+    cleared: '정원이 조용해졌다 · 기둥 회랑이 보인다',
+    ground: 'stage_palacegarden',
+    waves: [
+      [headsman(101, 'axe', 'fire', 6), headsman(101, 'axe', 'fire', 6)],
+      [headsman(102, 'axe', 'fire', 6), mage(102, 'sword', 'fire', 5), mage(102, 'spear', 'fire', 5), sguard(101, 'sword', 'fire', 4)],
+      [headsman(103, 'axe', 'fire', 6), headsman(103, 'axe', 'fire', 6), sguard(102, 'sword', 'fire', 4), sguard(102, 'spear', 'fire', 4), mage(103, 'axe', 'fire', 5)],
+      [foe('executioner', '정원의 왕궁 처형인')(106, 'axe', 'fire', 24)],
+    ],
+    reward: { master: 5, protect: 4 },
+  },
+  {
+    id: '9-3',
+    place: '황금 뱀 기둥 회랑',
+    goal: '황금 뱀 기둥이 늘어선 회랑에서 뱀 기사단장을 쓰러뜨린다',
+    cleared: '뱀 기사단장이 쓰러졌다 · 왕좌의 방 문이 열렸다',
+    ground: 'stage_pillarhall',
+    waves: [
+      [mage(104, 'axe', 'fire', 5), mage(104, 'sword', 'fire', 5), sguard(104, 'spear', 'fire', 4), sguard(104, 'sword', 'fire', 4)],
+      [headsman(105, 'axe', 'fire', 6), headsman(105, 'axe', 'fire', 6), mage(105, 'sword', 'fire', 5), mage(105, 'spear', 'fire', 5)],
+      [foe('serpentknight', '회랑의 뱀 기사단장')(108, 'axe', 'fire', 30), headsman(105, 'axe', 'fire', 6)],
+    ],
+    reward: { timeStone: 1, master: 5, protect: 5 },
+  },
+  {
+    id: '9-4',
+    place: '왕좌의 방',
+    goal: '왕좌에 앉은 탐욕의 왕을 쓰러뜨리고 세금의 밤을 끝낸다',
+    cleared: '왕이 쓰러졌다 · 왕국에 다시는 세금의 밤이 오지 않는다!',
+    ground: 'stage_throneroom',
+    waves: [
+      [foe('serpentknight', '왕좌 근위 뱀 기사')(107, 'axe', 'fire', 12), headsman(106, 'axe', 'fire', 6), mage(106, 'sword', 'fire', 5), sguard(106, 'spear', 'fire', 4)],
+      [foe('kingfoe', '탐욕의 왕')(111, 'spear', 'fire', 54)],
+    ],
+    summons: [
+      { at: 0.66, line: '"감히 짐의 왕궁에 발을 들이다니!"', foes: [headsman(108, 'axe', 'fire', 6), headsman(108, 'axe', 'fire', 6), sguard(107, 'spear', 'fire', 4)] },
+      { at: 0.33, line: '"짐의 금화는 단 한 닢도 내줄 수 없다!!"', foes: [mage(109, 'axe', 'fire', 5), mage(109, 'sword', 'fire', 5), foe('serpentknight', '왕좌 근위 뱀 기사')(109, 'axe', 'fire', 12)] },
+    ],
+    reward: { timeStone: 2, master: 8, protect: 7 },
   },
 ];

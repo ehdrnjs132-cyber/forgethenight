@@ -616,15 +616,15 @@ export class NightScene extends Phaser.Scene {
     else if (r.anim && !moving && s.anims.isPlaying && !s.anims.currentAnim?.key.endsWith('_attack')) s.anims.stop();
     r.aura.setPosition(s.x, s.y + 20);
     r.sparks.setPosition(s.x, s.y);
-    r.plate.setPosition(s.x, s.y - 74);
-    r.levelTag.setPosition(s.x, s.y - 116);
+    r.plate.setPosition(s.x, s.y - 74 - this.liftOf(s));
+    r.levelTag.setPosition(s.x, s.y - 116 - this.liftOf(s));
     if (!r.bladeOut) this.placeBlade(r.blade, s, s.flipX);
     else this.bob(s);
     r.hpBar.clear();
     r.hpBar.fillStyle(0x000000, 0.6);
-    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52, 80, 7, 3);
+    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52 - this.liftOf(s), 80, 7, 3);
     r.hpBar.fillStyle(0xff4a4a, 1);
-    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52, Math.max(0, (80 * r.hp) / r.maxHp), 7, 3);
+    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52 - this.liftOf(s), Math.max(0, (80 * r.hp) / r.maxHp), 7, 3);
   }
 
   private endDuel(winner: 0 | 1 | null, reason: string, bet: number) {
@@ -763,7 +763,12 @@ export class NightScene extends Phaser.Scene {
     // a stage foe in its own colours; the night's smiths in the other-world tint
     s.setData('restTint', own ? null : RIVAL_TINT);
     this.restTint(s);
-    this.fitBody(s, own ? FOE_ART[d.art as keyof typeof FOE_ART].height : 96, own && (d.hits ?? 0) >= 8 ? 22 : 17);
+    // sizes by role (2026-12-02, user: "보스는 기존 몹에 비해 50% 크게, 왕은 120% 크게"): a stage's boss (one that takes
+    // 18+ blows) stands 1.5 × a plain foe, the king 2.2 ×; the rest keep their picture's height, never above a boss's
+    const PLAIN = 96;
+    const role = d.art === 'kingfoe' ? 'king' : (d.hits ?? 0) >= 18 ? 'boss' : 'foe';
+    const tall = !own ? PLAIN : role === 'king' ? PLAIN * 2.2 : role === 'boss' ? PLAIN * 1.5 : Math.min(FOE_ART[d.art as keyof typeof FOE_ART].height, PLAIN * 1.3);
+    this.fitBody(s, tall, role === 'king' ? 34 : role === 'boss' ? 26 : own && (d.hits ?? 0) >= 8 ? 22 : 17);
     s.setCollideWorldBounds(true);
     if (anim) s.play({ key: `anim-${anim}_walk`, startFrame: Phaser.Math.Between(0, 8) });
     s.setAlpha(0);
@@ -917,9 +922,9 @@ export class NightScene extends Phaser.Scene {
     // follow-ups
     r.aura.setPosition(s.x, s.y + 20);
     r.sparks.setPosition(s.x, s.y);
-    r.plate.setPosition(s.x, s.y - 74);
-    r.levelTag.setPosition(s.x, s.y - 116);
-    r.bubble.setPosition(s.x, s.y - 140);
+    r.plate.setPosition(s.x, s.y - 74 - this.liftOf(s));
+    r.levelTag.setPosition(s.x, s.y - 116 - this.liftOf(s));
+    r.bubble.setPosition(s.x, s.y - 140 - this.liftOf(s));
     this.placeBlade(r.blade, s, s.flipX);
     // taunts: often on DAY 1, now and then on later nights
     if (this.elapsed >= r.nextTaunt) {
@@ -928,14 +933,19 @@ export class NightScene extends Phaser.Scene {
       if ((day1 || Math.random() < 0.4) && !r.bubble.showing && !this.rivals.some((o) => o !== r && o.bubble.showing)) {
         const fits = this.cls === 'hammer' ? TAUNTS : TAUNTS.filter((t) => !t.includes('망치') && !t.includes('+0'));
         const text = pick(fits);
-        void r.bubble.say(text, s.x, s.y - 140);
+        void r.bubble.say(text, s.x, s.y - 140 - this.liftOf(s));
       }
     }
     r.hpBar.clear();
     r.hpBar.fillStyle(0x000000, 0.6);
-    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52, 80, 7, 3);
+    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52 - this.liftOf(s), 80, 7, 3);
     r.hpBar.fillStyle(0xb35cff, 1);
-    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52, Math.max(0, (80 * r.hp) / r.maxHp), 7, 3);
+    r.hpBar.fillRoundedRect(s.x - 40, s.y - 52 - this.liftOf(s), Math.max(0, (80 * r.hp) / r.maxHp), 7, 3);
+  }
+
+  /** How much higher a foe's name, level, bubble and HP bar sit than for a plain one (taller bosses, the king). */
+  private liftOf(s: Phaser.GameObjects.Sprite): number {
+    return Math.max(0, s.displayHeight / 2 - 52);
   }
 
   private startWindup(r: Rival, toward: number) {

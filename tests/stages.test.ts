@@ -76,3 +76,10 @@ describe('상성 (hidden counters, 2026-12-02)', () => {
     expect(r.weapon.id).toBe(low.id);
   });
 });
+
+describe('the nine lands', () => {
+  it('36 stages, 1-1 … 9-4 in order, each land ending in a boss', () => {
+    expect(STAGES.map((s) => s.id)).toEqual(Array.from({ length: 36 }, (_, i) => `${Math.floor(i / 4) + 1}-${(i % 4) + 1}`));
+    for (const st of STAGES.filter((s) => s.id.endsWith('-4'))) expect(st.waves[st.waves.length - 1].some((f) => f.hits >= 18)).toBe(true);
+  });
+});
