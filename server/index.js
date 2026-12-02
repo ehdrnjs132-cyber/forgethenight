@@ -213,10 +213,20 @@ app.post('/api/profile', (req, res) => {
   const runSec = int(p.runSec, 0, 1e8);
   const prev = u.profile || { runSec: 0, totalSec: 0 };
   const grown = runSec >= prev.runSec ? runSec - prev.runSec : runSec; // smaller = a new run started
+  // gold by day (2026-12-02, for the skill tree balance): the last report of each day; a new run starts a new log
+  const day = int(p.day, 1, 9999);
+  const gold = int(p.gold, 0, 1e12);
+  const newRun = runSec < (prev.runSec || 0) || day < (prev.day || 0);
+  const runs = Array.isArray(prev.runs) ? prev.runs.slice(-4) : [];
+  const log = newRun || !prev.goldByDay ? {} : { ...prev.goldByDay };
+  if (newRun && prev.goldByDay && Object.keys(prev.goldByDay).length) runs.push(prev.goldByDay);
+  log[day] = gold;
   u.profile = {
-    day: int(p.day, 1, 9999),
+    day,
     hero: HEROES.includes(p.hero) ? p.hero : 'ruby',
-    gold: int(p.gold, 0, 1e12),
+    gold,
+    goldByDay: log,
+    runs,
     current: cleanSword(p.current),
     rack,
     runSec,
@@ -235,6 +245,45 @@ app.get('/api/profile/:uid', (req, res) => {
     ok: true,
     profile: { uid: u.uid, name: u.name, best: u.best || null, since: u.created || null, ...(u.profile || {}), online: live ? live.where : null },
   });
+});
+
+/**
+ * Gold held by day across all players (2026-12-02, for the skill tree balance): count, average, median, min
+ * and max per day, from every run's day-by-day log (and the current day of players with no log yet).
+ * Numbers only: no names or ids leave the server.
+ */
+app.get('/api/stats/gold-by-day', (_req, res) => {
+  const byDay = new Map();
+  const add = (day, gold) => {
+    const d = Number(day);
+    const g = Number(gold);
+    if (!Number.isFinite(d) || !Number.isFinite(g)) return;
+    if (!byDay.has(d)) byDay.set(d, []);
+    byDay.get(d).push(g);
+  };
+  let players = 0;
+  for (const [, u] of store.entries('u:')) {
+    const pr = u.profile;
+    if (!pr) continue;
+    players++;
+    const logs = [...(Array.isArray(pr.runs) ? pr.runs : []), pr.goldByDay || {}];
+    let any = false;
+    for (const log of logs)
+      for (const [d, g] of Object.entries(log || {})) {
+        add(d, g);
+        any = true;
+      }
+    if (!any && pr.day) add(pr.day, pr.gold || 0);
+  }
+  const days = [...byDay.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([day, gs]) => {
+      const v = [...gs].sort((a, b) => a - b);
+      const sum = v.reduce((a, b) => a + b, 0);
+      const mid = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+      return { day, count: v.length, avg: Math.round(sum / v.length), median: Math.round(mid), min: v[0], max: v[v.length - 1] };
+    });
+  res.json({ ok: true, players, days });
 });
 
 app.get('/api/ranking', (req, res) => {
