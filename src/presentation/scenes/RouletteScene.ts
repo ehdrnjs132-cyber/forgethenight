@@ -154,9 +154,33 @@ export class RouletteScene extends Phaser.Scene {
     this.buttons.push(this.button(cx - gap / 2, by, bw, '방아쇠 당기기', 0xb02018, () => this.pull('player')));
     this.buttons.push(this.button(cx + gap / 2, by, bw, '실린더 돌리기', 0x3a4a6a, () => this.spin()));
 
+    // before the first pull the king loads one round and spins the cylinder — 쉬리릭 (2026-12-02, user: "리볼버 게임
+    // 시작전 리볼버 탄창집 쉬리릭 돌아가는 연출"): the buttons wait until it stops
+    this.busy = true;
     this.refresh();
-    this.talk('세금 대신… 목숨을 걸어 보겠나?\n탄환은 하나. 네가 먼저 당겨라.');
+    this.talk('탄환 하나를 넣고…');
     this.cameras.main.fadeIn(500, 0, 0, 0);
+    const startY = this.cyl.y;
+    this.cyl.setScale(0.6).setAlpha(0).setY(startY + 40);
+    this.tweens.add({ targets: this.cyl, scale: 1, alpha: 1, y: startY, duration: 420, delay: 300, ease: 'Back.easeOut' });
+    this.time.delayedCall(800, () => {
+      this.sfx.spin();
+      this.cameras.main.shake(900, 0.002);
+      this.tweens.add({
+        targets: this.cyl,
+        angle: 360 * 6,
+        duration: 1500,
+        ease: 'Cubic.easeOut',
+        onComplete: () => {
+          this.cyl.setAngle(0);
+          this.sfx.cock();
+          this.tweens.add({ targets: this.cyl, scale: 1.08, duration: 90, yoyo: true });
+          this.busy = false;
+          this.refresh();
+          this.talk('세금 대신… 목숨을 걸어 보겠나?\n탄환은 하나. 네가 먼저 당겨라.');
+        },
+      });
+    });
     this.input.keyboard?.on('keydown-ENTER', () => this.pull('player'));
     this.input.keyboard?.on('keydown-SPACE', () => this.pull('player'));
   }

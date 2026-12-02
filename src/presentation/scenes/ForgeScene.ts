@@ -1660,11 +1660,11 @@ export class ForgeScene extends Phaser.Scene {
       const n = itemCount(s, chip.item);
       chip.setVisible(anyStone);
       if (chip.item === 'timeStone') {
-        // tappable whenever one is owned; it glows while there is a strike to undo
-        // shows how many are owned only; tapping does nothing (2026-12-02, user: "역행석 버튼은 눌러도 사용 안 되게") —
-        // the stone is offered when a weapon breaks
-        chip.set(n, false, false);
-        chip.setHighlight(false);
+        // shows how many are owned; it can be tapped (and glows) only right after a weapon broke, and then asks
+        // "시간을 역행하겠습니까?" (2026-12-02, user: "무기 파괴된 후 시간역행석 누르면 시간 역행하겠습니까 창")
+        const broke = this.rewindable();
+        chip.set(n, false, !this.animating && broke);
+        chip.setHighlight(broke);
         return;
       }
       chip.set(n, isArmed(s, chip.item), !this.animating && n > 0);
@@ -1757,16 +1757,31 @@ export class ForgeScene extends Phaser.Scene {
     this.toast(on ? `${ITEMS[item].name}: 다음 강화 한 번에 쓰고 사라집니다` : `${ITEMS[item].name}: 사용하지 않습니다`, on ? ITEMS[item].color : C.mute);
   }
 
-  /** The time-stone chip: undo the strike just made, or say why it cannot. */
+  /** The last strike broke a weapon and a time stone can bring it back. */
+  private rewindable(): boolean {
+    const s = this.core.state;
+    const last = s.lastEnhance;
+    return canUndo(s) === null && !!last && last.outcome === 'destroy' && !s.weapons.some((w) => w.id === last.weaponBefore.id);
+  }
+
+  /** The time-stone chip: only after a weapon broke, and then it asks first. */
   private useTimeStone() {
-    if (this.animating) return;
-    const why = canUndo(this.core.state);
-    if (why) {
-      this.sfx.denied();
-      this.toast(why === 'no-stone' ? '시간 역행석이 없습니다 · 상인 모르가 두 번 올 때마다 가져옵니다' : '되돌릴 강화가 없습니다 · 강화 직후에 누르면 직전 강화 한 번을 되돌립니다', C.mute);
-      return;
-    }
-    this.undo();
+    if (this.animating || !this.rewindable()) return;
+    this.askRewind();
+  }
+
+  /** "시간을 역행하겠습니까?" — the broken weapon comes back on yes (the chip and the moment it breaks). */
+  private askRewind() {
+    const last = this.core.state.lastEnhance;
+    if (!last || !this.rewindable()) return;
+    this.openModal({
+      kind: 'confirm',
+      title: '시간을 역행하겠습니까?',
+      body: `${weaponName(last.weaponBefore)} +${last.weaponBefore.level}이(가) 부서졌습니다.\n시간 역행석을 쓰면 방금 강화를 되돌려 무기가 돌아옵니다.\n(보유 ${itemCount(this.core.state, 'timeStone')}개)`,
+      confirmLabel: '네',
+      cancelLabel: '아니오',
+      onConfirm: () => this.time.delayedCall(0, () => this.undo()),
+    });
   }
 
   private undo() {
@@ -2080,17 +2095,9 @@ export class ForgeScene extends Phaser.Scene {
         this.afterEnhanceLine(r.outcome);
         // destroyed with a time stone at hand: offer it right away (2026-12-02, user: "역행석 유지한 채로 무기 파괴되면
         // 역행석을 사용할까요? 네, 아니오")
-        if (!r.weaponAfter && canUndo(this.core.state) === null)
+        if (!r.weaponAfter && this.rewindable())
           this.time.delayedCall(450, () => {
-            if (canUndo(this.core.state) !== null || this.animating) return;
-            this.openModal({
-              kind: 'confirm',
-              title: '역행석을 사용할까요?',
-              body: `${weaponName(r.weaponBefore)} +${r.weaponBefore.level}이(가) 부서졌습니다.\n시간 역행석을 쓰면 방금 강화를 되돌려 무기가 돌아옵니다.\n(보유 ${itemCount(this.core.state, 'timeStone')}개)`,
-              confirmLabel: '네',
-              cancelLabel: '아니오',
-              onConfirm: () => this.time.delayedCall(0, () => this.undo()),
-            });
+            if (!this.animating) this.askRewind();
           });
         if (r.protectedFrom)
           this.toast(`강화 보호석 발동 · ${r.protectedFrom === 'destroy' ? '파괴' : '하락'}을 막았습니다`, ITEMS.protect.color);

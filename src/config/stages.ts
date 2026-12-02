@@ -306,7 +306,7 @@ export const STAGES: readonly StageDef[] = [
       [watchman(24, 'spear', 'fire', 6), watchman(24, 'spear', 'earth', 6), militia(23, 'axe', 'ice', 4), militia(23, 'sword', 'lightning', 4)],
       [foe('gatekeeper', '관문지기 우락부락')(30, 'axe', 'earth', 22)],
     ],
-    reward: { timeStone: 1, master: 1, protect: 2 },
+    reward: { master: 1, protect: 2 },
   },
   {
     id: '1-4',
@@ -322,7 +322,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"세금을 안 낸 놈이다! 잡아라!"', foes: [lackey(27, 'sword', 'fire', 2), lackey(27, 'spear', 'earth', 2), militia(28, 'axe', 'ice', 4)] },
       { at: 0.33, line: '"내 금화에 손대지 마라!!"', foes: [watchman(29, 'spear', 'water', 6), watchman(29, 'axe', 'fire', 6)] },
     ],
-    reward: { timeStone: 2, master: 4, protect: 3 },
+    reward: { master: 4, protect: 3 },
   },
   // ── land 2, 검은 소나무 숲: the undead (2026-12-02). Any sword bites here; the 상성 starts in land 3.
   {
@@ -364,7 +364,7 @@ export const STAGES: readonly StageDef[] = [
       [skeleton(36, 'sword', 'lightning', 5), skeleton(36, 'axe', 'fire', 5), zombie(36, 'axe', 'ice', 5), zombie(36, 'axe', 'earth', 5)],
       [foe('boneknight', '고목 사당의 해골 기사')(40, 'sword', 'lightning', 26), skeleton(37, 'spear', 'water', 4)],
     ],
-    reward: { timeStone: 1, master: 2, protect: 3 },
+    reward: { master: 2, protect: 3 },
   },
   {
     id: '2-4',
@@ -380,7 +380,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"일어나라, 나의 병사들이여…"', foes: [skeleton(40, 'sword', 'fire', 4), skeleton(40, 'spear', 'water', 4), ghoul(39, 'sword', 'lightning', 3)] },
       { at: 0.33, line: '"산 자의 피를 바쳐라!!"', foes: [zombie(41, 'axe', 'earth', 5), zombie(41, 'axe', 'ice', 5), foe('boneknight', '묘지 근위 해골 기사')(42, 'sword', 'fire', 10)] },
     ],
-    reward: { timeStone: 2, master: 5, protect: 4 },
+    reward: { master: 5, protect: 4 },
   },
   // ── land 3, 안개 강 삼각주: water folk (2026-12-02). From here on the land's foes take a scratch from any
   // sword but their counter (LAND_NEEDS: lightning); nothing says so.
@@ -423,7 +423,7 @@ export const STAGES: readonly StageDef[] = [
       [crabman(51, 'axe', 'water', 6), crabman(51, 'axe', 'water', 6), fishman(51, 'sword', 'water', 4), fishman(51, 'spear', 'water', 4)],
       [foe('toadgeneral', '폭포의 두꺼비 장군')(54, 'axe', 'water', 28), wspirit(51, 'sword', 'water', 3)],
     ],
-    reward: { timeStone: 1, master: 3, protect: 3 },
+    reward: { master: 3, protect: 3 },
   },
   {
     id: '3-4',
@@ -439,7 +439,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"물결이여, 저 침입자를 삼켜라!"', foes: [wspirit(54, 'sword', 'water', 3), wspirit(54, 'spear', 'water', 3), fishman(54, 'spear', 'water', 4)] },
       { at: 0.33, line: '"호수 밑바닥에서 영원히 잠들어라!!"', foes: [crabman(55, 'axe', 'water', 6), crabman(55, 'axe', 'water', 6), foe('toadgeneral', '신전 근위 두꺼비')(55, 'axe', 'water', 10)] },
     ],
-    reward: { timeStone: 2, master: 6, protect: 5 },
+    reward: { master: 6, protect: 5 },
   },
   // ── land 4, 폐광 언덕: earth folk (only an ice sword really cuts them — never shown) (2026-12-02)
   {
@@ -481,7 +481,7 @@ export const STAGES: readonly StageDef[] = [
       [golem(64, 'axe', 'earth', 6), golem(64, 'axe', 'earth', 6), mole(64, 'axe', 'earth', 5), mole(64, 'axe', 'earth', 5)],
       [foe('rockgiant', '수정 동굴의 바위 거인')(67, 'axe', 'earth', 30), golem(64, 'axe', 'earth', 6)],
     ],
-    reward: { timeStone: 1, master: 4, protect: 4 },
+    reward: { master: 4, protect: 4 },
   },
   {
     id: '4-4',
@@ -497,7 +497,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"땅이 너를 거부한다!"', foes: [golem(67, 'axe', 'earth', 6), golem(67, 'axe', 'earth', 6), goblin(66, 'spear', 'earth', 4)] },
       { at: 0.33, line: '"산이 무너지는 소리를 들어라!!"', foes: [mole(68, 'axe', 'earth', 5), mole(68, 'axe', 'earth', 5), foe('rockgiant', '왕좌 근위 바위 거인')(68, 'axe', 'earth', 12)] },
     ],
-    reward: { timeStone: 2, master: 7, protect: 6 },
+    reward: { master: 7, protect: 6 },
   },
   // ── land 5, 붉은 협곡: fire folk (only a water sword really cuts them — never shown) (2026-12-02)
   {
@@ -539,7 +539,7 @@ export const STAGES: readonly StageDef[] = [
       [magma(75, 'axe', 'fire', 6), magma(75, 'axe', 'fire', 6), salam(75, 'sword', 'fire', 5), salam(75, 'spear', 'fire', 5)],
       [foe('firedrake', '불기둥 동굴의 화룡 기사')(78, 'axe', 'fire', 30), magma(75, 'axe', 'fire', 6)],
     ],
-    reward: { timeStone: 1, master: 5, protect: 5 },
+    reward: { master: 5, protect: 5 },
   },
   {
     id: '5-4',
@@ -555,7 +555,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"재가 되어라, 침입자!"', foes: [magma(78, 'axe', 'fire', 6), magma(78, 'axe', 'fire', 6), imp(77, 'spear', 'fire', 4)] },
       { at: 0.33, line: '"협곡 전체가 너를 태울 것이다!!"', foes: [salam(79, 'axe', 'fire', 5), salam(79, 'sword', 'fire', 5), foe('firedrake', '제단 근위 화룡 기사')(79, 'axe', 'fire', 12)] },
     ],
-    reward: { timeStone: 2, master: 8, protect: 7 },
+    reward: { master: 8, protect: 7 },
   },
   // ── land 6, 얼어붙은 봉우리: ice folk (only a fire sword really cuts them — never shown) (2026-12-02)
   {
@@ -597,7 +597,7 @@ export const STAGES: readonly StageDef[] = [
       [icegolem(83, 'axe', 'ice', 6), icegolem(83, 'axe', 'ice', 6), wolfman(83, 'sword', 'ice', 5), wolfman(83, 'spear', 'ice', 5)],
       [foe('frostgiant', '수정 동굴의 서리 거인')(86, 'axe', 'ice', 30), icegolem(83, 'axe', 'ice', 6)],
     ],
-    reward: { timeStone: 1, master: 5, protect: 5 },
+    reward: { master: 5, protect: 5 },
   },
   {
     id: '6-4',
@@ -613,7 +613,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"얼어붙어라, 영원히!"', foes: [icegolem(86, 'axe', 'ice', 6), icegolem(86, 'axe', 'ice', 6), yeti(85, 'spear', 'ice', 4)] },
       { at: 0.33, line: '"이 봉우리에서 살아 나간 자는 없다!!"', foes: [wolfman(87, 'axe', 'ice', 5), wolfman(87, 'sword', 'ice', 5), foe('frostgiant', '궁전 근위 서리 거인')(87, 'axe', 'ice', 12)] },
     ],
-    reward: { timeStone: 2, master: 8, protect: 7 },
+    reward: { master: 8, protect: 7 },
   },
   // ── land 7, 뇌운 고원: storm folk on floating islands (only an earth sword really cuts them — never shown) (2026-12-02)
   {
@@ -655,7 +655,7 @@ export const STAGES: readonly StageDef[] = [
       [coil(91, 'axe', 'lightning', 6), coil(91, 'axe', 'lightning', 6), harpy(91, 'sword', 'lightning', 5), harpy(91, 'spear', 'lightning', 5)],
       [foe('thunderknight', '천문대의 뇌전 기사')(94, 'axe', 'lightning', 30), coil(91, 'axe', 'lightning', 6)],
     ],
-    reward: { timeStone: 1, master: 5, protect: 5 },
+    reward: { master: 5, protect: 5 },
   },
   {
     id: '7-4',
@@ -671,7 +671,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"번개가 너를 찾아낼 것이다!"', foes: [coil(94, 'axe', 'lightning', 6), coil(94, 'axe', 'lightning', 6), sprite(93, 'spear', 'lightning', 4)] },
       { at: 0.33, line: '"하늘 전체가 너를 내리친다!!"', foes: [harpy(95, 'axe', 'lightning', 5), harpy(95, 'sword', 'lightning', 5), foe('thunderknight', '탑 근위 뇌전 기사')(95, 'axe', 'lightning', 12)] },
     ],
-    reward: { timeStone: 2, master: 8, protect: 7 },
+    reward: { master: 8, protect: 7 },
   },
   // ── land 8, 왕도 성벽: the king's guard in three rings of walls (only the dog line really cuts them — never shown) (2026-12-02)
   {
@@ -713,7 +713,7 @@ export const STAGES: readonly StageDef[] = [
       [halberd(99, 'axe', 'earth', 6), halberd(99, 'axe', 'earth', 6), taxman(99, 'sword', 'earth', 5), taxman(99, 'spear', 'earth', 5)],
       [foe('captain', '안쪽 성벽 수문장')(102, 'axe', 'earth', 30), halberd(99, 'axe', 'earth', 6)],
     ],
-    reward: { timeStone: 1, master: 5, protect: 5 },
+    reward: { master: 5, protect: 5 },
   },
   {
     id: '8-4',
@@ -729,7 +729,7 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"세금 도둑이다! 성문을 닫아라!"', foes: [halberd(102, 'axe', 'earth', 6), halberd(102, 'axe', 'earth', 6), royalguard(101, 'spear', 'earth', 4)] },
       { at: 0.33, line: '"왕의 금화에 손대지 마라!!"', foes: [taxman(103, 'axe', 'earth', 5), taxman(103, 'sword', 'earth', 5), foe('captain', '금고 근위 경비대장')(103, 'axe', 'earth', 12)] },
     ],
-    reward: { timeStone: 2, master: 8, protect: 7 },
+    reward: { master: 8, protect: 7 },
   },
   // ── land 9, 왕궁: the king himself (only the snake line really cuts him — never shown) (2026-12-02)
   {
@@ -771,7 +771,7 @@ export const STAGES: readonly StageDef[] = [
       [headsman(105, 'axe', 'fire', 6), headsman(105, 'axe', 'fire', 6), mage(105, 'sword', 'fire', 5), mage(105, 'spear', 'fire', 5)],
       [foe('serpentknight', '회랑의 뱀 기사단장')(108, 'axe', 'fire', 30), headsman(105, 'axe', 'fire', 6)],
     ],
-    reward: { timeStone: 1, master: 5, protect: 5 },
+    reward: { master: 5, protect: 5 },
   },
   {
     id: '9-4',
@@ -787,6 +787,6 @@ export const STAGES: readonly StageDef[] = [
       { at: 0.66, line: '"감히 짐의 왕궁에 발을 들이다니!"', foes: [headsman(108, 'axe', 'fire', 6), headsman(108, 'axe', 'fire', 6), sguard(107, 'spear', 'fire', 4)] },
       { at: 0.33, line: '"짐의 금화는 단 한 닢도 내줄 수 없다!!"', foes: [mage(109, 'axe', 'fire', 5), mage(109, 'sword', 'fire', 5), foe('serpentknight', '왕좌 근위 뱀 기사')(109, 'axe', 'fire', 12)] },
     ],
-    reward: { timeStone: 2, master: 8, protect: 7 },
+    reward: { master: 8, protect: 7 },
   },
 ];

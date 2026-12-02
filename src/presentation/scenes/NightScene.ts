@@ -1889,19 +1889,89 @@ export class NightScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 1, duration: 400 });
     const r = this.core.dispatch({ type: 'STAGE_CLEAR', id: st.id });
     const reward = r.type === 'stageCleared' ? r.reward : {};
-    this.time.delayedCall(1500, () =>
-      this.openModal({
-        kind: 'result',
-        tone: 'victory',
-        title: `${st.id} · ${st.place} 돌파`,
-        subtitle: st.cleared,
-        // one row per reward (a single long row ran out of the card)
-        rows: [...this.stageRows(), ...Object.entries(reward).map(([k, n]) => [`보상 · ${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name}`, `×${n}`] as [string, string])],
-        note: nextStage(this.core.state) ? `내일 저녁 ${nextStage(this.core.state)!.id} · ${nextStage(this.core.state)!.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
-        buttonLabel: '저녁으로',
-        onClose: () => this.backToEvening(),
-      }),
-    );
+    // the rewards on their own card first, big and one by one, until tapped (2026-12-02, user: "스테이지 깬 후 보상
+    // 팝업 확실히 보여주기"); then the usual result card
+    this.time.delayedCall(1300, () => {
+      this.tweens.add({ targets: t, alpha: 0, duration: 250 });
+      this.showStageReward(reward, () => this.stageResult(st, reward));
+    });
+  }
+
+  /** The reward card: every item with its colour and count; a lucky time stone gets its own shine. */
+  private showStageReward(reward: Partial<Record<keyof typeof ITEM_DEFS, number>>, next: () => void) {
+    const items = Object.entries(reward).filter(([, n]) => (n ?? 0) > 0) as [keyof typeof ITEM_DEFS, number][];
+    if (!items.length) return next();
+    const tall = W < H;
+    const layer = this.add.container(0, 0).setScrollFactor(0).setDepth(130);
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0);
+    layer.add(dim);
+    this.tweens.add({ targets: dim, fillAlpha: 0.7, duration: 300 });
+    const rowH = tall ? 96 : 74;
+    const pw = Math.min(W - 60, 560);
+    const ph = 150 + items.length * rowH + 60;
+    const py = H / 2 - ph / 2;
+    const panel = this.add.graphics();
+    panel.fillStyle(0x140d08, 0.96).fillRoundedRect(W / 2 - pw / 2, py, pw, ph, 18);
+    panel.lineStyle(3, C.gold, 1).strokeRoundedRect(W / 2 - pw / 2, py, pw, ph, 18);
+    const title = label(this, W / 2, py + 62, '보상 획득!', tall ? 48 : 40, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 8);
+    layer.add([panel, title]);
+    for (const o of [panel, title]) {
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, alpha: 1, duration: 300 });
+    }
+    title.setScale(1.6);
+    this.tweens.add({ targets: title, scale: 1, duration: 350, ease: 'Back.easeOut' });
+    items.forEach(([k, n], i) => {
+      const def = ITEM_DEFS[k];
+      const y = py + 140 + i * rowH + rowH / 2;
+      const lucky = k === 'timeStone';
+      const row = this.add.container(W / 2, y).setAlpha(0);
+      const gem = this.add.graphics();
+      for (let g = 5; g >= 1; g--) gem.fillStyle(def.color, 0.06 * g).fillCircle(-pw / 2 + 60, 0, 14 + g * 5);
+      gem.fillStyle(def.color, 1).fillCircle(-pw / 2 + 60, 0, 16);
+      const name = label(this, -pw / 2 + 100, lucky ? -12 : 0, def.name, tall ? 32 : 26, C.text, { weight: 900, origin: [0, 0.5] });
+      const cnt = label(this, pw / 2 - 40, 0, `×${n}`, tall ? 40 : 32, def.color, { weight: 900, origin: [1, 0.5] }).setStroke('#140a05', 6);
+      row.add([gem, name, cnt]);
+      if (lucky) row.add(label(this, -pw / 2 + 100, 20, '✨ 행운! 1% 확률로 얻었다', tall ? 20 : 16, def.color, { weight: 900, origin: [0, 0.5] }));
+      layer.add(row);
+      this.time.delayedCall(350 + i * 280, () => {
+        this.sfx.click();
+        row.setX(W / 2 + 40);
+        this.tweens.add({ targets: row, alpha: 1, x: W / 2, duration: 260, ease: 'Cubic.easeOut' });
+        if (lucky) {
+          this.cameras.main.flash(300, 127, 233, 224);
+          this.tweens.add({ targets: row, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 260 });
+        }
+      });
+    });
+    const tap = label(this, W / 2, py + ph - 34, '탭해서 계속', tall ? 20 : 16, C.mute, { weight: 700, origin: [0.5, 0.5] }).setAlpha(0);
+    layer.add(tap);
+    const ready = 350 + items.length * 280 + 400;
+    this.time.delayedCall(ready, () => {
+      tap.setAlpha(1);
+      this.tweens.add({ targets: tap, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
+      const go = () => {
+        layer.destroy();
+        next();
+      };
+      // any tap on the screen (the night camera scrolls, so not the dim rectangle's own hit area)
+      this.input.once('pointerdown', () => layer.active && go());
+      this.input.keyboard?.once('keydown-ENTER', () => layer.active && go());
+    });
+  }
+
+  private stageResult(st: StageDef, reward: Partial<Record<keyof typeof ITEM_DEFS, number>>) {
+    this.openModal({
+      kind: 'result',
+      tone: 'victory',
+      title: `${st.id} · ${st.place} 돌파`,
+      subtitle: st.cleared,
+      // one row per reward (a single long row ran out of the card)
+      rows: [...this.stageRows(), ...Object.entries(reward).map(([k, n]) => [`보상 · ${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name}`, `×${n}`] as [string, string])],
+      note: nextStage(this.core.state) ? `내일 저녁 ${nextStage(this.core.state)!.id} · ${nextStage(this.core.state)!.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
+      buttonLabel: '저녁으로',
+      onClose: () => this.backToEvening(),
+    });
   }
 
 

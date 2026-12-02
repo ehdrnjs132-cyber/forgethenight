@@ -4,6 +4,10 @@ import type { ItemId } from '../../config/economy';
 import type { GameState, Weapon } from '../state/types';
 import type { Doppelganger } from './doppelganger';
 import { bestWeapon } from './weapons';
+import { Rng } from '../rng';
+
+/** A stage clear gives a time stone this often (2026-12-02; the stages used to give one or two every time). */
+export const STAGE_TIME_STONE_CHANCE = 0.01;
 
 /** The stage to play next, or null when every stage made so far is cleared. */
 export function nextStage(state: GameState): StageDef | null {
@@ -94,11 +98,15 @@ export function enterStage(prev: GameState, weaponId?: string): { ok: true; stat
 export function clearStage(prev: GameState, id: string): { state: GameState; reward: Partial<Record<ItemId, number>> } {
   const stage = nextStage(prev);
   if (!stage || stage.id !== id) return { state: prev, reward: {} };
+  // the stones it always gives, and a time stone only by luck (2026-12-02, user: "시간역행석 1퍼센트 확률로")
+  const rng = new Rng(prev.rng);
+  const reward: Partial<Record<ItemId, number>> = { ...stage.reward };
+  if (rng.next() < STAGE_TIME_STONE_CHANCE) reward.timeStone = (reward.timeStone ?? 0) + 1;
   const items = { ...prev.items };
-  for (const [k, n] of Object.entries(stage.reward) as [ItemId, number][]) items[k] = (items[k] ?? 0) + n;
+  for (const [k, n] of Object.entries(reward) as [ItemId, number][]) items[k] = (items[k] ?? 0) + n;
   // the day it was cleared: a land's change on the map (land 2's bridge) shows from the next day on
   const clearedOn = { ...(prev.stages?.clearedOn ?? {}), [id]: prev.day };
-  return { state: { ...prev, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward: stage.reward };
+  return { state: { ...prev, rng: rng.state, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward };
 }
 
 /** Failed: the sword taken along loses one level (never below +0). */
