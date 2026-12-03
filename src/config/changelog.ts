@@ -1,5 +1,6 @@
 // Update notes shown in the lobby (user 2026-12-03: "로비에 업데이트 내역 요약본으로 날짜별, 시간별로").
-// Newest first. Add an entry with every patch that players will notice: `at` is KST "YYYY-MM-DD HH:MM",
+// Newest first. Add an entry with every patch that players will notice: `at` is the deploy's real KST time
+// (the commit time, "YYYY-MM-DD HH:MM"; 2026-12-03 user: "시간이 안 정확한데"),
 // `items` are short player-facing lines (no internal names). The lobby opens the list by itself once when a
 // newer entry than the one this device last saw is here.
 
@@ -11,7 +12,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    at: '2026-12-03 14:00',
+    at: '2026-12-03 11:28',
+    title: '강화 비용 · 첫 손님 · 돌파 권장 레벨',
+    items: [
+      '+50부터 강화 1회 비용은 가진 골드의 3%입니다 (최소 +50 강화 비용 15만G)',
+      '「첫 손님」 하사품: 판매 버튼에 보너스가 붙은 가격이 보입니다 · +0 무기를 치워도(0G) 보너스가 사라지지 않습니다',
+      '돌파 스테이지마다 권장 무기 레벨이 보입니다 (저녁 버튼 · 검 고르기 · 지도)',
+      '상성이 맞지 않는 검으로 지면, 다음 도전 전에 모르가 힌트를 줍니다',
+    ],
+  },
+  {
+    at: '2026-12-03 11:11',
     title: '견습생 능력치 · 특별 능력',
     items: [
       '견습생마다 능력치 5개(솜씨·행운·신중·침착·체력)가 막대로 보입니다 · 모두 합 25',
@@ -22,17 +33,17 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    at: '2026-12-03 13:30',
+    at: '2026-12-03 10:58',
     title: '패치 알림 · 업데이트 내역',
     items: ['새 패치가 올라오면 알림이 뜨고 게임이 잠시 후 새로고침됩니다 (전투 중에는 끝난 뒤에)', '로비에 「📜 업데이트」 내역이 생겼습니다'],
   },
   {
-    at: '2026-12-03 12:10',
+    at: '2026-12-03 10:44',
     title: '랭킹',
     items: ['강화 랭킹이 늦게 바뀌던 문제를 고쳤습니다 (연달아 강화해도 최고 기록이 빠짐없이 올라갑니다)', '랭킹이 30초마다, 그리고 내 새 기록이 올라가면 바로 새로 고쳐집니다'],
   },
   {
-    at: '2026-12-03 10:40',
+    at: '2026-12-03 10:39',
     title: '왕의 자비 · 스킬트리 · 돌파 보상',
     items: [
       '왕에게 5번째 세금을 낸 뒤부터 기본 지급 무기가 +10으로 나옵니다 (왕의 대사 컷씬)',
@@ -52,7 +63,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    at: '2026-12-02 18:30',
+    at: '2026-12-02 18:24',
     title: '세금 개편 · 하사품 한도',
     items: [
       '재산세는 기본 세금의 2배까지, 가진 만큼만 걷습니다 · 기본 세금을 못 낼 때만 대장간을 잃습니다',
@@ -61,7 +72,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    at: '2026-12-02 18:00',
+    at: '2026-12-02 18:02',
     title: '왕의 러시안 룰렛',
     items: [
       'DAY 20부터 세금을 못 내 쓰러지면 왕이 러시안 룰렛을 제안합니다 (한 판에 한 번)',
@@ -70,22 +81,22 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     ],
   },
   {
-    at: '2026-12-02 17:20',
+    at: '2026-12-02 17:22',
     title: '신의 망치 · 영어 · 아이폰',
     items: ['신의 망치: 실패·파괴 없이 +1, 40% 확률로 +5', '영어 버전 (설정 › 언어)', '아이폰 홈 화면 앱에서 화면 위가 가려지던 문제'],
   },
   {
-    at: '2026-12-02 16:30',
+    at: '2026-12-02 16:45',
     title: '랭킹 시즌 4 · 역행석',
     items: ['강화 랭킹 시즌 4 시작 (기록 초기화)', '시간 역행석이 강화석 줄 세 번째 칸에 표시됩니다', '폰에서 세금 D-day가 화면 왼쪽 위에 항상 보입니다'],
   },
   {
-    at: '2026-12-02 14:30',
+    at: '2026-12-02 14:28',
     title: '전투 연출 · 지도',
     items: ['캐릭터·몬스터·칼에 실시간 그림자', '칼 둘레의 원·반달 연출을 지우고 초승달 베기는 유지', '2-2를 깨면 다음 날 무너진 다리가 고쳐집니다', '폰 왕국 지도는 위아래로 스크롤'],
   },
   {
-    at: '2026-12-02 12:40',
+    at: '2026-12-02 12:41',
     title: '돌파 스테이지 9지역',
     items: [
       '밤 전투 대신 지도에서 「돌파하기」 (DAY 20부터)',

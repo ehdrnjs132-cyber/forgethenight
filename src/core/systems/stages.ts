@@ -5,6 +5,7 @@ import type { GameState, Weapon } from '../state/types';
 import type { Doppelganger } from './doppelganger';
 import { bestWeapon } from './weapons';
 import { Rng } from '../rng';
+import { MAX_LEVEL } from '../../config/weapons';
 import { rentFor } from './rent';
 import { roundGold } from '../../config/economy';
 
@@ -127,10 +128,33 @@ export function clearStage(prev: GameState, id: string): { state: GameState; rew
   return { state: { ...prev, gold: prev.gold + gold, stats, rng: rng.state, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward, gold };
 }
 
-/** Failed: the sword taken along loses one level (never below +0). */
+/**
+ * The weapon level a stage asks for: its strongest foe's (a boss's reinforcements included). Foes hit harder
+ * by ×1.12 per level their weapon is above yours, so at this level even its boss hits no harder than the
+ * weakest guard (2026-12-03, user: "스테이지별 권장 무기 레벨").
+ */
+export function stageRecommended(stage: StageDef): number {
+  const all = [...stage.waves.flat(), ...(stage.summons ?? []).flatMap((g) => g.foes)];
+  // never above the enhancement cap: past it the counter sword has to carry the fight (lands 8-9)
+  return Math.min(MAX_LEVEL, all.reduce((m, f) => Math.max(m, f.level), 0));
+}
+
+/** Lands lost with a sword that does not counter them: 모르 hints at the counter before the next try. */
+export function counterHintDue(state: GameState, stage: StageDef | null): number | null {
+  if (!stage) return null;
+  const land = stageLand(stage);
+  return stageNeeds(stage) && (state.stages?.wrongFail ?? []).includes(land) ? land : null;
+}
+
+/** Failed: the sword taken along loses one level (never below +0); a wrong-element loss is remembered. */
 export function failStage(prev: GameState, weaponId: string): { state: GameState; levelBefore: number | null; levelAfter: number | null } {
   const w = prev.weapons.find((x) => x.id === weaponId);
   if (!w) return { state: prev, levelBefore: null, levelAfter: null };
   const after = Math.max(0, w.level - 1);
-  return { state: { ...prev, weapons: prev.weapons.map((x) => (x.id === weaponId ? { ...x, level: after } : x)) }, levelBefore: w.level, levelAfter: after };
+  const stage = nextStage(prev);
+  const wrong = !!stage && counterMul(stage, w) < 1;
+  const land = stage ? stageLand(stage) : 0;
+  const wrongFail = wrong && !(prev.stages?.wrongFail ?? []).includes(land) ? [...(prev.stages?.wrongFail ?? []), land] : prev.stages?.wrongFail;
+  const stages = prev.stages ? { ...prev.stages, ...(wrongFail ? { wrongFail } : {}) } : prev.stages;
+  return { state: { ...prev, stages, weapons: prev.weapons.map((x) => (x.id === weaponId ? { ...x, level: after } : x)) }, levelBefore: w.level, levelAfter: after };
 }

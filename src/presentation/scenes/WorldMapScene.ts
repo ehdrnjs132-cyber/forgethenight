@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import type { GameCore } from '../../core/game';
 import { KINGDOM_MAP, currentLand, type LandArt, type MapLand } from '../../config/worldMap';
 import { STAGES, STAGE_UNLOCK_DAY } from '../../config/stages';
-import { stageBlock } from '../../core/systems/stages';
+import { stageBlock, stageRecommended } from '../../core/systems/stages';
 import { KINGDOM_MAP_FIRST, KINGDOM_MAP_SEEN_ID, STAGE_CUTSCENES } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import { heroOf } from '../../config/heroes';
@@ -319,8 +319,8 @@ export class WorldMapScene extends Phaser.Scene {
             : done
               ? `${id} ${st.place} · 돌파!`
               : next
-                ? `${id} ${st.place} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 돌파할 수 있다` : block === 'today' ? '오늘 돌파는 끝 · 내일 저녁에' : block === 'no-weapon' ? '들고 갈 검이 없다' : '저녁에 지도를 열고 이 점을 눌러 돌파하기'}`
-                : `${id} ${st.place} · 앞 스테이지부터`,
+                ? `${id} ${st.place} · 권장 +${stageRecommended(st)} · ${day < STAGE_UNLOCK_DAY ? `DAY ${STAGE_UNLOCK_DAY}부터 돌파할 수 있다` : block === 'today' ? '오늘 돌파는 끝 · 내일 저녁에' : block === 'no-weapon' ? '들고 갈 검이 없다' : '저녁에 지도를 열고 이 점을 눌러 돌파하기'}`
+                : `${id} ${st.place} · 권장 +${stageRecommended(st)} · 앞 스테이지부터`,
         );
       });
       this.layer.add([dot, num, name]);

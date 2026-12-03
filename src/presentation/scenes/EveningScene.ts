@@ -13,7 +13,7 @@ import { tonightsRivals } from '../../core/systems/doppelganger';
 import { rentDueDay, rentTotal } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
-import { canBring, nextStage, stageBlock, stageWeapon } from '../../core/systems/stages';
+import { canBring, counterHintDue, nextStage, stageBlock, stageRecommended, stageWeapon } from '../../core/systems/stages';
 import { STAGE_UNLOCK_DAY } from '../../config/stages';
 import { currentLand } from '../../config/worldMap';
 import { MERCHANT } from '../../config/economy';
@@ -36,7 +36,7 @@ import { Sfx } from '../audio/sfx';
 import { glowStrength, weaponLookTexture } from '../weaponArt';
 import type { NightData } from './NightScene';
 import type { StoryData } from './StoryScene';
-import { gamblerFirstLines, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
+import { COUNTER_HINT_SEEN, COUNTER_HINTS, gamblerFirstLines, GAMBLER_KING_RESCUE, GAMBLER_RESCUE_LOST, GAMBLER_RESCUE_WON, GAMBLER_SEEN_ID, GAMBLER_TRY_CARDS, gamblerLoanLines, type StoryLine } from '../../config/story';
 import { gamblerOffer, rentShortTomorrow } from '../../core/systems/gambler';
 import { GAMBLER } from '../../config/economy';
 import type { ModalData } from './ModalScene';
@@ -550,7 +550,7 @@ export class EveningScene extends Phaser.Scene {
         const b = new Button(this, cx, cy, w, h, ready && st ? `🗺 돌파하기 ${st.id}` : '🗺 왕국 지도', {
           variant: ready ? 'danger' : 'dark',
           size,
-          sub: ready && st ? `${st.place} · 지도에서 출발` : block === 'today' ? '오늘 돌파는 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 왕궁까지`,
+          sub: ready && st ? `${st.place} · 권장 무기 +${stageRecommended(st)}` : block === 'today' ? '오늘 돌파는 끝 · 내일 다시' : `지역 ${currentLand(s.stages?.cleared ?? 0)} · 왕궁까지`,
           subSize: sub,
           onClick: () => {
             if (this.busy) return;
@@ -570,7 +570,7 @@ export class EveningScene extends Phaser.Scene {
         const b = new Button(this, cx, cy, w, h, st ? `🗡 돌파하기 ${st.id}` : '🗡 돌파하기', {
           variant: block ? 'dark' : 'danger',
           size,
-          sub: !st ? '다음 스테이지 준비 중' : block === 'today' ? '오늘은 끝 · 내일 다시' : block === 'no-weapon' ? '들고 갈 검이 없다' : `${st.place} · +${sw?.level ?? 0}`,
+          sub: !st ? '다음 스테이지 준비 중' : block === 'today' ? '오늘은 끝 · 내일 다시' : block === 'no-weapon' ? '들고 갈 검이 없다' : `${st.place} · 권장 +${stageRecommended(st)} · 내 검 +${sw?.level ?? 0}`,
           subSize: sub,
           onClick: () => this.askStage(),
         });
@@ -682,6 +682,14 @@ export class EveningScene extends Phaser.Scene {
     const s = this.core.state;
     const st = nextStage(s);
     if (!st || !stageWeapon(s) || stageBlock(s)) return;
+    // lost this land with a sword that does not counter it: 모르 drops by with a hint first, once a land
+    // (2026-12-03, user: "속성 무기 못 들고 가서 죽으면 다음 시도 때 모르가 힌트")
+    const land = counterHintDue(s, st);
+    if (land !== null && COUNTER_HINTS[land] && !this.core.hasSeen(COUNTER_HINT_SEEN(land))) {
+      this.core.markSeen(COUNTER_HINT_SEEN(land));
+      this.talk(COUNTER_HINTS[land], () => this.time.delayedCall(150, () => this.askStage()), { morning: true });
+      return;
+    }
     this.sfx.click();
     const pick = { id: stageWeapon(s)!.id };
     const box = (this.picker = this.add.container(0, 0).setDepth(500));
@@ -699,7 +707,8 @@ export class EveningScene extends Phaser.Scene {
     box.add([shade, g]);
     box.add(label(this, W / 2, top + 44, `${st.id} · ${st.place}`, 30, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
     box.add(label(this, W / 2, top + 92, st.goal, 16, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
-    box.add(label(this, W / 2, top + 140, '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 하루 한 번', 15, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
+    box.add(label(this, W / 2, top + 118, `권장 무기 레벨 +${stageRecommended(st)}`, 18, C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
+    box.add(label(this, W / 2, top + 148, '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 하루 한 번', 15, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
     // each card wears a frame in its sword's element (or the king's dog / snake line), drawn glowing over the card
     // (2026-12-02, user: "무기별 테두리는 속성에 맞는 디자인으로"); the picked one shines, the others dim
     const cards: { id: string; frame: Phaser.GameObjects.Graphics; border: Phaser.GameObjects.Image | null; x: number; y: number }[] = [];

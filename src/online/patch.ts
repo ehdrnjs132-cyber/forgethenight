@@ -59,7 +59,9 @@ function seen(): string {
 export function openChangelog() {
   style();
   document.querySelector('.pt-back')?.remove();
-  const last = seen();
+  // a 'seen' mark that is no entry's time any more (times were corrected on 2026-12-03) marks only the newest NEW
+  const raw = seen();
+  const last = !raw || CHANGELOG.some((e) => e.at === raw) ? raw : (CHANGELOG[1]?.at ?? '');
   const back = document.createElement('div');
   back.className = 'pt-back';
   const days = new Map<string, typeof CHANGELOG[number][]>();
@@ -110,7 +112,7 @@ export function hasUnseenChanges(): boolean {
     }
     return false;
   }
-  return LATEST_CHANGE > last;
+  return LATEST_CHANGE !== last;
 }
 
 /** Poll version.json; when a new build is out, announce it and reload as soon as nothing is being played out. */

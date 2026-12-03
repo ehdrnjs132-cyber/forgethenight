@@ -35,7 +35,7 @@ import { COACH, SMITH_LINES, pick, type CoachStep } from '../../config/dialogue'
 import { Bubble, SMITH_STYLE } from '../ui/speech';
 import { LevelBadge } from '../ui/levelBadge';
 import { PORTRAIT } from '../layout';
-import { canUndo, enhanceCostFor, itemCount, isArmed, merchantHere, sellPrice } from '../../core/systems/economy';
+import { canUndo, enhanceCostFor, firstSaleBonus, itemCount, isArmed, merchantHere, sellPrice, sellPriceNow } from '../../core/systems/economy';
 import { isTutorialDone } from '../../core/systems/tutorial';
 import { DAILY_WEAPON_LIMIT, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_CONFIRM_LEVEL, WEALTH, type EnhanceItem } from '../../config/economy';
 import { StoneChip } from '../ui/stoneChip';
@@ -1624,7 +1624,9 @@ export class ForgeScene extends Phaser.Scene {
       w && w.level >= MAX_LEVEL ? `+${MAX_LEVEL} 도달` : !w ? (PORTRAIT ? '' : 'Space') : cost === 0 ? `무료${key('Space')}` : `${cost.toLocaleString()}G${this.core.state.gold < cost ? ' · 골드 부족' : ''}${key('Space')}`,
     );
     this.sellBtn.setEnabled(!!w && !this.animating);
-    this.sellBtn.setLabel('판매', w ? `${sellPrice(this.core.state, w.level, w.golden, !!w.special).toLocaleString()}G${key('S')}` : PORTRAIT ? '' : 'S');
+    // with today's 첫 손님 bonus when it is still there (2026-12-03: the +30% was paid but never shown)
+    const first = w && sellPrice(this.core.state, w.level, w.golden, !!w.special) > 0 ? firstSaleBonus(this.core.state) : 0;
+    this.sellBtn.setLabel(first > 0 ? `판매 +${Math.round(first * 100)}%` : '판매', w ? `${sellPriceNow(this.core.state, w).toLocaleString()}G${key('S')}` : PORTRAIT ? '' : 'S');
     this.renderItems();
     const st0 = this.core.state;
     this.sleepBtn.setEnabled(!this.animating && !st0.pendingSplit);
@@ -1815,8 +1817,9 @@ export class ForgeScene extends Phaser.Scene {
       this.say(SMITH_LINES.sellPrologue, true);
       return;
     }
-    const price = sellPrice(this.core.state, w.level, w.golden, !!w.special);
-    const name = `${weaponName(w)} +${w.level}`;
+    const price = sellPriceNow(this.core.state, w);
+    const bonus = price > 0 ? firstSaleBonus(this.core.state) : 0;
+    const name = `${weaponName(w)} +${w.level}${bonus > 0 ? ` · 첫 손님 +${Math.round(bonus * 100)}%` : ''}`;
     if (!isTutorialDone(this.core.state, 'firstSale')) {
       // §8.5 첫 무기 판매: one short explanation, then it never asks just for being a sale again.
       this.openModal({

@@ -184,6 +184,50 @@ export const KINGDOM_MAP_FIRST: readonly StoryLine[] = [
   { speaker: 'me', text: '가면이 완성되면 이 길을 따라 왕에게 간다. 지역을 누르면 길이 자세히 보이겠지.' },
 ];
 
+// ───────────────────────── 모르's counter hints (2026-12-03, user: "속성 무기 못 들고 가서 죽으면 다음 시도 때 모르가
+// 힌트를 주기 … 각 탄별로 재미있게"): once per land, before the next try after losing it with the wrong sword.
+// The counters (config/stages.ts LAND_NEEDS): 3 water ← lightning, 4 earth ← ice, 5 fire ← water,
+// 6 ice ← fire, 7 lightning ← earth, 8 the guard ← the dog line, 9 the king ← the snake line.
+export const COUNTER_HINT_SEEN = (land: number) => `counter-hint-${land}`;
+export const COUNTER_HINTS: Record<number, readonly StoryLine[]> = {
+  3: [
+    { speaker: 'morr', text: '흠뻑 젖어서 돌아왔구먼. 물고기 놈들 비늘에 칼이 주르륵 미끄러졌지?' },
+    { speaker: 'me', text: '베어도 베어도 꿈쩍을 안 해요…' },
+    { speaker: 'morr', text: '비 오는 날 쇠꼬챙이 들고 들판에 서 있으면 어떻게 되는지 아나? 찌릿!' },
+    { speaker: 'morr', topic: '물 ← 번개', text: '물에 사는 놈들한텐 번개가 약이지. 찌릿찌릿한 검을 들고 가 보게.' },
+  ],
+  4: [
+    { speaker: 'morr', text: '이마에 혹이 났구먼. 광산 놈들, 돌덩이처럼 단단하지?' },
+    { speaker: 'morr', text: '겨울에 장독이 왜 쩍 갈라지는지 아나? 물이 얼면서 바위도 쪼개거든.' },
+    { speaker: 'morr', topic: '대지 ← 얼음', text: '얼음 검이면 바위 놈들도 쩍! 쩍! 갈라질 걸세.' },
+  ],
+  5: [
+    { speaker: 'morr', text: '눈썹이 홀랑 탔구먼, 크크. 협곡 불놈들이 뜨겁던가?' },
+    { speaker: 'me', text: '불에다 불을 들이대니까 더 활활 타더라고요…' },
+    { speaker: 'morr', topic: '불 ← 물', text: '불은 불로 못 끄지. 물 한 바가지면 쉬익~ 임프 녀석들 목욕을 질색하거든.' },
+  ],
+  6: [
+    { speaker: 'morr', text: '코끝이 꽁꽁 얼었구먼. 설인한테 뭘 들고 갔나?' },
+    { speaker: 'morr', text: '얼음 덩어리한테 차가운 칼? 녀석들은 등 긁어 주는 줄 알았을 걸세.' },
+    { speaker: 'morr', topic: '얼음 ← 불', text: '뜨끈한 불 검을 가져가게. 봉우리 눈이 다 녹아내릴 테니.' },
+  ],
+  7: [
+    { speaker: 'morr', text: '머리카락이 전부 하늘로 솟았구먼! 번개 맞은 꼴이야.' },
+    { speaker: 'morr', text: '피뢰침 알지? 번개는 결국 땅으로 떨어지게 돼 있어.' },
+    { speaker: 'morr', topic: '번개 ← 대지', text: '대지의 검을 들면 번개도 땅속으로 쏙! 무서울 게 없지.' },
+  ],
+  8: [
+    { speaker: 'morr', text: '성벽 근위대는 평범한 칼로는 안 되네. 녀석들, 왕한테 단단히 길들여졌거든.' },
+    { speaker: 'morr', text: '그런데 말이야… 왕이 끼고 사는 개를 보면 꼬리를 내린다더군.' },
+    { speaker: 'morr', topic: '근위대 ← 강아지 검', text: '왕이 던져 준 저주받은 강아지 검, 그걸 들고 가 보게. 멍!' },
+  ],
+  9: [
+    { speaker: 'morr', text: '왕 앞에서 무릎이 꺾였구먼. 그 검으론 생채기 하나 안 나지.' },
+    { speaker: 'morr', text: '왕궁 깃발마다 뱀이 그려진 거 봤나? 독은 독으로 다스리는 법.' },
+    { speaker: 'morr', topic: '왕 ← 뱀 검', text: '저주받은 뱀 검을 쥐게. 그 검은 왕 앞에서만 이빨을 드러낸다네.' },
+  ],
+};
+
 // ───────────────────────── after a stage (2026-12-02, user: "2-2 클리어하면 저주를 풀고 다리가 고쳐졌다 짧은 대화 컷신")
 /** A short scene played once, right after a stage is first cleared (then the evening as usual). */
 export const STAGE_CUTSCENES: Record<string, readonly StoryLine[]> = {

@@ -41,10 +41,8 @@ export function sell(prev: GameState, weaponId: string): SellAttempt {
   if (prev.phase !== 'day') return { ok: false, reason: 'night' };
   const w = findWeapon(prev, weaponId);
   if (!w) return { ok: false, reason: 'no-weapon' };
-  let price = sellPrice(prev, w.level, w.golden, !!w.special);
+  let price = sellPriceNow(prev, w);
   const e = treeEffects(prev);
-  // 첫 손님: the day's first sale pays more
-  if (price > 0 && e.firstSale > 0 && dayLog(prev).sold === 0) price = roundPrice(price * (1 + e.firstSale));
   // 동전 주머니: sometimes double (drawn only when owned)
   let rngState = prev.rng;
   let lucky = false;
@@ -71,6 +69,22 @@ export function sell(prev: GameState, weaponId: string): SellAttempt {
       price,
     ),
   };
+}
+
+/**
+ * 첫 손님 (왕의 하사품): the day's first PAID sale pays more. A 0G +0 clean-up does not count (2026-12-03 bug: it
+ * used the bonus up, so the +24 sold after it paid the plain price).
+ */
+export function firstSaleBonus(state: GameState): number {
+  const e = treeEffects(state);
+  return e.firstSale > 0 && dayLog(state).earned === 0 ? e.firstSale : 0;
+}
+
+/** What selling `w` pays right now: the sale price with today's 첫 손님 bonus (동전 주머니's double is luck, not shown). */
+export function sellPriceNow(state: GameState, w: { level: number; golden?: boolean; special?: unknown }): number {
+  const base = sellPrice(state, w.level, w.golden, !!w.special);
+  const b = base > 0 ? firstSaleBonus(state) : 0;
+  return b > 0 ? roundPrice(base * (1 + b)) : base;
 }
 
 /** Sale price including 상인의 눈, the tree's sale bonuses, 황금 무기 and the king's cursed weapons. */
@@ -108,11 +122,24 @@ export function enhanceCost(level: number): number {
   return Math.max(ENHANCE_COST_MIN, Math.round(salePrice(level) * ENHANCE_COST_RATE));
 }
 
+/**
+ * From +50 a strike costs a share of the gold held instead of the table (2026-12-03, user: "강화 비용이 60부터
+ * 기하급수적으로 … 무기 레벨 50부터는 보유 골드의 일정 비율로"), and never less than a +50 strike, so a
+ * nearly empty purse cannot strike +80 swords for pennies.
+ */
+export const COST_CAP = { fromLevel: 50, goldShare: 0.03 }; // 10% was "너무 많은데" (same day)
+
+/** The strike's price before cuts: the table below COST_CAP.fromLevel, a share of the purse from there. */
+export function cappedEnhanceCost(state: GameState, level: number): number {
+  if (level < COST_CAP.fromLevel) return enhanceCost(level);
+  return Math.max(enhanceCost(COST_CAP.fromLevel), roundGold(state.gold * COST_CAP.goldShare));
+}
+
 /** What this attempt actually costs: 절약 / 연금술 cuts, and nothing at all after 몰아치기. */
 export function enhanceCostFor(state: GameState, level: number): number {
   if (state.freeEnhance || festivalToday(state) || apprenticeFree(state)) return 0;
   const cut = Math.min(0.8, treeEffects(state).costCut);
-  return Math.max(ENHANCE_COST_MIN, Math.round(enhanceCost(level) * (1 - cut)));
+  return Math.max(ENHANCE_COST_MIN, Math.round(cappedEnhanceCost(state, level) * (1 - cut)));
 }
 
 /** 대장간 축제: today the king was paid, so strikes cost nothing all day. */
