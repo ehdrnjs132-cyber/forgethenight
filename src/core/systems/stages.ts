@@ -5,9 +5,25 @@ import type { GameState, Weapon } from '../state/types';
 import type { Doppelganger } from './doppelganger';
 import { bestWeapon } from './weapons';
 import { Rng } from '../rng';
+import { rentFor } from './rent';
+import { roundGold } from '../../config/economy';
 
 /** A stage clear gives a time stone this often (2026-12-02; the stages used to give one or two every time). */
 export const STAGE_TIME_STONE_CHANCE = 0.01;
+
+/**
+ * Gold for a stage clear (2026-12-03, user: "돌파 스테이지 깨면 돈 주기"): a share of the day's plain rent, so it
+ * keeps pace with the king whenever the stage is cleared. By the stage's place in its land (1st … 4th, the 4th
+ * being the land's boss). One stage a day at most, so a land is worth about 2.2 rents over four days: help
+ * towards the tax, not a replacement for selling swords.
+ */
+export const STAGE_GOLD_SHARE = [0.3, 0.4, 0.5, 1.0];
+
+/** The gold `stage` pays when cleared on `day`. */
+export function stageGold(state: GameState, stage: StageDef, day = state.day): number {
+  const k = Math.max(0, Math.min(STAGE_GOLD_SHARE.length - 1, Number(stage.id.split('-')[1]) - 1));
+  return roundGold(rentFor(state, day) * STAGE_GOLD_SHARE[k]);
+}
 
 /** The stage to play next, or null when every stage made so far is cleared. */
 export function nextStage(state: GameState): StageDef | null {
@@ -95,9 +111,10 @@ export function enterStage(prev: GameState, weaponId?: string): { ok: true; stat
 }
 
 /** Cleared: the reward stones and the next stage. */
-export function clearStage(prev: GameState, id: string): { state: GameState; reward: Partial<Record<ItemId, number>> } {
+export function clearStage(prev: GameState, id: string): { state: GameState; reward: Partial<Record<ItemId, number>>; gold: number } {
   const stage = nextStage(prev);
-  if (!stage || stage.id !== id) return { state: prev, reward: {} };
+  if (!stage || stage.id !== id) return { state: prev, reward: {}, gold: 0 };
+  const gold = stageGold(prev, stage);
   // the stones it always gives, and a time stone only by luck (2026-12-02, user: "시간역행석 1퍼센트 확률로")
   const rng = new Rng(prev.rng);
   const reward: Partial<Record<ItemId, number>> = { ...stage.reward };
@@ -106,7 +123,8 @@ export function clearStage(prev: GameState, id: string): { state: GameState; rew
   for (const [k, n] of Object.entries(reward) as [ItemId, number][]) items[k] = (items[k] ?? 0) + n;
   // the day it was cleared: a land's change on the map (land 2's bridge) shows from the next day on
   const clearedOn = { ...(prev.stages?.clearedOn ?? {}), [id]: prev.day };
-  return { state: { ...prev, rng: rng.state, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward };
+  const stats = { ...prev.stats, goldEarned: (prev.stats.goldEarned ?? 0) + gold };
+  return { state: { ...prev, gold: prev.gold + gold, stats, rng: rng.state, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward, gold };
 }
 
 /** Failed: the sword taken along loses one level (never below +0). */

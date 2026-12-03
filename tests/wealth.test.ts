@@ -74,7 +74,7 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     const other = TREE.find((n) => n.from === 'root' && n.dir !== first.dir)!;
     const r = buyNode(at(30, 1_000_000), FIRST);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.state.treeLinePaid?.[first.dir]).toBe(r.cost);
+    expect(r.state.treeLinePaid?.[FIRST]).toBe(r.cost); // remembered per star since 2026-12-03
     // the gold drops: the same line still costs 1.5× what was paid; another line only its usual price
     const poor = { ...r.state, gold: 200_000 };
     expect(nodeCost(poor, next.id)).toBe(roundGold(r.cost * WEALTH.lineStep));

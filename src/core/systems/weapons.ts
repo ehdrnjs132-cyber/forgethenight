@@ -3,6 +3,7 @@ import { DAILY_GRANT, DROP_CLASSES, ELEMENTS, type Element, type WeaponClass } f
 import { DAILY_WEAPON_LIMIT, SALE_PRICES, WEAPON_BASE_PRICE } from '../../config/economy';
 import { daily, withDaily } from './forgeSkills';
 import { treeEffects } from './skillTree';
+import { godHammer } from './godHammer';
 import { Rng } from '../rng';
 import type { GameState, Weapon } from '../state/types';
 import type { SpecialLine } from '../../config/specialWeapons';
@@ -28,9 +29,20 @@ export function isLastWeapon(state: GameState, id: string): boolean {
   return state.weapons.length === 1 && state.weapons[0].id === id;
 }
 
+/**
+ * From the king's 5th paid visit the forge's fresh weapons (the morning delivery and the forge button) come
+ * already at +15 (user 2026-12-03: "왕의 5번째 방문부터는 기본 무기 +15 지급").
+ */
+export const KING_GRADE = { fromVisit: 5, level: 15 };
+
+/** The level a fresh weapon starts at in this run. */
+export function freshLevel(state: GameState): number {
+  return godHammer(state).rentsPaid >= KING_GRADE.fromVisit ? KING_GRADE.level : 0;
+}
+
 function makeWeapon(state: GameState, cls: WeaponClass, element: Element, rng?: Rng): Weapon {
   state.weaponSeq += 1;
-  const w: Weapon = { id: `w${state.weaponSeq}`, cls, element, level: 0, bornDay: state.day };
+  const w: Weapon = { id: `w${state.weaponSeq}`, cls, element, level: freshLevel(state), bornDay: state.day };
   // 황금 무기 (skill tree): drawn only when that node is owned, so other runs keep their sequence
   const golden = treeEffects(state).golden;
   if (rng && golden > 0 && rng.next() * 100 < golden) w.golden = true;

@@ -17,28 +17,47 @@ export function ownedInLine(state: GameState, dir: TreeNode['dir']): number {
 }
 
 /**
- * What star `id` costs right now: the price of the next star of its own line (user 2026-11-27: each line
- * gets dearer only as that line is learned).
+ * The stars of its own line that `id` grows from (its parent, the parent's parent, … back to the anvil).
+ * Where a line splits in two, each branch is its own path from there (user 2026-12-03: "방향이 나뉘면 그 방향대로
+ * 각자 가는 거야, 가격 올라가는 거 없이"): stars on the other branch are not on it.
+ */
+function pathOf(id: string): TreeNode[] {
+  const n = TREE_BY_ID[id];
+  const out: TreeNode[] = [];
+  let at = n?.from ? TREE_BY_ID[n.from] : undefined;
+  while (at && at.id !== 'root') {
+    if (at.dir === n!.dir) out.push(at);
+    at = at.from ? TREE_BY_ID[at.from] : undefined;
+  }
+  return out;
+}
+
+/**
+ * What star `id` costs right now: the price of the next star along its own path (user 2026-11-27: each line
+ * gets dearer only as that line is learned; 2026-12-03: and a branch only as that branch is learned).
  */
 export function nodeCost(state: GameState, id: string): number {
   return Math.max(nodeBaseCost(state, id), starWealthPrice(state), lineFloor(state, id));
 }
 
 /**
- * Once the purse has set a star's price in a line, that line never gets cheaper: its next star costs at least
- * ×1.5 the last one paid (WEALTH.lineStep), whatever the gold is now. Other lines are not affected.
+ * Once the purse has set a star's price on a path, that path never gets cheaper: its next star costs at least
+ * ×1.5 the last one paid on it (WEALTH.lineStep), whatever the gold is now. Other lines and the other branch
+ * of a split are not affected. The price is remembered per star (treeLinePaid[star id]).
  */
 export function lineFloor(state: GameState, id: string): number {
-  const n = TREE_BY_ID[id];
-  const last = n ? state.treeLinePaid?.[n.dir] : undefined;
-  return last ? roundGold(last * WEALTH.lineStep) : 0;
+  const paid = state.treeLinePaid ?? {};
+  const last = pathOf(id).find((p) => paid[p.id] !== undefined); // nearest first
+  const v = last ? paid[last.id] : undefined;
+  return v ? roundGold(v * WEALTH.lineStep) : 0;
 }
 
 /** The star's own price, before the purse is looked at (what 스킬 초기화 서적 gives back). */
 export function nodeBaseCost(state: GameState, id: string): number {
   const n = TREE_BY_ID[id];
   if (!n || id === 'root') return 0;
-  return starPrice(ownedInLine(state, n.dir) + 1, n.major, FINAL_STARS.has(id));
+  const owned = pathOf(id).filter((p) => ownsNode(state, p.id)).length;
+  return starPrice(owned + 1, n.major, FINAL_STARS.has(id));
 }
 
 /** DAY 25+: the share of the gold a star costs at least, rising with every star owned (config WEALTH). */
@@ -93,9 +112,8 @@ export function buyNode(prev: GameState, id: string, atEvening = true): { ok: tr
   // only the star's own price is kept for 스킬 초기화 서적: what the purse added is gone (else learning
   // stars before the king's visit and forgetting them after would dodge the 재산세)
   const refundable = nodeBaseCost(prev, id);
-  // the line remembers a price the purse set (or that its own floor set), for its next star
-  const dir = TREE_BY_ID[id].dir;
-  const linePaid = cost > refundable ? { ...(prev.treeLinePaid ?? {}), [dir]: cost } : prev.treeLinePaid;
+  // the star remembers a price the purse set (or that its own floor set), for the next star on its path
+  const linePaid = cost > refundable ? { ...(prev.treeLinePaid ?? {}), [id]: cost } : prev.treeLinePaid;
   return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable, ...(linePaid ? { treeLinePaid: linePaid } : {}) }, cost };
 }
 

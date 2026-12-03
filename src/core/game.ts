@@ -95,7 +95,7 @@ export type ActionResult =
   | { type: 'nightBlocked'; reason: NightBlock }
   | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][]; mul: number }
   | { type: 'stageBlocked'; reason: StageBlock }
-  | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>> }
+  | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>>; gold: number }
   | { type: 'stageFailed'; levelBefore: number | null; levelAfter: number | null }
   | { type: 'nightWon'; day: number; levelBefore: number; level: number; levelsGained: number; granted: number; cleared: boolean; goldBefore: number; goldAfter: number; gameOver: GameOverSummary | null }
   | { type: 'nightLost'; livesLeft: number; gameOver: GameOverSummary | null; prologue?: boolean; goldBefore?: number; goldAfter?: number }
@@ -379,7 +379,7 @@ export class GameCore {
         const r = clearStage(this.state, action.id);
         this.commit(r.state);
         this.emit('changed', this.state);
-        return { type: 'stageCleared', reward: r.reward };
+        return { type: 'stageCleared', reward: r.reward, gold: r.gold };
       }
       case 'STAGE_FAIL': {
         const r = failStage(this.state, action.weaponId);
