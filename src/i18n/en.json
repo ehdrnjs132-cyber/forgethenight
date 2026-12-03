@@ -2124,5 +2124,7 @@
  "강화 비용은 다시 무기 단계에 따른 원래 가격입니다 (보유 골드 3% 규칙 삭제)": "Enhance cost follows the weapon level again (the 3%-of-gold rule is gone)",
  "재산세 상한: 기본 세금 2배 또는 보유 골드 10% 중 큰 쪽": "Wealth tax cap: twice the base tax or 10% of your gold, whichever is larger",
  "스킬트리 별 가격의 1.5배 하한을 없앴습니다 · 가진 골드보다 비싼 별이 생기지 않습니다": "The ×1.5 floor on star prices is gone · no star costs more than your gold",
- "하사품 조정: 황금 모루 ×2→+50%, 피의 거래·첫 손님·각성의 불꽃 절반, 왕실 납품·위험한 거래·거래 장부·길드 할인·왕의 총애·깊은 금고·왕의 하사금 약 −40%": "Gifts: Golden Anvil ×2 → +50%, Blood Deal · First Customer · Awakened Flame halved, Royal Supply · Risky Deal · Ledger · Guild Discount · King's Favour · Deep Vault · King's Kickback about −40%"
+ "하사품 조정: 황금 모루 ×2→+50%, 피의 거래·첫 손님·각성의 불꽃 절반, 왕실 납품·위험한 거래·거래 장부·길드 할인·왕의 총애·깊은 금고·왕의 하사금 약 −40%": "Gifts: Golden Anvil ×2 → +50%, Blood Deal · First Customer · Awakened Flame halved, Royal Supply · Risky Deal · Ledger · Guild Discount · King's Favour · Deep Vault · King's Kickback about −40%",
+ "돌파 보스 크기": "Breakthrough boss sizes",
+ "스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다": "Stage bosses stand 1.5× your height, each land's final boss (its 4th stage) 2.3×, the king 4×"
 }

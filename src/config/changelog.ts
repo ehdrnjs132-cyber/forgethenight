@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-03 15:05',
+    title: '돌파 보스 크기',
+    items: ['스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다'],
+  },
+  {
     at: '2026-12-03 15:03',
     title: '경제 밸런스 조정',
     items: [
