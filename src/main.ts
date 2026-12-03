@@ -31,6 +31,7 @@ import { calmFrames } from './presentation/perf';
 import { PORTRAIT } from './presentation/layout';
 import { account, noteSeasonBest, seasonBest, submitBest, watchSeason } from './online/account';
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
+import { watchPatches } from './online/patch';
 import { deliverGifts } from './online/gifts';
 import { weaponDisplayName } from './config/swordNames';
 import { loadLanguage } from './i18n';
@@ -144,6 +145,8 @@ async function boot() {
   setupOnline(core);
   // the ranking popup opens with data already in hand (2026-11-30)
   keepRankingWarm();
+  // a new deploy: say so and reload when nothing is being played out (2026-12-03)
+  watchPatches(game);
   // online duels: the bet won or lost goes into the run (also for a duel that ended while away)
   duel.onGold = (delta) => void core.dispatch({ type: 'DUEL_GOLD', delta });
   // invitations to the duel room pop up over any screen (2026-11-27)

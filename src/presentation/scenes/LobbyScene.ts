@@ -20,6 +20,7 @@ import { canOfferInstall, installApp } from '../../install';
 import { ChatBox } from '../ui/chat';
 import { duel } from '../../online/duel';
 import { myDuelInfo } from './DuelLobbyScene';
+import { hasUnseenChanges, openChangelog } from '../../online/patch';
 
 export class LobbyScene extends Phaser.Scene {
   private core!: GameCore;
@@ -55,6 +56,10 @@ export class LobbyScene extends Phaser.Scene {
 
     // settings (top left; user 2026-12-02: 언어 tab for the English version)
     new Button(this, 24 + 64, 40, 128, 48, '⚙ 설정', { variant: 'dark', size: 18, onClick: () => this.openSettings() });
+    // update notes by day and time (2026-12-03); they open by themselves once when there is something new
+    const unseen = hasUnseenChanges();
+    new Button(this, 24 + 128 + 12 + 70, 40, 140, 48, '📜 업데이트', { variant: unseen ? 'gold' : 'dark', size: 18, onClick: () => openChangelog() });
+    if (unseen) this.time.delayedCall(700, () => this.scene.isActive() && openChangelog());
 
     // account (top right)
     this.accountBtn = new Button(this, W - 86, 40, 148, 48, '로그인', { variant: 'dark', size: 18, onClick: () => this.accountAction() });
