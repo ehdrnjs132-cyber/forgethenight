@@ -64,6 +64,8 @@ export interface DailyCounters {
   /** Today's forge record for the end-of-day summary (2026-11-27). Absent = nothing done yet. */
   log?: DayLog;
   // ── 왕의 하사품 counters (2026-11-27)
+  /** The gold held before the first star bought today: stars are priced on it all day (2026-12-03). */
+  treeGold?: number;
   /** 견습생: free strikes used today. */
   freeUsed?: number;
   /** 새벽 기상: seconds of grace already used today. */

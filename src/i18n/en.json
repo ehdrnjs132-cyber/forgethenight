@@ -2126,5 +2126,7 @@
  "스킬트리 별 가격의 1.5배 하한을 없앴습니다 · 가진 골드보다 비싼 별이 생기지 않습니다": "The ×1.5 floor on star prices is gone · no star costs more than your gold",
  "하사품 조정: 황금 모루 ×2→+50%, 피의 거래·첫 손님·각성의 불꽃 절반, 왕실 납품·위험한 거래·거래 장부·길드 할인·왕의 총애·깊은 금고·왕의 하사금 약 −40%": "Gifts: Golden Anvil ×2 → +50%, Blood Deal · First Customer · Awakened Flame halved, Royal Supply · Risky Deal · Ledger · Guild Discount · King's Favour · Deep Vault · King's Kickback about −40%",
  "돌파 보스 크기": "Breakthrough boss sizes",
- "스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다": "Stage bosses stand 1.5× your height, each land's final boss (its 4th stage) 2.3×, the king 4×"
+ "스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다": "Stage bosses stand 1.5× your height, each land's final boss (its 4th stage) 2.3×, the king 4×",
+ "스킬 가격": "Star prices",
+ "별을 배울수록 다음 별이 싸지던 문제를 고쳤습니다 · 그날 첫 별을 사기 전 골드를 기준으로 가격이 정해집니다": "Fixed the next star getting cheaper as you learn · stars are priced on your gold before the day's first star"
 }

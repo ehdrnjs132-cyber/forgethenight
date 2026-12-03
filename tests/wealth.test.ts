@@ -73,7 +73,8 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     if (!r.ok) throw new Error(r.reason);
     const first = TREE.find((n) => n.id === FIRST)!;
     const next = TREE.find((n) => n.from === FIRST && n.dir === first.dir)!;
-    const poor = { ...r.state, gold: 200_000 };
+    // the next day, poorer (the same day the stars stay priced on the day's first purse)
+    const poor = { ...r.state, gold: 200_000, day: r.state.day + 1 };
     expect(nodeCost(poor, next.id)).toBeLessThan(r.cost);
   });
 

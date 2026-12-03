@@ -4,6 +4,7 @@ import { FINAL_STARS, TREE, TREE_BY_ID, baseEffects, starPrice, type TreeEffects
 import type { GameState } from '../state/types';
 import { applyPerks } from '../../config/rentPerks';
 import { consume, itemCount } from './economy';
+import { daily, withDaily } from './forgeSkills';
 import { godHammerCap } from './godHammer';
 import { WEALTH, roundGold } from '../../config/economy';
 import { heroOf, statEffect } from '../../config/heroes';
@@ -67,10 +68,15 @@ export function starWealthShare(state: GameState): number {
   return state.day < WEALTH.fromDay ? 0 : WEALTH.starShare + WEALTH.starStep * ownedCount(state);
 }
 
-/** The purse's floor under any star's price right now (0 before DAY 25). */
+/**
+ * The purse's floor under any star's price right now (0 before DAY 25). Measured on the gold held before the day's
+ * first star (or more, if the purse has grown since), so buying a star does not make the next one cheaper
+ * (2026-12-03, user: "스킬을 배울수록 가격이 낮아지는데?"); the share still rises with every star owned.
+ */
 export function starWealthPrice(state: GameState): number {
   const share = starWealthShare(state);
-  return share > 0 && state.gold > 0 ? roundGold(state.gold * share) : 0;
+  const base = Math.max(state.gold, daily(state).treeGold ?? 0);
+  return share > 0 && base > 0 ? roundGold(base * share) : 0;
 }
 
 /** Owned nodes other than the anvil. */
@@ -122,7 +128,10 @@ export function buyNode(prev: GameState, id: string, atEvening = true): { ok: tr
   const refundable = nodeBaseCost(prev, id);
   // the star remembers a price the purse set (or that its own floor set), for the next star on its path
   const linePaid = cost > refundable ? { ...(prev.treeLinePaid ?? {}), [id]: cost } : prev.treeLinePaid;
-  return { ok: true, state: { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable, ...(linePaid ? { treeLinePaid: linePaid } : {}) }, cost };
+  const next: GameState = { ...prev, gold: prev.gold - cost, treeNodes: [...(prev.treeNodes ?? []), id], treeSpent: treeSpent(prev) + refundable, ...(linePaid ? { treeLinePaid: linePaid } : {}) };
+  // the purse the day's stars are priced on: the gold before the first one (kept if it has grown since)
+  const base = Math.max(prev.gold, daily(prev).treeGold ?? 0);
+  return { ok: true, state: withDaily(next, { treeGold: base }), cost };
 }
 
 /**

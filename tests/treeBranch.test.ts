@@ -48,3 +48,18 @@ describe('split lines', () => {
     expect(nodeCost(again, B)).toBeLessThan(before * 1.1);
   });
 });
+
+describe('star prices never fall as you learn the same day (2026-12-03)', () => {
+  it('rich purse, several stars in a row: each costs at least as much as the last', () => {
+    let s = { ...withNodes([]), day: 40, gold: 50_000_000 } as GameState;
+    const path = ['od1n', 'od1m', 'od1', 'od2n', 'od2m', 'od2'];
+    let last = 0;
+    for (const id of path) {
+      const r = buyNode(s, id);
+      if (!r.ok) throw new Error(r.reason);
+      expect(r.cost).toBeGreaterThanOrEqual(last);
+      last = r.cost;
+      s = r.state;
+    }
+  });
+});

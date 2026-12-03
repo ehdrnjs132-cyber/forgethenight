@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-03 15:07',
+    title: '스킬 가격',
+    items: ['별을 배울수록 다음 별이 싸지던 문제를 고쳤습니다 · 그날 첫 별을 사기 전 골드를 기준으로 가격이 정해집니다'],
+  },
+  {
     at: '2026-12-03 15:05',
     title: '돌파 보스 크기',
     items: ['스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다'],
