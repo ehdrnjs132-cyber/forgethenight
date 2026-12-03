@@ -1,7 +1,7 @@
 // New patch → tell the player and reload (user 2026-12-03: "패치되면 유저들에게 패치 내역이 있습니다 하고 자동
 // 새로고침"), and the lobby's update notes (src/config/changelog.ts).
 //
-// The game asks version.json every minute while it is on screen; when the build id there differs from its own,
+// The game asks version.json every 30 s while it is on screen (and when it comes back to it); when the build id there differs from its own,
 // a banner says a patch is out and the page reloads a few seconds later. Never in the middle of a fight, a
 // roulette or a cutscene: it waits until the player is back in the lobby, forge or evening. The save lives in
 // the browser and is written on every action, so a reload loses nothing.
@@ -131,9 +131,13 @@ export function watchPatches(game: Phaser.Game) {
       /* offline */
     }
   };
-  window.setTimeout(() => void check(), 20_000);
-  window.setInterval(() => void check(), 60_000);
+  // soon after launch, every 30 s, and whenever the game comes back to the screen (a phone app resumed from
+  // the background fires pageshow / focus rather than a timer; 2026-12-03: "자동 새로고침이 안 돼")
+  window.setTimeout(() => void check(), 5_000);
+  window.setInterval(() => void check(), 30_000);
   document.addEventListener('visibilitychange', () => void check());
+  window.addEventListener('focus', () => void check());
+  window.addEventListener('pageshow', () => void check());
 }
 
 function announce(game: Phaser.Game) {
