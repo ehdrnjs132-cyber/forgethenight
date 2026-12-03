@@ -51,3 +51,18 @@ describe('strike cost cap from +50', () => {
     expect(cappedEnhanceCost(at(100), 80)).toBe(enhanceCost(50));
   });
 });
+
+describe('time stone takes the scrap money back (2026-12-03)', () => {
+  it('a destroy that paid 고철 줍기 money, undone: the weapon returns and the money goes back', async () => {
+    const { enhance } = await import('../src/core/systems/enhancement');
+    const { undoEnhance } = await import('../src/core/systems/economy');
+    const s = { ...runWith([{ level: 20 }]), perks: { b_scrap: 2 }, items: { timeStone: 1 }, gold: 1_000_000, phase: 'day' } as GameState;
+    const r = enhance(s, s.weapons[0].id, { force: 'destroy' });
+    if (!r.ok) throw new Error(r.blocked);
+    expect(r.result.refund).toBeGreaterThan(0);
+    const u = undoEnhance(r.state);
+    if (!u.ok) throw new Error(u.reason);
+    expect(u.state.weapons[0].level).toBe(20);
+    expect(u.state.gold).toBe(r.state.gold - r.result.refund);
+  });
+});

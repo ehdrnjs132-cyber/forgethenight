@@ -2109,5 +2109,9 @@
  "판매 +{0}%": "Sell +{0}%",
  "{0} +{1}{2}": "{0} +{1}{2}",
  " · 첫 손님 +{0}%": " · First Customer +{0}%",
- "+50부터 강화 1회 비용은 가진 골드의 3%입니다 (최소 +50 강화 비용 15만G)": "From +50 a strike costs 3% of your gold (at least 150,000G, the +50 price)"
+ "+50부터 강화 1회 비용은 가진 골드의 3%입니다 (최소 +50 강화 비용 15만G)": "From +50 a strike costs 3% of your gold (at least 150,000G, the +50 price)",
+ "스킬트리 정리 · 역행석": "Skill tree cleanup · Time stone",
+ "스킬트리의 골드·보험 라인을 없앴습니다 · 이미 배운 별은 별 가격만큼 골드로 돌려드립니다": "The Gold and Insurance lines are gone from the skill tree · stars you learned are paid back at their price",
+ "하사품 「운명의 실타래」(운명 분열)를 없앴습니다": "The \"Thread of Fate\" gift (Fate Split) is gone",
+ "시간 역행석으로 파괴를 되돌리면, 그 파괴로 받은 보상금(고철 줍기)도 함께 돌아갑니다": "Undoing a destruction with a time stone also takes back the scrap money it paid"
 }

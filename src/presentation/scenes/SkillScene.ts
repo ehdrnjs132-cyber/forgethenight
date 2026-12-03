@@ -5,7 +5,7 @@
 // effect and price. Our own drawing: stone, lines and dots, no copied art.
 import Phaser from 'phaser';
 import type { GameCore } from '../../core/game';
-import { DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type Direction, type TreeNode } from '../../config/skillTree';
+import { ACTIVE_DIRS, DIRECTION_INFO, FINAL_STARS, RING_PX, SECTOR_DEG, TREE, TREE_BY_ID, type TreeNode } from '../../config/skillTree';
 import { checkBuyNode, nodeCost, nodeVisible, ownedCount, ownsNode, treeSpent, type NodeBuyBlock } from '../../core/systems/skillTree';
 import { itemCount } from '../../core/systems/economy';
 import type { ModalData } from './ModalScene';
@@ -36,7 +36,8 @@ const INNER_R = RING_PX.first - 40;
 const SMALL = 13;
 const BIG = 24;
 const ROOT = 40;
-const SECTOR_HALF = 36;
+// three lines since 2026-12-03 (골드 and 보험 removed): each sector spans 120°
+const SECTOR_HALF = 60;
 
 const FIT = Math.min(MAP_W, MAP_BOTTOM - MAP_TOP) / (DISC_R * 2 + 40);
 const ZOOM = { min: FIT, max: 1.4 };
@@ -258,14 +259,14 @@ export class SkillScene extends Phaser.Scene {
     g.lineStyle(2, 0x4a3f52, 1).strokeCircle(0, 0, DISC_R);
     g.lineStyle(2, 0x3a3242, 1).strokeCircle(0, 0, DISC_R * 0.72);
     // faint colour per sector
-    for (const dir of Object.keys(SECTOR_DEG) as Direction[]) {
+    for (const dir of ACTIVE_DIRS) {
       const c = SECTOR_DEG[dir];
       g.fillStyle(DIRECTION_INFO[dir].color, 0.05);
       g.slice(0, 0, DISC_R - 4, Phaser.Math.DegToRad(c - SECTOR_HALF + 1), Phaser.Math.DegToRad(c + SECTOR_HALF - 1), false);
       g.fillPath();
     }
     // sector walls with a small ornament at each end
-    for (const dir of Object.keys(SECTOR_DEG) as Direction[]) {
+    for (const dir of ACTIVE_DIRS) {
       const a = Phaser.Math.DegToRad(SECTOR_DEG[dir] + SECTOR_HALF);
       const [c, s] = [Math.cos(a), Math.sin(a)];
       g.lineStyle(6, 0x0d0b10, 1).lineBetween(c * INNER_R, s * INNER_R, c * DISC_R, s * DISC_R);

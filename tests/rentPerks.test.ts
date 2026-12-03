@@ -16,11 +16,12 @@ const due = (s: GameState): GameState => ({ ...s, rentDueDay: s.day });
 const withPerks = (perks: Record<string, number>, s: GameState = runWith([{ level: 10 }, {}])): GameState => ({ ...s, perks });
 
 describe('왕의 하사품 (rent perks, 2026-11-27)', () => {
-  it('65 perks: 20 bronze, 20 silver, 20 gold, 5 rainbow; unique ids and names', () => {
+  // 64 since 2026-12-03: 운명의 실타래 (gold) went with 운명 분열
+  it('64 perks: 20 bronze, 20 silver, 19 gold, 5 rainbow; unique ids and names', () => {
     const count = (t: string) => PERKS.filter((p) => p.tier === t).length;
-    expect([count('bronze'), count('silver'), count('gold'), count('rainbow')]).toEqual([20, 20, 20, 5]);
-    expect(new Set(PERKS.map((p) => p.id)).size).toBe(65);
-    expect(new Set(PERKS.map((p) => p.name)).size).toBe(65);
+    expect([count('bronze'), count('silver'), count('gold'), count('rainbow')]).toEqual([20, 20, 19, 5]);
+    expect(new Set(PERKS.map((p) => p.id)).size).toBe(64);
+    expect(new Set(PERKS.map((p) => p.name)).size).toBe(64);
     for (const p of PERKS) expect(p.max).toBeLessThanOrEqual(TIER_MAX[p.tier]);
   });
 

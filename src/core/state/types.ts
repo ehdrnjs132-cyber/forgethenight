@@ -148,6 +148,8 @@ export interface EnhanceRecord {
   outcome: Outcome;
   /** Index the weapon had in the inventory, so an undo puts it back in place. */
   index: number;
+  /** Gold the destruction paid back (파편 / 고철 줍기): an undo takes it back (2026-12-03). */
+  refund?: number;
 }
 
 /** Everything belonging to the current run. Wiped on game over; Records survive. */

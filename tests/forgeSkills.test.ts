@@ -3,20 +3,17 @@
 import { describe, expect, it } from 'vitest';
 import { ENHANCE_TABLE, OUTCOMES, type EnhanceRow, type Outcome } from '../src/config/enhancement';
 import { DIVINE_STEP, legacyRefund } from '../src/config/forgeSkills';
-import { BASE_SPEED, FINAL_STARS, REFUND_CAP, STAMINA, TREE, TREE_BY_ID, starPrice } from '../src/config/skillTree';
-import { DAILY_WEAPON_LIMIT, RENT } from '../src/config/economy';
+import { BASE_SPEED, FINAL_STARS, REMOVED_STARS, STAMINA, TREE, TREE_BY_ID, starPrice } from '../src/config/skillTree';
+import { RENT } from '../src/config/economy';
 import { GameCore } from '../src/core/game';
 import { MemoryStorage, SaveManager, migrate } from '../src/core/save/save';
 import { Rng } from '../src/core/rng';
 import type { GameState, Weapon } from '../src/core/state/types';
-import { beginSplit, chooseSplit, collectEnhanceMods, effectiveRow, enhance } from '../src/core/systems/enhancement';
+import { collectEnhanceMods, effectiveRow, enhance } from '../src/core/systems/enhancement';
 import {
   drainRate,
   drainStamina,
-  fateSplitLeft,
   greatConversionChance,
-  phoenixLeft,
-  phoenixLevel,
   rollCandidate,
   staminaLeft,
   staminaMax,
@@ -26,9 +23,8 @@ import {
 } from '../src/core/systems/forgeSkills';
 import { buyNode, checkBuyNode, nodeVisible, treeEffects } from '../src/core/systems/skillTree';
 import { nodeCost } from '../src/core/systems/skillTree';
-import { enhanceCost, enhanceCostFor, sellPrice } from '../src/core/systems/economy';
-import { collectRent, rentAmount, rentFor } from '../src/core/systems/rent';
-import { dailyWeaponLimit } from '../src/core/systems/weapons';
+import { enhanceCostFor } from '../src/core/systems/economy';
+import { collectRent, rentFor } from '../src/core/systems/rent';
 import { STATE_VERSION } from '../src/core/state/initial';
 import { runWith } from './helpers';
 
@@ -79,9 +75,9 @@ describe('star disc shape', () => {
     for (let i = 1; i < ENHANCE_TABLE.length; i++) expect(ENHANCE_TABLE[i].destroy).toBeGreaterThanOrEqual(ENHANCE_TABLE[i - 1].destroy);
   });
 
-  it('five sectors, many small stars, every star reachable from the anvil', () => {
+  it('three sectors since 2026-12-03 (골드 and 보험 removed), many small stars, every star reachable from the anvil', () => {
     const dirs = new Set(TREE.filter((n) => n.id !== 'root').map((n) => n.dir));
-    expect([...dirs].sort()).toEqual(['gold', 'insure', 'odds', 'speed', 'stamina']);
+    expect([...dirs].sort()).toEqual(['odds', 'speed', 'stamina']);
     expect(TREE.length).toBeGreaterThan(90);
     expect(TREE.filter((n) => n.id !== 'root' && !n.major).length).toBeGreaterThan(TREE.filter((n) => n.major).length * 2);
     for (const n of TREE) if (n.from) expect(TREE_BY_ID[n.from], n.id).toBeDefined();
@@ -99,8 +95,10 @@ describe('star disc shape', () => {
   });
 
   it('three times the stars of the 2026-11-26 disc: two new stars on every link, named mid-tier stars, the same finals (2026-11-27)', () => {
-    // 2026-11-27: doubled, then 1.5× again ("스킬들 1.5배 많이"): 108 → 216 → 324 stars around the anvil
-    expect(TREE.length).toBe(3 * 108 + 1);
+    // 2026-11-27: doubled, then 1.5× again ("스킬들 1.5배 많이"): 108 → 216 → 324 stars around the anvil;
+    // 2026-12-03: the 골드 and 보험 lines (114 stars) left the disc
+    expect(TREE.length).toBe(3 * 108 + 1 - REMOVED_STARS.size);
+    expect(REMOVED_STARS.size).toBe(114);
     for (const n of TREE) {
       if (n.id === 'root' || TREE_BY_ID[n.id.slice(0, -1)]) continue;
       expect(TREE_BY_ID[`${n.id}m`]?.from, n.id).toBe(`${n.id}n`);
@@ -126,7 +124,7 @@ describe('star disc shape', () => {
   it('buyable stars are the ones next to an owned star', () => {
     const s = withNodes([]);
     const visible = TREE.filter((n) => nodeVisible(s, n)).map((n) => n.id).sort();
-    expect(visible).toEqual(['gd1n', 'in1n', 'od1n', 'root', 'sp1n', 'st1n']);
+    expect(visible).toEqual(['od1n', 'root', 'sp1n', 'st1n']);
   });
 
   it('a star is bought once, only after the one it grows from, with gold', () => {
@@ -148,7 +146,7 @@ describe('star disc shape', () => {
     expect(checkBuyNode(s, 'od1n', true)).toBeNull();
     const core = new GameCore(new MemoryStorage(), 3);
     core.state = { ...core.state, gold: 500 };
-    expect(core.dispatch({ type: 'BUY_NODE', id: 'gd1n' })).toEqual({ type: 'nodeBlocked', reason: 'day' });
+    expect(core.dispatch({ type: 'BUY_NODE', id: 'od1n' })).toEqual({ type: 'nodeBlocked', reason: 'day' });
     expect(core.state.gold).toBe(500);
   });
 
@@ -156,8 +154,8 @@ describe('star disc shape', () => {
     const storage = new MemoryStorage();
     const core = new GameCore(storage, 3);
     core.state = { ...core.state, gold: 500 };
-    expect(core.dispatch({ type: 'BUY_NODE', id: 'gd1n', evening: true }).type).toBe('nodeBought');
-    expect(new SaveManager(storage).loadRun().state!.treeNodes).toEqual(['gd1n']);
+    expect(core.dispatch({ type: 'BUY_NODE', id: 'od1n', evening: true }).type).toBe('nodeBought');
+    expect(new SaveManager(storage).loadRun().state!.treeNodes).toEqual(['od1n']);
   });
 });
 
@@ -346,90 +344,26 @@ describe('♥ stamina (2026-11-26: drains slowly from the first strike)', () => 
   });
 });
 
-describe('◆ gold', () => {
-  it('sale bonus and cost cuts in 5% steps', () => {
-    // nine stars to gd3 with 단골 손님 (+8%): sale 3 + 5 + 3 + 8 + 3 + 5 = +27%, cost 3 + 5 + 3 = −11%
-    const s = withNodes(pathTo('gd3'));
-    expect(sellPrice(s, 10)).toBeGreaterThan(sellPrice(withNodes([]), 10));
-    expect(treeEffects(s).sell).toBeCloseTo(0.27, 6);
-    expect(enhanceCostFor(s, 10)).toBe(Math.max(1, Math.round(enhanceCost(10) * 0.89)));
-    expect(sellPrice(s, 0)).toBe(0);
+describe('골드 · 보험 lines removed (2026-12-03, user: "보험 스킬과 골드 스킬을 없애야겠다")', () => {
+  it('their effects are gone: no 불사조, 운명 분열, 왕의 자비, refunds, sale or cost stars', () => {
+    const e = treeEffects(withNodes(TREE.map((n) => n.id)));
+    expect(e.phoenix.perDay).toBe(0);
+    expect(e.fateSplit).toBe(0);
+    expect(e.mercy).toBe(false);
+    expect(e.destroyRefund).toBe(0);
+    expect(e.extraWeapons).toBe(0);
+    expect(e.rentCut).toBe(0);
   });
 
-  it('추가 배달 / 큰 배달 raise the daily weapon limit', () => {
-    expect(dailyWeaponLimit(withNodes([]))).toBe(DAILY_WEAPON_LIMIT);
-    expect(dailyWeaponLimit(withNodes(pathTo('delivery')))).toBe(DAILY_WEAPON_LIMIT + 1);
-    expect(dailyWeaponLimit(withNodes([...pathTo('bigDelivery'), ...pathTo('delivery')]))).toBe(DAILY_WEAPON_LIMIT + 3);
-  });
-
-  it('rent stars cut the rent 5% each', () => {
-    expect(rentFor(withNodes(pathTo('gd10')), 10)).toBe(Math.round((rentAmount(10) * 0.85) / 10) * 10);
-  });
-});
-
-describe('✚ insurance', () => {
-  it('불사조 brings a destroyed weapon back at half, −2, then (불멸의 모루) the first one of the day at the full level', () => {
-    expect(phoenixLevel(withNodes(pathTo('phoenix')), 15)).toBe(7);
-    expect(phoenixLevel(withNodes(pathTo('wings')), 15)).toBe(13);
-    const imm = withNodes(pathTo('immortal'));
-    expect(phoenixLevel(imm, 15)).toBe(15);
-    expect(phoenixLeft(imm)).toBe(2); // 2026-11-27: was 3 full revivals a day
-    const second = { ...imm, daily: { day: imm.day, phoenix: 1, fateSplit: 0, freeWeapons: 0 } };
-    expect(phoenixLevel(second, 15)).toBe(13);
-    // only the weapon the player chose to protect is revived (QA 2026-11-27)
-    const s = withNodes(pathTo('phoenix'), { level: 12 });
-    const unguarded = enhance(s, s.weapons[0].id, { force: 'destroy' });
-    expect(unguarded.ok && unguarded.result.phoenix).toBe(null);
-    const guarded = { ...s, phoenixTarget: s.weapons[0].id };
-    const r = enhance(guarded, s.weapons[0].id, { force: 'destroy' });
-    expect(r.ok && r.result.phoenix).toBe(6);
-    // once a day: the next destruction of the same weapon is final
-    if (!r.ok) return;
-    const again = enhance(r.state, s.weapons[0].id, { force: 'destroy' });
-    expect(again.ok && again.result.phoenix).toBe(null);
-  });
-
-  it('불사조의 모루 comes later, behind 운명 분열 (user 2026-11-27)', () => {
-    expect(TREE_BY_ID.phoenix.ring).toBeGreaterThan(TREE_BY_ID.split.ring);
-    expect(pathTo('phoenix')).toContain('split');
-  });
-
-  it('all shard refunds together stop at 40% of the sale price (the whole branch used to give 101%)', () => {
-    const all = withNodes(TREE.filter((n) => n.dir === 'insure').map((n) => n.id), { level: 12 });
-    expect(treeEffects(all).destroyRefund).toBeGreaterThan(REFUND_CAP);
-    const r = enhance(all, all.weapons[0].id, { force: 'destroy' });
-    expect(r.ok && r.result.refund).toBe(Math.round((sellPrice(all, 12) * REFUND_CAP) / 100));
-  });
-
-  it('파편 줍기 pays 3% of a destroyed weapon back per star', () => {
-    const s = withNodes(['in1'], { level: 12 });
-    const r = enhance(s, s.weapons[0].id, { force: 'destroy' });
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    const refund = Math.round(sellPrice(s, 12) * 0.03);
-    expect(r.result.refund).toBe(refund);
-    expect(r.state.gold).toBe(s.gold - enhanceCostFor(s, 12) + refund);
-  });
-
-  it('운명 분열 gives two candidates, counts as a strike, and the pick is applied once', () => {
-    const s = { ...withNodes(pathTo('split')), splitArmed: true };
-    expect(fateSplitLeft(s)).toBe(2);
-    const b = beginSplit(s, s.weapons[0].id);
-    expect(b.ok).toBe(true);
-    if (!b.ok) return;
-    expect(fateSplitLeft(b.state)).toBe(1);
-    expect(staminaStarted(b.state)).toBe(true);
-    const c = chooseSplit(b.state, 0);
-    expect(c.ok).toBe(true);
-    expect(c.ok && staminaLeft(c.state)).toBe(100);
-  });
-
-  it('아침 보호석 gives a stone every new morning', () => {
-    const storage = new MemoryStorage();
-    const core = new GameCore(storage, 5);
-    core.state = { ...core.state, treeNodes: pathTo('stones'), items: {} };
-    core.dispatch({ type: 'SLEEP' });
-    expect(core.state.items.protect).toBe(1);
+  it('a save that learned them gets the stars dropped and their own price back', () => {
+    const owned = ['gd1n', 'gd1m', 'gd1', 'in1n', 'in1m', 'in1', 'in9n', 'in9m', 'in9', 'od1n'];
+    const s = { ...withNodes(owned), gold: 1_000, treeSpent: 5_000 } as GameState;
+    const m = migrate(s, STATE_VERSION)!;
+    // gold line: 3 stars (20 + 50 + 100), insure line: 6 stars (20 + 50 + 100 + 200 + 400 + 600)
+    const back = 20 + 50 + 100 + (20 + 50 + 100 + 200 + 400 + 600);
+    expect(m.gold).toBe(1_000 + back);
+    expect(m.treeNodes).toEqual(['od1n']);
+    expect(m.treeSpent).toBe(5_000 - back);
   });
 });
 
@@ -459,15 +393,6 @@ describe('rent (2026-11-20): unpaid rent ends the run', () => {
     const r = collectRent(s);
     expect(r.notice!.lifeLost).toBe(true);
     expect(r.state.lives).toBe(0);
-  });
-
-  it('왕의 자비 lets it go once per run', () => {
-    const s = due({ ...withNodes(pathTo('mercy')), gold: 1 });
-    const r1 = collectRent(s);
-    expect(r1.notice!.mercy).toBe(true);
-    expect(r1.state.lives).toBe(s.lives);
-    const r2 = collectRent(due(r1.state));
-    expect(r2.state.lives).toBe(0);
   });
 
   it('the core starts a new run when the rent cannot be paid', () => {
@@ -508,11 +433,11 @@ describe('legacy skills are refunded', () => {
   });
 
   it('nodes of the old 4-direction tree are dropped and their gold comes back (2026-11-26)', () => {
-    const s = { ...withNodes(['o1', 'o2', 's1', 'i2s', 'gd1']), gold: 10 } as GameState;
+    const s = { ...withNodes(['o1', 'o2', 's1', 'i2s', 'od1']), gold: 10 } as GameState;
     const m = migrate(s, STATE_VERSION)!;
     expect(m.gold).toBe(10 + 60 + 200 + 60 + 320);
-    // and a star owned before 2026-11-27 gets the new star on its link for free (gd1m)
-    expect(m.treeNodes).toEqual(['gd1', 'gd1m']);
+    // and a star owned before 2026-11-27 gets the new star on its link for free (od1m)
+    expect(m.treeNodes).toEqual(['od1', 'od1m']);
   });
 
   it('saves from before the disc doubled keep every star connected (2026-11-27)', () => {

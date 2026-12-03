@@ -109,7 +109,7 @@ export const PERKS: readonly Perk[] = [
   P('g_miracle', 'gold', '기적의 손끝', 'spark', (l) => `성공이 대성공으로 바뀔 확률 +${6 * l}%`, (e, l) => { e.miracle += 6 * l; }),
   P('g_second', 'gold', '두 번째 기회', 'shield', (l) => `하루 ${l}번, 파괴를 하락으로 바꿈`, (e, l) => { e.secondChance += l; }),
   P('g_breath', 'gold', '신의 숨결', 'gem', (l) => `신의 망치 최대 충전 +${l} (고를 때 1회 충전)`, (e, l) => { e.godHammerCap += l; }),
-  P('g_thread', 'gold', '운명의 실타래', 'chain', (l) => `운명 분열 하루 +${l}번`, (e, l) => { e.fateSplit += l; }),
+  // 운명의 실타래 (운명 분열 하루 +1번) removed 2026-12-03 with the 보험 line's 운명 분열 (user: "운명분열 관련 하사품도 지워줘")
   P('g_golden', 'gold', '황금 손', 'coins', (l) => `새 무기가 황금 무기일 확률 +${12 * l}%`, (e, l) => { e.golden += 12 * l; }),
   P('g_awake', 'gold', '각성의 불꽃', 'flame', (l) => `+10 이상 무기 판매가 +${40 * l}%`, (e, l) => { e.awakenSell += 0.4 * l; }),
   P('g_vault', 'gold', '깊은 금고', 'vault', (l) => `세금 −${15 * l}%`, (e, l) => { e.rentCut += 0.15 * l; }),

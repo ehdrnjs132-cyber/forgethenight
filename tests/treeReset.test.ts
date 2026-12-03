@@ -43,7 +43,7 @@ describe('스킬 초기화 서적 (user 2026-11-27: refunds the gold paid for th
   it('RESET_TREE through the core from the evening screen', () => {
     const core = new GameCore(new MemoryStorage(), 2);
     core.state = { ...core.state, gold: 1000, items: { ...core.state.items, ...books(1) } };
-    core.dispatch({ type: 'BUY_NODE', id: 'gd1n', evening: true });
+    core.dispatch({ type: 'BUY_NODE', id: 'od1n', evening: true });
     expect(core.dispatch({ type: 'RESET_TREE' })).toEqual({ type: 'treeResetBlocked', reason: 'day' });
     expect(core.dispatch({ type: 'RESET_TREE', evening: true })).toEqual({ type: 'treeReset', refunded: 20 });
     expect(core.state.gold).toBe(1000);

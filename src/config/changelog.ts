@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-03 14:52',
+    title: '스킬트리 정리 · 역행석',
+    items: [
+      '스킬트리의 골드·보험 라인을 없앴습니다 · 이미 배운 별은 별 가격만큼 골드로 돌려드립니다',
+      '하사품 「운명의 실타래」(운명 분열)를 없앴습니다',
+      '시간 역행석으로 파괴를 되돌리면, 그 파괴로 받은 보상금(고철 줍기)도 함께 돌아갑니다',
+    ],
+  },
+  {
     at: '2026-12-03 11:28',
     title: '강화 비용 · 첫 손님 · 돌파 권장 레벨',
     items: [

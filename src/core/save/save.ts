@@ -4,7 +4,7 @@ import { createRecords, createStats, STATE_VERSION } from '../state/initial';
 import type { GameState, Records } from '../state/types';
 import { INVENTORY_CAP, INVENTORY_START } from '../../config/weapons';
 import { legacyRefund } from '../../config/forgeSkills';
-import { LEGACY_TREE_COSTS, TREE_BY_ID } from '../../config/skillTree';
+import { LEGACY_TREE_COSTS, REMOVED_BIG, REMOVED_STARS, TREE_BY_ID, starPrice } from '../../config/skillTree';
 import { sellPrice } from '../systems/economy';
 
 /**
@@ -113,6 +113,27 @@ export function migrate(data: GameState, fromVersion: number): GameState | null 
     const refund = gone.reduce((sum, id) => sum + (LEGACY_TREE_COSTS[id] ?? 0), 0);
     return { ...x, gold: x.gold + refund, treeNodes: nodes.filter((id) => TREE_BY_ID[id]) };
   };
+  // 2026-12-03 (user: "보험 스킬과 골드 스킬을 없애야겠다"): the 골드 and 보험 lines left the disc. Their stars are
+  // dropped and paid back at their own price (as 스킬 초기화 서적 would: the purse's share is not), counted
+  // per line in the order they sit; the reset book's record shrinks by the same amount. Runs before oldTree,
+  // which would otherwise drop them for nothing.
+  const lines = (x: GameState): GameState => {
+    const nodes = x.treeNodes ?? [];
+    const gone = nodes.filter((id) => REMOVED_STARS.has(id));
+    if (!gone.length) return x;
+    const ofLine = (id: string) => (/^(gd|delivery|golden|bigDelivery|alchemy)/.test(id) ? 'gold' : 'insure');
+    const nth: Record<string, number> = {};
+    let refund = 0;
+    for (const id of gone) {
+      const line = ofLine(id);
+      nth[line] = (nth[line] ?? 0) + 1;
+      refund += starPrice(nth[line], REMOVED_BIG.has(id), false);
+    }
+    const spent = Math.max(0, (x.treeSpent ?? 0) - refund);
+    return { ...x, gold: x.gold + refund, treeSpent: spent, treeNodes: nodes.filter((id) => !REMOVED_STARS.has(id)) };
+  };
+  s = lines(s);
+  if (s.nightSnapshot) s = { ...s, nightSnapshot: lines(s.nightSnapshot as GameState) as typeof s.nightSnapshot };
   s = oldTree(s);
   if (s.nightSnapshot) s = { ...s, nightSnapshot: oldTree(s.nightSnapshot as GameState) as typeof s.nightSnapshot };
   // 2026-11-27: a star was added on every link of the disc. A save that owns both ends of a link gets the

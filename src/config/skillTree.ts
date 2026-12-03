@@ -166,7 +166,8 @@ export const DIRECTION_INFO: Record<Direction, { name: string; color: number; ar
 };
 
 /** Sector centres on the disc (degrees, 0 = right, clockwise because y points down). */
-export const SECTOR_DEG: Record<Direction, number> = { odds: -90, speed: -18, stamina: 54, gold: 126, insure: 198 };
+// three lines since 2026-12-03 (골드 and 보험 removed): 120° apart; the two old entries stay for the types only
+export const SECTOR_DEG: Record<Direction, number> = { odds: -90, speed: 30, stamina: 150, gold: 0, insure: 0 };
 /**
  * Distance of ring 1 from the anvil, and between rings, in px. Twice as many rings since 2026-11-27 (a star
  * was added between every two), so the step is tighter.
@@ -193,7 +194,7 @@ export function starPrice(nth: number, major = false, final = false): number {
 }
 
 /** The last star of each sector: the goal at the edge of the disc. */
-export const FINAL_STARS: ReadonlySet<string> = new Set(['divine', 'double', 'giant', 'alchemy', 'immortal']);
+export const FINAL_STARS: ReadonlySet<string> = new Set(['divine', 'double', 'giant']);
 
 type Fx = (e: TreeEffects) => void;
 /** A small star: [short name, description, effect]. */
@@ -205,12 +206,6 @@ const SAFE: Minor = ['파괴 −0.5%p', '파괴 확률 −0.5%p', (e) => void (e
 const GREAT: Minor = ['대성공 +0.5%p', '대성공 확률 +0.5%p', (e) => void (e.great += 0.5)];
 const SPEED: Minor = ['속도 +5%', '망치질 속도 +5%', (e) => void (e.speed += 0.05)];
 const RHYTHM: Minor = ['리듬 +0.5%p', `리듬 성공 보너스 +0.5%p`, (e) => void (e.rhythm += 0.5)];
-const SELL: Minor = ['판매가 +5%', '무기 판매가 +5%', (e) => void (e.sell += 0.05)];
-const THRIFT: Minor = ['강화비 −5%', '강화 비용 −5%', (e) => void (e.costCut += 0.05)];
-const RENT: Minor = ['세금 −5%', '세금 −5%', (e) => void (e.rentCut += 0.05)];
-const GOLDEN: Minor = ['황금 +5%', '새 무기가 황금 무기일 확률 +5%', (e) => void (e.golden += 5)];
-// 2026-11-27 (보험 too strong): +5 → +3 per star, and all refunds together stop at REFUND_CAP
-const REFUND: Minor = ['파편 +3%', '무기가 파괴되면 판매가의 3%를 더 돌려받는다', (e) => void (e.destroyRefund += 3)];
 /** 최대 체력 stars grow outward (+10 at the anvil … +80 at the edge) so the sector reaches 1000 (user 2026-11-26). */
 const vigor = (n: number): Minor => [`체력 +${n}`, `최대 체력 +${n}`, (e) => void (e.staminaMax += n)];
 const EASE: Minor = ['감소 −5%', '체력이 줄어드는 속도 −5%', (e) => void (e.drainCut += 0.05)];
@@ -462,57 +457,19 @@ export const TREE: readonly TreeNode[] = [
     ['giant', 'st26', 12, 10, BIG('거인의 심장', '최대 체력 +100', (e) => void (e.staminaMax += 100))],
   ]),
 
-  // ◆ 골드 — sale +5%, cost −5%, rent −5%, golden +5%; 추가 배달, 황금 무기, 큰 배달, 연금술
-  ...sector('gold', [
-    ['gd1', 'root', 1, 0, SELL],
-    ['gd2', 'gd1', 2, -6, THRIFT],
-    ['gd3', 'gd2', 3, 0, SELL],
-    ['delivery', 'gd3', 4, -11, BIG('추가 배달', '하루 받을 수 있는 무기 +1', (e) => void (e.extraWeapons += 1))],
-    ['gd5', 'gd3', 4, 10, THRIFT],
-    ['gd6', 'gd5', 5, 16, SELL],
-    ['golden', 'gd6', 6, 22, BIG('황금 무기', `새 무기의 10%가 황금 무기 (판매가 ×${GOLDEN_SELL_MUL})`, (e) => void (e.golden += 10))],
-    ['gd8', 'delivery', 5, -18, RENT],
-    ['gd9', 'gd8', 6, -24, RENT],
-    ['gd10', 'gd9', 7, -27, RENT],
-    ['gd11', 'gd6', 6, 6, THRIFT],
-    ['gd12', 'gd11', 7, 2, SELL],
-    ['bigDelivery', 'gd12', 8, -5, BIG('큰 배달', '하루 무기 +2', (e) => void (e.extraWeapons += 2))],
-    ['gd14', 'golden', 7, 27, GOLDEN],
-    ['gd15', 'gd14', 8, 24, SELL],
-    ['gd16', 'bigDelivery', 9, 0, THRIFT],
-    ['gd17', 'gd16', 10, -6, SELL],
-    ['gd18', 'gd15', 9, 18, GOLDEN],
-    ['gd19', 'gd10', 8, -24, SELL],
-    ['alchemy', 'gd17', 11, 0, BIG('연금술', '강화비 −15% · 판매가 +20%', (e) => void ((e.costCut += 0.15), (e.sell += 0.2)))],
-    ['gd21', 'gd18', 10, 15, THRIFT],
-  ]),
-
-  // ✚ 보험 — shard refund +5%; 불사조의 모루, 아침 보호석, 운명 분열, 불사조의 날개, 왕의 자비, 운명의 실, 불멸의 모루
-  ...sector('insure', [
-    ['in1', 'root', 1, 0, REFUND],
-    ['in2', 'in1', 2, 6, REFUND],
-    // 불사조의 모루 moved from ring 3 to ring 7, behind 운명 분열 (user 2026-11-27: "좀 나중에 나와야"); its old
-    // spot is a small star now (it swapped places with in9, so saves keep what they paid for)
-    ['in9', 'in2', 3, 0, REFUND],
-    ['in4', 'in9', 4, -11, REFUND],
-    ['stones', 'in4', 5, -18, BIG('아침 보호석', '매일 아침 강화 보호석 1개', (e) => void (e.morningStones += 1))],
-    ['in6', 'in9', 4, 10, REFUND],
-    ['split', 'in6', 5, 13, BIG('운명 분열', '하루 2회, 강화 결과 둘 중 하나를 고른다', (e) => void (e.fateSplit = Math.max(e.fateSplit, 2)))],
-    ['in8', 'split', 6, 8, REFUND],
-    ['phoenix', 'in8', 7, 3, BIG('불사조의 모루', '하루 1회, 보호로 지정한 무기가 파괴되면 절반 단계로 되살아난다', (e) => void (e.phoenix = { perDay: 1, mode: 'half' }))],
-    ['wings', 'phoenix', 8, -3, BIG('불사조의 날개', '불사조 하루 2회 · 2단계만 내려가 되살아난다', (e) => void (e.phoenix = { perDay: 2, mode: 'minus2' }))],
-    ['in11', 'stones', 6, -24, REFUND],
-    ['mercy', 'in11', 7, -26, BIG('왕의 자비', '세금을 못 내도 한 번은 다음 방문까지 미뤄 준다 (한 판에 1회)', (e) => void (e.mercy = true))],
-    ['in14', 'wings', 9, 5, REFUND],
-    ['thread', 'in14', 10, 11, BIG('운명의 실', '운명 분열 하루 3회', (e) => void (e.fateSplit = Math.max(e.fateSplit, 3)))],
-    ['in16', 'wings', 9, -11, REFUND],
-    ['in17', 'in16', 10, -8, REFUND],
-    // 2026-11-27 (보험 too strong): 3 full revivals a day → 1 full a day, the 2nd one like 불사조의 날개
-    ['immortal', 'in17', 11, -2, BIG('불멸의 모루', '불사조 하루 2회 · 그중 첫 번째는 원래 단계 그대로 되살아난다', (e) => void ((e.phoenix = { perDay: 2, mode: 'minus2' }), (e.phoenixFull = 1)))],
-  ]),
 ];
 
 export const TREE_BY_ID: Record<string, TreeNode> = Object.fromEntries(TREE.map((n) => [n.id, n]));
+
+/**
+ * The 골드 and 보험 lines were taken off the disc (2026-12-03, user: "보험 스킬과 골드 스킬을 없애야겠다"). Their
+ * stars, for the save migration that pays back what was learned (src/core/save/save.ts).
+ */
+export const REMOVED_STARS: ReadonlySet<string> = new Set(["gd1","gd1n","gd1m","gd2","gd2n","gd2m","gd3","gd3n","gd3m","delivery","deliveryn","deliverym","gd5","gd5n","gd5m","gd6","gd6n","gd6m","golden","goldenn","goldenm","gd8","gd8n","gd8m","gd9","gd9n","gd9m","gd10","gd10n","gd10m","gd11","gd11n","gd11m","gd12","gd12n","gd12m","bigDelivery","bigDeliveryn","bigDeliverym","gd14","gd14n","gd14m","gd15","gd15n","gd15m","gd16","gd16n","gd16m","gd17","gd17n","gd17m","gd18","gd18n","gd18m","gd19","gd19n","gd19m","alchemy","alchemyn","alchemym","gd21","gd21n","gd21m","in1","in1n","in1m","in2","in2n","in2m","in9","in9n","in9m","in4","in4n","in4m","stones","stonesn","stonesm","in6","in6n","in6m","split","splitn","splitm","in8","in8n","in8m","phoenix","phoenixn","phoenixm","wings","wingsn","wingsm","in11","in11n","in11m","mercy","mercyn","mercym","in14","in14n","in14m","thread","threadn","threadm","in16","in16n","in16m","in17","in17n","in17m","immortal","immortaln","immortalm"]);
+/** The big stars among them (priced ×STAR_PRICE.majorMul). */
+export const REMOVED_BIG: ReadonlySet<string> = new Set(["delivery","golden","bigDelivery","alchemy","stones","split","phoenix","wings","mercy","thread","immortal"]);
+/** The lines on the disc now. */
+export const ACTIVE_DIRS: readonly Direction[] = ['odds', 'speed', 'stamina'];
 
 /** Gold paid for the nodes of the old 4-direction tree (2026-11-20); refunded once when a save still has them. */
 export const LEGACY_TREE_COSTS: Record<string, number> = Object.fromEntries(

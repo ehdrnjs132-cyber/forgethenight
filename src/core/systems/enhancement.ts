@@ -288,6 +288,7 @@ function apply(prepared: Prepared, cand: EnhanceCandidate): { state: GameState; 
     refund = share > 0 ? Math.round((sellPrice(state, before.level, before.golden, !!before.special) * share) / 100) : 0;
     state = removeWeapon(state, before.id);
     state = { ...state, gold: state.gold + refund, stats: { ...state.stats, destroyed: state.stats.destroyed + 1 } };
+    if (refund > 0 && state.lastEnhance) state = { ...state, lastEnhance: { ...state.lastEnhance, refund } };
   } else {
     after = { ...before, level: newLevel, streak: upward && phoenix === null ? (before.streak ?? 0) + 1 : 0 };
     state = {

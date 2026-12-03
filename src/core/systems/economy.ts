@@ -251,6 +251,9 @@ export function undoEnhance(prev: GameState): { ok: true; state: GameState } | {
     weapons = [...prev.weapons];
     weapons.splice(Math.min(last.index, weapons.length), 0, restored);
   }
-  const state = consume({ ...prev, weapons, equippedId: last.wasEquipped ? restored.id : prev.equippedId, lastEnhance: null }, 'timeStone');
+  // the weapon comes back, so the scrap money its destruction paid goes back too (2026-12-03: an undo used to keep
+  // both, "역행석을 쓰면 돈을 돌려줘?")
+  const gold = Math.max(0, prev.gold - (last.refund ?? 0));
+  const state = consume({ ...prev, gold, weapons, equippedId: last.wasEquipped ? restored.id : prev.equippedId, lastEnhance: null }, 'timeStone');
   return { ok: true, state };
 }
