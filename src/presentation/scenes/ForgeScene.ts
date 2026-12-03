@@ -1148,8 +1148,6 @@ export class ForgeScene extends Phaser.Scene {
   private firstStrikeToday = false;
   /** The day's very first strike, until its blow lands: no stamina drain yet. */
   private drainHold = false;
-  /** Date.now() until which the drain waits while the player picks a sword on the rack. */
-  private browseUntil = 0;
   // landscape: right of the rack's buy button, left of the odds panel
   // a little bigger on 2026-11-27 ("HP 칸 좀만 더 크게")
   // portrait (user 2026-11-27): right under the rack — one row of 4 slots now — instead of over the smith
@@ -1162,7 +1160,6 @@ export class ForgeScene extends Phaser.Scene {
     this.drainPending = 0;
     this.emptyShown = staminaLeft(this.core.state) <= 0;
     this.drainHold = false; // a scene restart never inherits a hold
-    this.browseUntil = 0;
     // hand the last fraction of a second to the core whenever the forge stops (menus, evening, lobby)
     this.events.on(Phaser.Scenes.Events.PAUSE, () => this.flushDrain());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.flushDrain());
@@ -1247,7 +1244,7 @@ export class ForgeScene extends Phaser.Scene {
     // held: only until the day's first blow lands. Menus over the forge pause the whole scene.
     // no drain while a big result plays or while a sword is being picked on the rack (2026-12-02, user: "대성공 연출,
     // 무기걸이 바꿀 때 체력바가 계속 줄어들고 있음")
-    if (this.drainHold || Date.now() < this.browseUntil || s.phase !== 'day' || !staminaStarted(s) || staminaLeft(s) <= 0) {
+    if (this.drainHold || s.phase !== 'day' || !staminaStarted(s) || staminaLeft(s) <= 0) {
       this.drawStamina();
       return;
     }
@@ -1932,7 +1929,7 @@ export class ForgeScene extends Phaser.Scene {
     if (id !== this.selectedId) this.sfx.cue('ECO-04');
     if (this.animating || id === this.selectedId) return;
     this.flushDrain();
-    this.browseUntil = Date.now() + 3000;
+    // (picking a sword no longer pauses the drain: switching swords between strikes kept stopping it, 2026-12-03)
     this.selectedId = id;
     this.sfx.click();
     this.refresh();

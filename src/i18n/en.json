@@ -2132,5 +2132,8 @@
  "스킬 고정 가격": "Fixed star prices",
  "스킬트리 별 가격이 보유 골드와 상관없는 고정 가격이 되었습니다 · 길에서 몇 번째 별인지로 정해집니다 (20 · 50 · 100 · 230 · 370 …)": "Star prices are now fixed, whatever your gold · set by the star's place on its path (20 · 50 · 100 · 230 · 370 …)",
  "스킬 초기화 서적은 실제로 낸 가격을 그대로 돌려줍니다": "The reset book gives back exactly what you paid",
- "운영자가 보낸 선물입니다.": "A gift from the game team."
+ "운영자가 보낸 선물입니다.": "A gift from the game team.",
+ "버그 수정": "Bug fixes",
+ "무기를 바꿔 가며 강화하면 체력이 몇 초씩 줄지 않던 문제를 고쳤습니다": "Fixed stamina pausing for a few seconds when switching swords between strikes",
+ "결투에서 무기를 던진 뒤 공격하면 무기가 손으로 돌아오던 문제를 고쳤습니다 (주워야 돌아옵니다)": "Fixed a thrown weapon jumping back to your hand when attacking in a duel (pick it up to get it back)"
 }

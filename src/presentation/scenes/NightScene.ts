@@ -1266,7 +1266,9 @@ export class NightScene extends Phaser.Scene {
     const mul = bare ? PUNCH.mul : mul0;
     this.swingT = time;
     const ang = this.aim;
-    if (this.rig) this.rigWindup(this.myBlade, this.player, ang, shape.arcDeg ?? 60, time * 400);
+    // the wind-up pulls the blade into the hand, so never while it is thrown (2026-12-03 bug: punching after a
+    // throw brought the sword back from the ground)
+    if (this.rig && !bare) this.rigWindup(this.myBlade, this.player, ang, shape.arcDeg ?? 60, time * 400);
     if (this.heroAnim) {
       const key = `anim-${this.heroAnim}_attack`;
       const natural = this.anims.get(key)?.duration ?? 400;
