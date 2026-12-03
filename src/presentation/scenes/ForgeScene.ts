@@ -13,7 +13,7 @@ import { DIVINE_STEP } from '../../config/forgeSkills';
 import { cheapestOpenNode, ownedCount, treeEffects } from '../../core/systems/skillTree';
 import { DIRECTION_INFO, RHYTHM_SECONDS, TREE } from '../../config/skillTree';
 import { rentDueDay, rentPaidLine, rentTotal } from '../../core/systems/rent';
-import { bestWeapon, findWeapon, freeWeaponsLeft, weaponPrice } from '../../core/systems/weapons';
+import { bestWeapon, findWeapon, freeWeaponsLeft, freshLevel, weaponPrice } from '../../core/systems/weapons';
 import { OUTCOMES, OUTCOME_INFO, ENHANCE_TABLE_STATUS, type Outcome } from '../../config/enhancement';
 import { APPEARANCE_STAGES, MILESTONES, WEAPON_SIZE, appearanceStage, weaponSizeScale } from '../../config/appearance';
 import { ELEMENT_INFO, INVENTORY_CAP, MAX_LEVEL } from '../../config/weapons';
@@ -42,7 +42,7 @@ import { StoneChip } from '../ui/stoneChip';
 import { formatDamage, weaponDamage } from '../../combat/rules';
 import { merchantGreeting, merchantTalkDue, merchantVisitNo } from '../../core/systems/merchantTalk';
 import { goldRecovery, goldRecoveryText } from '../../core/systems/recovery';
-import { gamblerLoanPaidLines, KING_CURSED_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS, MERCHANT_PLOT } from '../../config/story';
+import { gamblerLoanPaidLines, KING_CURSED_SEEN_ID, KING_GRADE_LINES, KING_GRADE_SEEN_ID, kingCursedLines, KING_PERK_FIRST, KING_PERK_SEEN_ID, KING_PERK_SHORT, MERCHANT_FIRST, MERCHANT_FIRST_SEEN_ID, MERCHANT_GREETINGS, MERCHANT_PLOT } from '../../config/story';
 import type { StoryData } from './StoryScene';
 import type { PerkData } from './PerkScene';
 
@@ -2230,6 +2230,18 @@ export class ForgeScene extends Phaser.Scene {
   /** The king has left: the forge's own music again. */
   private kingGone() {
     if (!this.kingVisit) return;
+    // the 5th paid visit: before he leaves, the king's mercy — fresh weapons at +10 from now on (once a save)
+    if (freshLevel(this.core.state) > 0 && !this.core.hasSeen(KING_GRADE_SEEN_ID) && !this.leaving) {
+      this.core.markSeen(KING_GRADE_SEEN_ID);
+      const data: StoryData = { next: 'Forge', lines: KING_GRADE_LINES, overlay: true, morning: true, kingPresent: true, onDone: () => {
+        this.refresh();
+        this.kingGone();
+      } };
+      this.scene.launch('Story', data);
+      this.scene.bringToTop('Story');
+      this.scene.pause();
+      return;
+    }
     this.kingVisit = false;
     setMusic(rentDueDay(this.core.state) - this.core.state.day <= 1 ? 'BGM-03' : 'BGM-02');
   }

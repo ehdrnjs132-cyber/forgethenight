@@ -309,6 +309,16 @@ export const KING_PERK_FIRST: readonly StoryLine[] = [
   { speaker: 'king', text: '다음 세금도… 기대하지.', beat: 'kingGrins' },
 ];
 
+// ───────────────────────── the king's mercy (user 2026-12-03): at the end of his 5th paid visit (about DAY 26) the
+// forge's fresh weapons start at +10 (KING_GRADE); he says so once
+export const KING_GRADE_SEEN_ID = 'king-grade-first';
+export const KING_GRADE_LINES: readonly StoryLine[] = [
+  { speaker: 'king', text: '무기 강화하기… 빡세지? 크크.', beat: 'kingEnters' },
+  { speaker: 'king', text: '자비를 베풀도록 하겠다.' },
+  { speaker: 'king', topic: '기본 지급 무기 +10', text: '이제 기본 지급 무기는 +10이다.', beat: 'kingGrins' },
+  { speaker: 'king', text: '더 잘 만들어서, 세금 잘 내도록.' },
+];
+
 // ───────────────────────── 왕의 저주받은 무기 (user 2026-11-30): odd-numbered paid rents, before the 하사품 talk
 export const KING_CURSED_SEEN_ID = 'king-cursed-first';
 
