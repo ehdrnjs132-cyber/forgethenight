@@ -1448,6 +1448,16 @@ export class ForgeScene extends Phaser.Scene {
           parts.push(t);
         }
       } else if (w) {
+        // the king's cursed weapons wear their line's painted frame (dog / snake), breathing softly
+        // (2026-12-03, user: "왕의 저주받은 무기들은 테두리 붙여서 특별하게 보이게")
+        const fk = w.special ? `fx-frame-${w.special}` : '';
+        if (fk && this.textures.exists(fk)) {
+          const border = this.add.image(0, 0, fk).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(SW + 4, SH + 2);
+          const bx = border.scaleX;
+          const by = border.scaleY;
+          this.tweens.add({ targets: border, alpha: { from: 1, to: 0.6 }, scaleX: bx * 1.02, scaleY: by * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+          parts.push(border);
+        }
         const tex = weaponLookTexture(this, w);
         if (this.textures.exists(tex)) {
           // hangs on the painted hooks, resting just above the shelf
