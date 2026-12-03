@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-03 17:48',
+    title: '높은 강화 무기로 쉬운 스테이지',
+    items: ['상성이 맞는 검이 적보다 높은 강화일수록 스테이지 적을 더 적은 타수로 잡습니다 (예: 1-1을 +100 검으로 한 방)'],
+  },
+  {
     at: '2026-12-03 16:01',
     title: '+10~+15 무기 판매가',
     items: ['왕이 기본 무기를 +10으로 주기 시작한 뒤로는 +10~+15 무기를 팔아도 0G입니다 (강아지 검·뱀 검은 예외)'],

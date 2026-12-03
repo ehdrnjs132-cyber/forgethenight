@@ -2141,5 +2141,7 @@
  "+0 무기는 값이 붙지 않습니다 (0G). +1부터 값이 붙습니다.": "A +0 weapon is worth nothing (0G). Prices start at +1.",
  "왕이 +{0} 무기를 나눠 준 뒤로는 +{1}~+{2} 무기는 값이 붙지 않습니다 (0G).": "Since the king hands out +{0} weapons, +{1} to +{2} weapons are worth nothing (0G).",
  "+10~+15 무기 판매가": "+10 to +15 sale price",
+ "높은 강화 무기로 쉬운 스테이지": "Easy stages with a high sword",
+ "상성이 맞는 검이 적보다 높은 강화일수록 스테이지 적을 더 적은 타수로 잡습니다 (예: 1-1을 +100 검으로 한 방)": "The further a countering sword is above the foes, the fewer blows stage foes take (e.g. 1-1 in one hit with a +100 sword)",
  "왕이 기본 무기를 +10으로 주기 시작한 뒤로는 +10~+15 무기를 팔아도 0G입니다 (강아지 검·뱀 검은 예외)": "Once the king hands out +10 starters, +10 to +15 weapons sell for 0G (dog and snake swords excepted)"
 }

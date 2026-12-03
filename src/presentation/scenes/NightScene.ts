@@ -872,8 +872,14 @@ export class NightScene extends Phaser.Scene {
     // the scripted first night cannot be won: rivals take 20× the HP
     // gamble nights (2026-11-19): rival levels are random +1..+50 any day, so strength follows the weapon
     // only (no extra growth per day); the scripted first night cannot be won (20× HP)
-    // a stage's foe: HP in blows of the player's own sword (2026-12-01)
-    const maxHp = d.hits ? Math.round(d.hits * this.baseDamage) : Math.round(DOPPEL_COMBAT.hp.base * Math.pow(DOPPEL_COMBAT.hp.levelGrowth, d.weapon.level) * (this.prologue ? 20 : 1));
+    // a stage's foe: HP in blows of the player's own sword (2026-12-01). A sword above the foe's level needs fewer
+    // blows (2026-12-03, user: "1-1에 100강 무기로 때리는데 안 죽는대"): ×1.12 fewer per level of the gap — the
+    // same rate the foe's blows grow when it is the stronger one — down to a single blow
+    // (never with a sword that does not counter the land: the hidden counter stays the way through)
+    const counters = (this.stage?.mul ?? 1) >= 1;
+    const gap = counters ? Math.max(0, (this.nd.weapon.kind === 'weapon' ? this.nd.weapon.weapon.level : 0) - d.weapon.level) : 0;
+    const blows = d.hits ? Math.max(1, d.hits / Math.pow(DOPPEL_COMBAT.damage.growth, gap)) : 0;
+    const maxHp = d.hits ? Math.round(blows * this.baseDamage) : Math.round(DOPPEL_COMBAT.hp.base * Math.pow(DOPPEL_COMBAT.hp.levelGrowth, d.weapon.level) * (this.prologue ? 20 : 1));
     const shape = COMBOS[d.weapon.cls].steps[0].shape;
     const r: Rival = {
       d, sprite: s, aura, telegraph, plate, levelTag, bubble, nextTaunt: this.elapsed + 1.5 + i * 1.3, hpBar, sparks, hp: maxHp, maxHp, state: 'arrive', t: 0.6, heavy: false, aim: 0,
