@@ -35,12 +35,13 @@ describe('heroes', () => {
     const ef = (hero: 'ruby' | 'sera' | 'mio' | 'rei') => treeEffects({ ...s, hero });
     expect(staminaMax({ ...s, hero: 'rei' })).toBe(STAMINA.max + statEffect('grit', 6));
     expect(staminaMax({ ...s, hero: 'mio' })).toBe(STAMINA.max + statEffect('grit', 3));
-    expect(ef('ruby').comboFree).toBe(true);
-    expect(ef('sera').saleDouble).toBe(treeEffects(s).saleDouble + 15);
-    expect(ef('mio').secondChance).toBe(treeEffects(s).secondChance + 1);
-    expect(ef('rei').secondWind).toBe(treeEffects(s).secondWind + 50);
+    // the specials as toned down the same day (user: 루비 속도 +10%, 유미 5%, 미오 7%, 레이 20%)
+    expect(ef('ruby').speed).toBeCloseTo(treeEffects(s).speed + 0.1);
+    expect(ef('sera').saleDouble).toBe(treeEffects(s).saleDouble + 5);
+    expect(ef('mio').rescueDrop).toBe(7);
+    expect(ef('rei').secondWind).toBe(treeEffects(s).secondWind + 20);
     // no hero chosen (an old run): nothing changes
-    expect(treeEffects(s).comboFree).toBe(false);
+    expect(treeEffects(s).rescueDrop).toBe(0);
   });
 
   it('a brand-new run asks; a run under way (or already chosen) does not', () => {

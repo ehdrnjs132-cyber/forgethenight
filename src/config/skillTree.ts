@@ -104,6 +104,8 @@ export interface TreeEffects {
   grit: number;
   /** Destructions a day turned into drops. */
   secondChance: number;
+  /** % chance a destruction becomes a drop instead (미오's 마지막 손질, 2026-12-03). */
+  rescueDrop: number;
   /** Destroyed weapons a day that come back at half their level. */
   feather: number;
   /** Strikes cost nothing on the day a rent was paid. */
@@ -569,6 +571,7 @@ export function baseEffects(): TreeEffects {
     chainSuccess: 0,
     grit: 0,
     secondChance: 0,
+    rescueDrop: 0,
     feather: 0,
     festival: 0,
     staminaPenalty: 0,

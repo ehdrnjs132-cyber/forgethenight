@@ -238,6 +238,15 @@ function apply(prepared: Prepared, cand: EnhanceCandidate): { state: GameState; 
     newLevel = Math.max(0, before.level - 1);
     state = withDaily(state, { secondChance: (daily(state).secondChance ?? 0) + 1 });
   }
+  // 마지막 손질 (미오, 2026-12-03): sometimes a destruction is only a drop (drawn only when she is the hero)
+  if (newLevel === null && perks.rescueDrop > 0) {
+    const rng = new Rng(state.rng);
+    if (rng.next() * 100 < perks.rescueDrop) {
+      outcome = 'down';
+      newLevel = Math.max(0, before.level - 1);
+    }
+    state = { ...state, rng: rng.state };
+  }
   // 불사조의 모루 guards only the weapon the player chose to protect (QA 2026-11-27)
   if (newLevel === null && phoenixLeft(state) > 0 && state.phoenixTarget === before.id) {
     // 불사조의 모루: the weapon comes back (same class and element) instead of being lost
