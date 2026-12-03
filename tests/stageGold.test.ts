@@ -43,3 +43,17 @@ describe('fresh weapons at +10 from the king\'s 5th visit', () => {
     if (b.ok) expect(b.weapon.level).toBe(10);
   });
 });
+
+describe('with +10 starters, +10 to +15 sell for nothing (2026-12-03)', () => {
+  it('a plain sword at +10..+15 is 0G after the 5th paid visit; +16 and cursed swords keep their price', async () => {
+    const { sellPrice, WORTHLESS_UP_TO } = await import('../src/core/systems/economy');
+    const before = { ...runWith([]), godHammer: { rentsPaid: 4, charges: 0, armed: false, counted: [] } } as GameState;
+    const after = { ...before, godHammer: { rentsPaid: 5, charges: 0, armed: false, counted: [] } } as GameState;
+    expect(WORTHLESS_UP_TO).toBe(15);
+    expect(sellPrice(before, 12)).toBeGreaterThan(0);
+    for (const lv of [10, 12, 15]) expect(sellPrice(after, lv)).toBe(0);
+    expect(sellPrice(after, 16)).toBeGreaterThan(0);
+    expect(sellPrice(after, 9)).toBeGreaterThan(0);
+    expect(sellPrice(after, 12, false, true)).toBeGreaterThan(0); // the king's dog / snake swords
+  });
+});

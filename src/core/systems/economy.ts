@@ -3,7 +3,7 @@ import { SALE_AWAKEN, KEY_BASE_PRICE, ENHANCE_COST_MIN, ENHANCE_COST_RATE, ENHAN
 import { INVENTORY_CAP, INVENTORY_START, INVENTORY_STEP } from '../../config/weapons';
 import { Rng } from '../rng';
 import type { GameState, StockEntry } from '../state/types';
-import { findWeapon, removeWeapon } from './weapons';
+import { KING_GRADE, findWeapon, freshLevel, removeWeapon } from './weapons';
 import { skillTotals } from './skills';
 import { treeEffects } from './skillTree';
 import { GOLDEN_SELL_MUL } from '../../config/skillTree';
@@ -87,10 +87,16 @@ export function sellPriceNow(state: GameState, w: { level: number; golden?: bool
   return b > 0 ? roundPrice(base * (1 + b)) : base;
 }
 
+/** With +10 starters, a non-cursed sword sells for nothing up to this level. */
+export const WORTHLESS_UP_TO = 15; // 20 at first, "10~15강" the same day
+
 /** Sale price including 상인의 눈, the tree's sale bonuses, 황금 무기 and the king's cursed weapons. */
 export function sellPrice(state: GameState, level: number, golden = false, cursed = false): number {
   // fresh weapons are free at the forge, so an untouched +0 one is worth nothing (no free-gold loop)
   if (level <= 0) return 0;
+  // once the king hands out +10 swords (his 5th paid visit), +10 to +15 are worth nothing either: no selling the
+  // free ones (user 2026-12-03: "기본 무기 +10 받을 때 10~20강은 0원 … 10~15강으로, 강아지 검·뱀 무기는 예외")
+  if (!cursed && freshLevel(state) > 0 && level >= KING_GRADE.level && level <= WORTHLESS_UP_TO) return 0;
   const bonus = skillTotals(state, null).sellBonus + treeEffects(state).sell;
   const e = treeEffects(state);
   const awake = level >= SALE_AWAKEN.level;

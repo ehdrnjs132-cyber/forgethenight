@@ -13,7 +13,7 @@ import { DIVINE_STEP } from '../../config/forgeSkills';
 import { cheapestOpenNode, ownedCount, treeEffects } from '../../core/systems/skillTree';
 import { DIRECTION_INFO, RHYTHM_SECONDS, TREE } from '../../config/skillTree';
 import { rentDueDay, rentPaidLine, rentTotal } from '../../core/systems/rent';
-import { bestWeapon, findWeapon, freeWeaponsLeft, freshLevel, weaponPrice } from '../../core/systems/weapons';
+import { KING_GRADE, bestWeapon, findWeapon, freeWeaponsLeft, freshLevel, weaponPrice } from '../../core/systems/weapons';
 import { OUTCOMES, OUTCOME_INFO, ENHANCE_TABLE_STATUS, type Outcome } from '../../config/enhancement';
 import { APPEARANCE_STAGES, MILESTONES, WEAPON_SIZE, appearanceStage, weaponSizeScale } from '../../config/appearance';
 import { ELEMENT_INFO, INVENTORY_CAP, MAX_LEVEL } from '../../config/weapons';
@@ -35,7 +35,7 @@ import { COACH, SMITH_LINES, pick, type CoachStep } from '../../config/dialogue'
 import { Bubble, SMITH_STYLE } from '../ui/speech';
 import { LevelBadge } from '../ui/levelBadge';
 import { PORTRAIT } from '../layout';
-import { canUndo, enhanceCostFor, firstSaleBonus, itemCount, isArmed, merchantHere, sellPrice, sellPriceNow } from '../../core/systems/economy';
+import { WORTHLESS_UP_TO, canUndo, enhanceCostFor, firstSaleBonus, itemCount, isArmed, merchantHere, sellPrice, sellPriceNow } from '../../core/systems/economy';
 import { isTutorialDone } from '../../core/systems/tutorial';
 import { DAILY_WEAPON_LIMIT, ENHANCE_ITEMS, ITEMS, MERCHANT, SALE_CONFIRM_LEVEL, WEALTH, type EnhanceItem } from '../../config/economy';
 import { StoneChip } from '../ui/stoneChip';
@@ -1822,7 +1822,7 @@ export class ForgeScene extends Phaser.Scene {
       this.openModal({
         kind: 'confirm',
         title: '첫 무기 판매',
-        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 ${MERCHANT.every}일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 세금에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : '\n(+0 무기는 값이 붙지 않습니다. +1부터 값이 붙습니다.)'}\n\n${name} → ${price.toLocaleString()}G`,
+        body: `무기를 팔면 골드를 받고 무기는 보관함에서 영구히 사라집니다.\n골드는 ${MERCHANT.every}일마다 찾아오는 상인 ${MERCHANT.name}에게서 강화 보조 아이템을 사는 데, 그리고 스킬트리와 왕의 세금에 씁니다.\n강화 단계가 높을수록 값이 크게 오릅니다.${price > 0 ? '' : `\n(${this.worthlessWhy(w.level)})`}\n\n${name} → ${price.toLocaleString()}G`,
         confirmLabel: `${price.toLocaleString()}G에 판매`,
         onConfirm: () => {
           this.core.dispatch({ type: 'COMPLETE_TUTORIAL', id: 'firstSale' });
@@ -1840,7 +1840,7 @@ export class ForgeScene extends Phaser.Scene {
         kind: 'confirm',
         danger: last && price > 0,
         title: price > 0 ? `${price.toLocaleString()}G에 판매할까요?` : '이 무기를 치울까요?',
-        body: `${name}\n${why.join('\n')}\n${price > 0 ? '판매한 무기는 되돌릴 수 없습니다.' : '+0 무기는 값이 붙지 않습니다 (0G). 걸이 한 칸을 비우는 것뿐입니다.'}`,
+        body: `${name}\n${why.join('\n')}\n${price > 0 ? '판매한 무기는 되돌릴 수 없습니다.' : `${this.worthlessWhy(w.level)} 걸이 한 칸을 비우는 것뿐입니다.`}`,
         confirmLabel: price > 0 ? '판매' : '치우기',
         onConfirm: () => this.sell(w.id, name),
       });
@@ -1863,7 +1863,7 @@ export class ForgeScene extends Phaser.Scene {
     } else {
       // a +0 weapon: no coins, no "money" line — the hook is simply free again
       this.sfx.click();
-      this.toast(`${name}을(를) 치웠다 · +0 무기는 0G · 걸이 한 칸이 비었다`, C.mute);
+      this.toast(`${name}을(를) 치웠다 · 0G · 걸이 한 칸이 비었다`, C.mute);
       this.say(SMITH_LINES.sellZero);
     }
     this.refresh();
@@ -1922,6 +1922,11 @@ export class ForgeScene extends Phaser.Scene {
     this.sfx.click();
     this.scene.launch('Shop');
     this.scene.pause();
+  }
+
+  /** Why a sword sells for nothing: a fresh +0, or (with the king's +10 swords) +10 to +15. */
+  private worthlessWhy(level: number): string {
+    return level <= 0 ? '+0 무기는 값이 붙지 않습니다 (0G). +1부터 값이 붙습니다.' : `왕이 +${KING_GRADE.level} 무기를 나눠 준 뒤로는 +${KING_GRADE.level}~+${WORTHLESS_UP_TO} 무기는 값이 붙지 않습니다 (0G).`;
   }
 
   // ───────────────────────── input

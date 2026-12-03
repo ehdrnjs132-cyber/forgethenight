@@ -2135,5 +2135,11 @@
  "운영자가 보낸 선물입니다.": "A gift from the game team.",
  "버그 수정": "Bug fixes",
  "무기를 바꿔 가며 강화하면 체력이 몇 초씩 줄지 않던 문제를 고쳤습니다": "Fixed stamina pausing for a few seconds when switching swords between strikes",
- "결투에서 무기를 던진 뒤 공격하면 무기가 손으로 돌아오던 문제를 고쳤습니다 (주워야 돌아옵니다)": "Fixed a thrown weapon jumping back to your hand when attacking in a duel (pick it up to get it back)"
+ "결투에서 무기를 던진 뒤 공격하면 무기가 손으로 돌아오던 문제를 고쳤습니다 (주워야 돌아옵니다)": "Fixed a thrown weapon jumping back to your hand when attacking in a duel (pick it up to get it back)",
+ "{0} 걸이 한 칸을 비우는 것뿐입니다.": "{0} It only frees a hook on the rack.",
+ "{0}을(를) 치웠다 · 0G · 걸이 한 칸이 비었다": "Cleared {0} away · 0G · a hook is free",
+ "+0 무기는 값이 붙지 않습니다 (0G). +1부터 값이 붙습니다.": "A +0 weapon is worth nothing (0G). Prices start at +1.",
+ "왕이 +{0} 무기를 나눠 준 뒤로는 +{1}~+{2} 무기는 값이 붙지 않습니다 (0G).": "Since the king hands out +{0} weapons, +{1} to +{2} weapons are worth nothing (0G).",
+ "+10~+15 무기 판매가": "+10 to +15 sale price",
+ "왕이 기본 무기를 +10으로 주기 시작한 뒤로는 +10~+15 무기를 팔아도 0G입니다 (강아지 검·뱀 검은 예외)": "Once the king hands out +10 starters, +10 to +15 weapons sell for 0G (dog and snake swords excepted)"
 }
