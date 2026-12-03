@@ -29,7 +29,7 @@ import { H, W } from './presentation/theme';
 import { setupInstall } from './install';
 import { calmFrames } from './presentation/perf';
 import { PORTRAIT } from './presentation/layout';
-import { account, noteSeasonBest, seasonBest, submitBest } from './online/account';
+import { account, noteSeasonBest, seasonBest, submitBest, watchSeason } from './online/account';
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
 import { deliverGifts } from './online/gifts';
 import { weaponDisplayName } from './config/swordNames';
@@ -69,6 +69,8 @@ function goFullscreenOnTouch() {
 function setupOnline(core: GameCore) {
   if (new URLSearchParams(location.search).has('slot')) return;
   void showLoginIfNeeded();
+  // a game left open across a ranking reset reloads itself (2026-12-03)
+  watchSeason();
   const report = (level: number, weapon: string) => void submitBest(level, weapon, core.state.day);
   core.on('enhanced', (r) => {
     if (!r.weaponAfter) return;

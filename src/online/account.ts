@@ -204,6 +204,34 @@ export async function refreshMe(): Promise<void> {
   }
 }
 
+/**
+ * A game left open across a ranking reset keeps sending the old season, which the server ignores (2026-12-03:
+ * "Fe라는 유저 랭킹 기록이 안 떠"). Reload once to pick up the new build; the save lives in the browser.
+ */
+export function reloadForNewSeason() {
+  try {
+    if (sessionStorage.getItem('ftn.seasonReload') === String(RANK_SEASON)) return; // once per season, never a loop
+    sessionStorage.setItem('ftn.seasonReload', String(RANK_SEASON));
+  } catch {
+    /* ignore */
+  }
+  location.reload();
+}
+
+/** Every few minutes: is the server on a newer ranking season than this build? Then reload (see above). */
+export function watchSeason() {
+  const check = async () => {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const c = await call<{ season?: number }>('/config.json', undefined, 30_000);
+      if ((c.season ?? RANK_SEASON) > RANK_SEASON) reloadForNewSeason();
+    } catch {
+      /* offline */
+    }
+  };
+  window.setInterval(() => void check(), 5 * 60_000);
+}
+
 let sending = false;
 /** The highest best made while a send was on its way: sent as soon as that one comes back. */
 let queued: { level: number; weapon: string; day: number } | null = null;
@@ -229,7 +257,10 @@ export async function submitBest(level: number, weapon: string, day: number): Pr
   sending = true;
   let retry = false;
   try {
-    const r = await call<{ user: User }>('/api/record', { ...creds(), level, weapon, day, season: RANK_SEASON });
+    const r = await call<{ user: User; stale?: boolean }>('/api/record', { ...creds(), level, weapon, day, season: RANK_SEASON });
+    // this build is from an older ranking season: the server ignored the record, so load the new build
+    // (the save lives in the browser and survives; 2026-12-03)
+    if (r.stale) return reloadForNewSeason();
     if (saved) adopt(saved.token, r.user);
     onRecorded?.();
   } catch {

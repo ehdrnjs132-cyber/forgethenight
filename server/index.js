@@ -169,8 +169,13 @@ app.post('/api/name', (req, res) => {
 app.post('/api/record', (req, res) => {
   const u = auth(req.body);
   if (!u) return res.status(401).json({ ok: false, error: 'auth' });
-  // a game built before this season would re-send an old best: accept nothing from it
-  if (Number(req.body?.season) !== SEASON) return res.json({ ok: true, stale: true, user: view(u) });
+  // what the player's build sent, for /api/lookup (2026-12-03)
+  u.lastSeason = Number(req.body?.season) || 0;
+  u.lastRecordAt = Date.now();
+  store.set(`u:${u.uid}`, u);
+  // a game built before this season would re-send an old best: accept nothing from it (it reloads itself
+  // when it sees `stale`, since 2026-12-03)
+  if (Number(req.body?.season) !== SEASON) return res.json({ ok: true, stale: true, season: SEASON, user: view(u) });
   const level = Math.floor(Number(req.body?.level));
   if (!Number.isFinite(level) || level < 0 || level > MAX_LEVEL) return res.status(400).json({ ok: false, error: 'level' });
   const weapon = String(req.body?.weapon || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 30);
@@ -246,6 +251,31 @@ app.get('/api/profile/:uid', (req, res) => {
     ok: true,
     profile: { uid: u.uid, name: u.name, best: u.best || null, since: u.created || null, ...(u.profile || {}), online: live ? live.where : null },
   });
+});
+
+/**
+ * Who goes by this nickname (2026-12-03, user: "Fe라는 유저 랭킹 기록이 안 떠"): whether they have a record this
+ * season, when their game last reported, the season its build sent, and the sword on the anvil. The same things
+ * the public profile shows, found by name instead of id.
+ */
+app.get('/api/lookup', (req, res) => {
+  const name = String(req.query.name || '').trim().toLowerCase();
+  if (!name) return res.status(400).json({ ok: false, error: 'name' });
+  const found = [];
+  for (const [, u] of store.entries('u:'))
+    if (String(u.name || '').trim().toLowerCase() === name)
+      found.push({
+        uid: u.uid,
+        name: u.name,
+        google: !!u.google,
+        best: u.best || null,
+        lastSeason: u.lastSeason ?? null,
+        lastRecordAt: u.lastRecordAt ?? null,
+        profileAt: u.profile?.at ?? null,
+        day: u.profile?.day ?? null,
+        current: u.profile?.current ?? null,
+      });
+  res.json({ ok: true, found });
 });
 
 /**
