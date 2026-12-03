@@ -1,4 +1,4 @@
-// Stage clears pay gold (user 2026-12-03), and from the king's 5th paid visit fresh weapons come at +15.
+// Stage clears pay gold (user 2026-12-03), and from the king's 5th paid visit fresh weapons come at +10.
 import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/config/stages';
 import { roundGold } from '../src/config/economy';
@@ -24,22 +24,22 @@ describe('stage gold', () => {
   });
 });
 
-describe('fresh weapons at +15 from the king\'s 5th visit', () => {
+describe('fresh weapons at +10 from the king\'s 5th visit', () => {
   const paid = (n: number): GameState => ({ ...runWith([]), godHammer: { rentsPaid: n, charges: 0, armed: false, counted: [] } }) as GameState;
 
-  it('+0 before, +15 from then on', () => {
-    expect(KING_GRADE).toEqual({ fromVisit: 5, level: 15 });
+  it('+0 before, +10 from then on', () => {
+    expect(KING_GRADE).toEqual({ fromVisit: 5, level: 10 });
     expect(freshLevel(paid(4))).toBe(0);
-    expect(freshLevel(paid(5))).toBe(15);
+    expect(freshLevel(paid(5))).toBe(10);
   });
 
   it('the morning delivery and the forge button both give them', () => {
     const g = grantDaily({ ...paid(5), grantedDays: [] });
     expect(g.granted.length).toBeGreaterThan(0);
-    for (const w of g.granted) if (!w.special) expect(w.level).toBe(15);
+    for (const w of g.granted) if (!w.special) expect(w.level).toBe(10);
     const before = grantDaily({ ...paid(4), grantedDays: [] });
     for (const w of before.granted) if (!w.special) expect(w.level).toBe(0);
     const b = buyWeapon({ ...paid(5), gold: 1e9, phase: 'day' });
-    if (b.ok) expect(b.weapon.level).toBe(15);
+    if (b.ok) expect(b.weapon.level).toBe(10);
   });
 });

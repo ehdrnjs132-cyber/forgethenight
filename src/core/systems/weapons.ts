@@ -31,9 +31,9 @@ export function isLastWeapon(state: GameState, id: string): boolean {
 
 /**
  * From the king's 5th paid visit the forge's fresh weapons (the morning delivery and the forge button) come
- * already at +15 (user 2026-12-03: "왕의 5번째 방문부터는 기본 무기 +15 지급").
+ * already at +10 (user 2026-12-03: "왕의 5번째 방문부터는 기본 무기 +15 지급", then "+10으로 낮춰줘").
  */
-export const KING_GRADE = { fromVisit: 5, level: 15 };
+export const KING_GRADE = { fromVisit: 5, level: 10 };
 
 /** The level a fresh weapon starts at in this run. */
 export function freshLevel(state: GameState): number {
