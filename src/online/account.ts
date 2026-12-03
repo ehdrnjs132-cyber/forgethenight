@@ -132,6 +132,8 @@ const creds = () => (saved ? { uid: saved.uid, token: saved.token } : {});
 export interface Gift {
   id: string;
   godHammer?: number;
+  /** Gold for the current run (2026-12-03). */
+  gold?: number;
   note?: string;
 }
 

@@ -85,7 +85,7 @@ export type Action =
   /** Online duel settled by the server: the bet won (+) or lost (−). */
   | { type: 'DUEL_GOLD'; delta: number }
   /** A gift from the server (server/gifts.js): 신의 망치 charges into this run, once per id. */
-  | { type: 'GIFT'; id: string; godHammer?: number };
+  | { type: 'GIFT'; id: string; godHammer?: number; gold?: number };
 
 export type ActionResult =
   | { type: 'enhanced'; result: EnhanceResult }
@@ -432,7 +432,8 @@ export class GameCore {
         const g = godHammer(this.state);
         this.records = { ...this.records, gifts: [...taken, action.id] };
         this.save.saveRecords(this.records);
-        if (n > 0) this.commit({ ...this.state, godHammer: { ...g, charges: g.charges + n } });
+        const gold = Math.max(0, Math.min(1e13, Math.floor(action.gold ?? 0)));
+        if (n > 0 || gold > 0) this.commit({ ...this.state, gold: this.state.gold + gold, godHammer: n > 0 ? { ...g, charges: g.charges + n } : this.state.godHammer });
         this.emit('changed', this.state);
         return { type: 'ok' };
       }

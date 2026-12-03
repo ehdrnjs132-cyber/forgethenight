@@ -14,7 +14,7 @@ export async function deliverGifts(core: GameCore): Promise<void> {
     for (const g of gifts) {
       const before = core.records.gifts ?? [];
       if (!before.includes(g.id)) {
-        core.dispatch({ type: 'GIFT', id: g.id, godHammer: g.godHammer });
+        core.dispatch({ type: 'GIFT', id: g.id, godHammer: g.godHammer, gold: g.gold });
         showNotice(g);
       }
       // taken (now or on an earlier visit whose claim did not reach the server): claimed
@@ -36,7 +36,10 @@ function showNotice(g: Gift) {
   title.textContent = t('🎁 선물이 도착했습니다');
   title.style.cssText = 'color:#ffe2a0;font-size:20px;font-weight:900;margin-bottom:6px';
   const what = document.createElement('div');
-  if (g.godHammer) what.textContent = t(`⚡ 신의 망치 ×${g.godHammer}`);
+  const parts: string[] = [];
+  if (g.godHammer) parts.push(t(`⚡ 신의 망치 ×${g.godHammer}`));
+  if (g.gold) parts.push(`💰 +${g.gold.toLocaleString()}G`);
+  what.textContent = parts.join('  ·  ');
   const note = document.createElement('div');
   if (g.note) note.textContent = t(g.note);
   note.style.cssText = 'color:#c9bfae;font-size:14px;font-weight:400;margin-top:6px';
