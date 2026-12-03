@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-03 14:59',
+    title: '새 스킬트리',
+    items: ['스킬트리가 모루에서 위로 펼쳐지는 부채꼴로 바뀌었습니다 · 왼쪽 체력, 가운데 확률, 오른쪽 속도', '밤하늘 배경과 라인별 문양을 새로 그렸습니다'],
+  },
+  {
     at: '2026-12-03 14:52',
     title: '스킬트리 정리 · 역행석',
     items: [

@@ -36,10 +36,12 @@ const INNER_R = RING_PX.first - 40;
 const SMALL = 13;
 const BIG = 24;
 const ROOT = 40;
-// three lines since 2026-12-03 (골드 and 보험 removed): each sector spans 120°
-const SECTOR_HALF = 60;
+// three lines fanned upward since 2026-12-03 (골드 and 보험 removed): each sector spans 60° of the upper half
+const SECTOR_HALF = 30;
+/** The fan: from the anvil (at 0, 0) up and out to DISC_R; its middle sits this far above the anvil. */
+const FAN_MID_Y = -(DISC_R + 300) / 2;
 
-const FIT = Math.min(MAP_W, MAP_BOTTOM - MAP_TOP) / (DISC_R * 2 + 40);
+const FIT = Math.min(MAP_W / (DISC_R * 2 + 300), (MAP_BOTTOM - MAP_TOP) / (DISC_R + 420));
 const ZOOM = { min: FIT, max: 1.4 };
 
 const BLOCK_TEXT: Record<NodeBuyBlock, string> = {
@@ -90,6 +92,14 @@ export class SkillScene extends Phaser.Scene {
     super('Skills');
   }
 
+  preload() {
+    // the fan's sky and the emblems (Higgsfield, 2026-12-03), loaded the first time the tree opens
+    for (const k of ['bg', 'odds', 'speed', 'stamina', 'anvil']) {
+      const key = `art-skill_${k}`;
+      if (!this.textures.exists(key)) this.load.image(key, `assets/skill/${k}.jpg`);
+    }
+  }
+
   create(data: SkillData = {}) {
     // no music of its own: the track that was playing goes on (user 2026-11-30)
     this.core = this.registry.get('core') as GameCore;
@@ -102,19 +112,25 @@ export class SkillScene extends Phaser.Scene {
     const open = TREE.filter((n) => n.id !== 'root' && nodeVisible(this.core.state, n) && !ownsNode(this.core.state, n.id)).sort((a, b) => nodeCost(this.core.state, a.id) - nodeCost(this.core.state, b.id));
     this.selected = open[0]?.id ?? 'root';
 
-    // night sky behind the disc
+    // night sky behind the fan (Higgsfield, 2026-12-03), else a drawn one
     const bg = this.add.graphics();
     bg.fillGradientStyle(0x05060c, 0x05060c, 0x120a10, 0x120a10, 1).fillRect(0, 0, W, H);
-    const rnd = new Phaser.Math.RandomDataGenerator(['forge-stars']);
-    for (let i = 0; i < 160; i++) {
-      bg.fillStyle(0xffffff, rnd.realInRange(0.06, 0.35));
-      bg.fillCircle(rnd.between(0, W), rnd.between(0, H), rnd.realInRange(0.5, 1.4));
+    if (this.textures.exists('art-skill_bg')) {
+      const sky = this.add.image(MAP_CX, (MAP_TOP + MAP_BOTTOM) / 2, 'art-skill_bg');
+      sky.setScale(Math.max(MAP_W / sky.width, (MAP_BOTTOM - MAP_TOP) / sky.height)).setAlpha(0.9);
+    } else {
+      const rnd = new Phaser.Math.RandomDataGenerator(['forge-stars']);
+      for (let i = 0; i < 160; i++) {
+        bg.fillStyle(0xffffff, rnd.realInRange(0.06, 0.35));
+        bg.fillCircle(rnd.between(0, W), rnd.between(0, H), rnd.realInRange(0.5, 1.4));
+      }
     }
 
     // open close enough to read the stars (the disc doubled on 2026-11-27), on the star to buy next
     this.zoom = Math.max(FIT, PORTRAIT ? 0.72 : 0.6);
     const focus = TREE_BY_ID[this.selected];
-    this.map = this.add.container(MAP_CX - focus.x * this.zoom, MAP_CY - focus.y * this.zoom).setScale(this.zoom);
+    // the fan grows upward from the anvil, so the star in focus sits a little below the middle (less empty sky under it)
+    this.map = this.add.container(MAP_CX - focus.x * this.zoom, MAP_CY + (MAP_BOTTOM - MAP_TOP) * 0.18 - focus.y * this.zoom).setScale(this.zoom);
     this.drawDisc();
     this.links = this.add.graphics();
     this.map.add(this.links);
@@ -247,47 +263,72 @@ export class SkillScene extends Phaser.Scene {
     for (const v of this.views) if (this.buyable.has(v.node.id)) v.g.setAlpha(0.75 + 0.25 * a);
   }
 
-  /** The stone disc: rings, five sector walls, faint sector colour and the sector names. */
+  /**
+   * The fan of stars (2026-12-03, user: "스킬트리 좀 더 멋있게 … 3갈래 방향"): thin glowing arcs every few rings
+   * across the upper half, faint walls between the three lines, each line's emblem and name at its top, and the
+   * anvil's emblem at the root. Emblems are Higgsfield line art on black, drawn with an ADD blend.
+   */
   private drawDisc() {
     const g = this.add.graphics();
     this.map.add(g);
-    // stone face with a darker rim
-    g.fillStyle(0x0d0b10, 1).fillCircle(0, 0, DISC_R + 26);
-    g.fillStyle(0x1a1620, 1).fillCircle(0, 0, DISC_R);
-    g.fillStyle(0x15121a, 1).fillCircle(0, 0, DISC_R * 0.72);
-    g.lineStyle(10, 0x2a2430, 1).strokeCircle(0, 0, DISC_R + 13);
-    g.lineStyle(2, 0x4a3f52, 1).strokeCircle(0, 0, DISC_R);
-    g.lineStyle(2, 0x3a3242, 1).strokeCircle(0, 0, DISC_R * 0.72);
-    // faint colour per sector
+    const A0 = Math.PI; // left end of the fan
+    const A1 = Math.PI * 2; // right end
+    // a dark half-disc so the sky stays behind the stars
+    g.fillStyle(0x07060d, 0.55).slice(0, 0, DISC_R + 30, A0, A1, false).fillPath();
+    // faint colour per line
     for (const dir of ACTIVE_DIRS) {
       const c = SECTOR_DEG[dir];
-      g.fillStyle(DIRECTION_INFO[dir].color, 0.05);
-      g.slice(0, 0, DISC_R - 4, Phaser.Math.DegToRad(c - SECTOR_HALF + 1), Phaser.Math.DegToRad(c + SECTOR_HALF - 1), false);
+      g.fillStyle(DIRECTION_INFO[dir].color, 0.045);
+      g.slice(0, 0, DISC_R, Phaser.Math.DegToRad(c - SECTOR_HALF + 1), Phaser.Math.DegToRad(c + SECTOR_HALF - 1), false);
       g.fillPath();
     }
-    // sector walls with a small ornament at each end
+    // concentric arcs: a bright one every six rings, faint ones between
+    const rings = Math.ceil((DISC_R - INNER_R) / RING_PX.step);
+    for (let i = 0; i <= rings; i++) {
+      const r = INNER_R + i * RING_PX.step;
+      if (r > DISC_R) break;
+      const major = i % 6 === 0;
+      g.lineStyle(major ? 2.5 : 1, major ? 0xcfc6ff : 0x8a82b0, major ? 0.32 : 0.1);
+      g.beginPath().arc(0, 0, r, A0, A1, false).strokePath();
+    }
+    g.lineStyle(3, 0xe8deff, 0.45).beginPath().arc(0, 0, DISC_R, A0, A1, false).strokePath();
+    // walls between the lines (and the fan's two edges), fading outward
+    const walls = [-180, ...ACTIVE_DIRS.map((d) => SECTOR_DEG[d] + SECTOR_HALF)];
+    for (const deg of walls) {
+      const a = Phaser.Math.DegToRad(deg);
+      const [c, sn] = [Math.cos(a), Math.sin(a)];
+      g.lineStyle(2, 0xcfc6ff, 0.22).lineBetween(c * INNER_R, sn * INNER_R, c * DISC_R, sn * DISC_R);
+    }
+    // the base line under the fan
+    g.lineStyle(2, 0xcfc6ff, 0.28).lineBetween(-DISC_R, 0, -INNER_R, 0).lineBetween(INNER_R, 0, DISC_R, 0);
+    // each line's emblem and name just outside its arc
     for (const dir of ACTIVE_DIRS) {
-      const a = Phaser.Math.DegToRad(SECTOR_DEG[dir] + SECTOR_HALF);
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      g.lineStyle(6, 0x0d0b10, 1).lineBetween(c * INNER_R, s * INNER_R, c * DISC_R, s * DISC_R);
-      g.lineStyle(2, 0x4a3f52, 1).lineBetween(c * INNER_R, s * INNER_R, c * DISC_R, s * DISC_R);
-      for (const r of [DISC_R, DISC_R * 0.72]) {
-        const [x, y] = [c * r, s * r];
-        g.fillStyle(0x6a5a44, 1).fillPoints([new Phaser.Math.Vector2(x + c * 12, y + s * 12), new Phaser.Math.Vector2(x - s * 7, y + c * 7), new Phaser.Math.Vector2(x - c * 12, y - s * 12), new Phaser.Math.Vector2(x + s * 7, y - c * 7)], true);
-      }
       const d = DIRECTION_INFO[dir];
       const ca = Phaser.Math.DegToRad(SECTOR_DEG[dir]);
-      this.map.add(label(this, Math.cos(ca) * (DISC_R + 2), Math.sin(ca) * (DISC_R + 2), `${d.arrow} ${d.name}`, 30, d.color, { weight: 900, origin: [0.5, 0.5] }).setStroke('#0d0b10', 8).setAlpha(0.85));
+      const [x, y] = [Math.cos(ca) * (DISC_R + 170), Math.sin(ca) * (DISC_R + 170)];
+      const key = `art-skill_${dir}`;
+      if (this.textures.exists(key)) {
+        const em = this.add.image(x, y - 60, key).setBlendMode(Phaser.BlendModes.ADD);
+        em.setScale(340 / em.width);
+        this.map.add(em);
+        this.tweens.add({ targets: em, alpha: { from: 0.75, to: 1 }, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+      this.map.add(label(this, x, y + 110, d.name, 72, d.color, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#05060c', 8));
     }
-    // the anvil's ring
-    g.fillStyle(0x0d0b10, 1).fillCircle(0, 0, INNER_R);
-    g.lineStyle(3, 0x6a5a44, 1).strokeCircle(0, 0, INNER_R);
-    // dust of tiny stars on the stone
+    // the anvil at the root
+    g.fillStyle(0x07060d, 1).fillCircle(0, 0, INNER_R);
+    g.lineStyle(3, 0xe8c27a, 0.8).strokeCircle(0, 0, INNER_R);
+    if (this.textures.exists('art-skill_anvil')) {
+      const em = this.add.image(0, 0, 'art-skill_anvil').setBlendMode(Phaser.BlendModes.ADD);
+      em.setScale((INNER_R * 2.6) / em.width).setAlpha(0.55);
+      this.map.add(em);
+    }
+    // dust of tiny stars across the fan
     const rnd = new Phaser.Math.RandomDataGenerator(['disc-dust']);
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 220; i++) {
       const r = rnd.realInRange(INNER_R + 10, DISC_R - 10);
-      const a = rnd.realInRange(0, Math.PI * 2);
-      g.fillStyle(0xd8cfff, rnd.realInRange(0.05, 0.22)).fillCircle(Math.cos(a) * r, Math.sin(a) * r, rnd.realInRange(0.8, 2));
+      const an = rnd.realInRange(A0, A1);
+      g.fillStyle(0xd8cfff, rnd.realInRange(0.05, 0.22)).fillCircle(Math.cos(an) * r, Math.sin(an) * r, rnd.realInRange(0.8, 2));
     }
   }
 
@@ -312,7 +353,7 @@ export class SkillScene extends Phaser.Scene {
     const wy = (py - this.map.y) / this.zoom;
     this.zoom = nz;
     const tx = home ? MAP_CX : px - wx * nz;
-    const ty = home ? MAP_CY : py - wy * nz;
+    const ty = home ? MAP_CY - FAN_MID_Y * nz : py - wy * nz;
     this.tweens.killTweensOf(this.map);
     this.tweens.add({ targets: this.map, x: tx, y: ty, scale: nz, duration: 180, ease: 'Cubic.easeOut', onComplete: () => this.refresh() });
   }

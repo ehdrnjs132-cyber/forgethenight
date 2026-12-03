@@ -166,8 +166,12 @@ export const DIRECTION_INFO: Record<Direction, { name: string; color: number; ar
 };
 
 /** Sector centres on the disc (degrees, 0 = right, clockwise because y points down). */
-// three lines since 2026-12-03 (골드 and 보험 removed): 120° apart; the two old entries stay for the types only
-export const SECTOR_DEG: Record<Direction, number> = { odds: -90, speed: 30, stamina: 150, gold: 0, insure: 0 };
+// three lines since 2026-12-03 (골드 and 보험 removed), fanned upward from the anvil like a skill constellation
+// (user: "체력 속도 확률 3갈래 방향"): 체력 left, 확률 straight up, 속도 right, 60° apart. The two old entries
+// stay for the types only.
+export const SECTOR_DEG: Record<Direction, number> = { odds: -90, speed: -30, stamina: -150, gold: 0, insure: 0 };
+/** A line's stars spread over this share of their angle, so the three 60° sectors keep a gap between them. */
+export const FAN_SQUEEZE = 0.9;
 /**
  * Distance of ring 1 from the anvil, and between rings, in px. Twice as many rings since 2026-11-27 (a star
  * was added between every two), so the step is tighter.
@@ -322,7 +326,7 @@ const EARLY: Record<Direction, Notable[]> = {
 function sector(dir: Direction, specs: readonly Spec[]): TreeNode[] {
   const place = (id: string, ring: number, ang: number, s: Minor | Notable, from: string): TreeNode => {
     const major = !Array.isArray(s);
-    const rad = ((SECTOR_DEG[dir] + ang) * Math.PI) / 180;
+    const rad = ((SECTOR_DEG[dir] + ang * FAN_SQUEEZE) * Math.PI) / 180;
     const r = RING_PX.first + (ring - 1) * RING_PX.step;
     const [name, desc, apply] = major ? [(s as Notable).name, (s as Notable).desc, (s as Notable).apply] : (s as Minor);
     return { id, dir, x: Math.round(Math.cos(rad) * r), y: Math.round(Math.sin(rad) * r), ring, major, name, desc, apply, from };
