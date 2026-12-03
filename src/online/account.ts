@@ -140,7 +140,8 @@ export interface Gift {
 /** Gifts waiting for the signed-in player (none when signed out or offline). */
 export async function fetchGifts(): Promise<Gift[]> {
   if (!saved) return [];
-  const r = await call<{ gifts: Gift[] }>('/api/gifts', creds());
+  // caps: what this build can take, so the server never hands a gold gift to a game that would drop it
+  const r = await call<{ gifts: Gift[] }>('/api/gifts', { ...creds(), caps: ['gold'] });
   return Array.isArray(r.gifts) ? r.gifts : [];
 }
 

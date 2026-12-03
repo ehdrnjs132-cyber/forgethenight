@@ -17,4 +17,6 @@ export const GIFTS = [
   // 2026-12-03 (user: "철정에게 300억 주고 헹구르르미에게 30만 원 줘")
   { id: 'chuljeong-gold-2026-12-03', uid: '06f1cc443e8c4d8e', gold: 30_000_000_000, note: '운영자가 보낸 선물입니다.' },
   { id: 'hengurrrumi-gold-2026-12-03', uid: '8f9a96b5c7441982', gold: 300_000, note: '운영자가 보낸 선물입니다.' },
+  // the first one was claimed by a game from before gold gifts and the gold was lost: sent again
+  { id: 'hengurrrumi-gold-2026-12-03-b', uid: '8f9a96b5c7441982', gold: 300_000, note: '운영자가 보낸 선물입니다.' },
 ];

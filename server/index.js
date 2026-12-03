@@ -330,7 +330,9 @@ app.post('/api/gifts', (req, res) => {
   const u = auth(req.body);
   if (!u) return res.status(401).json({ ok: false, error: 'auth' });
   const claimed = new Set(u.giftsClaimed || []);
-  res.json({ ok: true, gifts: GIFTS.filter((g) => g.uid === u.uid && !claimed.has(g.id)).map(({ uid: _u, ...g }) => g) });
+  // a gold gift only to a game that can take gold (2026-12-03: an older open game claimed one and dropped the gold)
+  const caps = new Set(Array.isArray(req.body?.caps) ? req.body.caps : []);
+  res.json({ ok: true, gifts: GIFTS.filter((g) => g.uid === u.uid && !claimed.has(g.id) && (!g.gold || caps.has('gold'))).map(({ uid: _u, ...g }) => g) });
 });
 
 /** The game took the gift into its save: it is not handed out again. */
