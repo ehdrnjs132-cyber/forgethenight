@@ -6,6 +6,7 @@ import { applyPerks } from '../../config/rentPerks';
 import { consume, itemCount } from './economy';
 import { godHammerCap } from './godHammer';
 import { WEALTH, roundGold } from '../../config/economy';
+import { heroOf, statEffect } from '../../config/heroes';
 
 export function ownsNode(state: GameState, id: string): boolean {
   return id === 'root' || (state.treeNodes ?? []).includes(id);
@@ -82,6 +83,12 @@ export function treeEffects(state: GameState): TreeEffects {
   const e = baseEffects();
   for (const n of TREE) if (n.id !== 'root' && ownsNode(state, n.id)) n.apply(e);
   applyPerks(e, state.perks); // 왕의 하사품 add onto the same effects (2026-11-27)
+  // the chosen character: her 체력 stat and her special ability (2026-12-03)
+  if (state.hero) {
+    const h = heroOf(state);
+    e.staminaMax += statEffect('grit', h.stats.grit);
+    h.special.apply(e);
+  }
   return e;
 }
 

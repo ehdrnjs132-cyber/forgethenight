@@ -1,5 +1,5 @@
 // EnhancementSystem (§6). Decides outcomes only; presentation is separate (§6.4).
-import { heroOf } from '../../config/heroes';
+import { heroMods, heroOf } from '../../config/heroes';
 import { DESTROY_FLOOR, ENHANCE_TABLE, OUTCOMES, OUTCOME_INFO, type EnhanceRow, type Outcome } from '../../config/enhancement';
 import { MAX_LEVEL } from '../../config/weapons';
 import { appearanceStage, milestoneCrossed, type Milestone } from '../../config/appearance';
@@ -41,9 +41,9 @@ export function collectEnhanceMods(state: GameState, weapon: Weapon, rhythm = fa
     ...(success ? { success } : {}),
     ...(destroy ? { destroy } : {}),
   };
-  // the character's own touch (2026-11-30): 루비 성공, 유미(id sera) 대성공, 미오 파괴·하락, 레이 대성공·하락
+  // the character's stats (2026-12-03: 솜씨·행운·신중·침착 bars, config/heroes.ts)
   // (only once chosen: runs from before the choice keep their odds)
-  const hm = state.hero ? heroOf(state).mods : {};
+  const hm: Partial<ReturnType<typeof heroMods>> = state.hero ? heroMods(heroOf(state)) : {};
   if (hm.great) mods.great = (mods.great ?? 0) + hm.great;
   if (hm.success) mods.success = (mods.success ?? 0) + hm.success;
   if (hm.down) mods.down = (mods.down ?? 0) + hm.down;

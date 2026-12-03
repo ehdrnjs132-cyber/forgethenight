@@ -1,21 +1,46 @@
-// Playable characters (2026-11-30): each shifts the enhancement odds a little, once chosen.
+// Playable characters (2026-11-30): each shifts the enhancement odds, once chosen. Since 2026-12-03 they have a
+// five-stat sheet (sum 25, 5 = plain) and one special ability each (user: "폴아웃처럼 … 특별 능력 하나씩").
 import { describe, expect, it } from 'vitest';
-import { HEROES, needsHeroChoice } from '../src/config/heroes';
+import { HEROES, STATS, heroMods, needsHeroChoice, statEffect } from '../src/config/heroes';
+import { STAMINA } from '../src/config/skillTree';
 import { collectEnhanceMods, effectiveRow } from '../src/core/systems/enhancement';
+import { treeEffects } from '../src/core/systems/skillTree';
+import { staminaMax } from '../src/core/systems/forgeSkills';
 import { runWith } from './helpers';
 
 describe('heroes', () => {
-  it('three to pick from, each with a different touch', () => {
+  it('four to pick from, every sheet worth the same 25 points, no two alike', () => {
     expect(HEROES.map((h) => h.id)).toEqual(['ruby', 'sera', 'mio', 'rei']);
+    for (const h of HEROES) {
+      expect(STATS.reduce((a, st) => a + h.stats[st.id], 0)).toBe(25);
+      for (const st of STATS) expect(h.stats[st.id]).toBeGreaterThanOrEqual(1);
+    }
+    expect(new Set(HEROES.map((h) => JSON.stringify(h.stats))).size).toBe(4);
+    expect(new Set(HEROES.map((h) => h.special.name)).size).toBe(4);
+  });
+
+  it('the stats move the odds: 루비 success, 유미 great, 미오 destroy, and so on', () => {
     const s = runWith([{ level: 5 }]);
     const row = (hero?: 'ruby' | 'sera' | 'mio' | 'rei') => effectiveRow(5, collectEnhanceMods({ ...s, hero }, s.weapons[0]));
     const base = row();
     expect(row('ruby').success).toBeCloseTo(base.success + 3);
     expect(row('sera').great).toBeCloseTo(base.great + 2);
-    expect(row('rei').great).toBeCloseTo(base.great + 1);
+    expect(row('mio').destroy).toBeLessThan(base.destroy);
     expect(row('rei').down).toBeLessThan(base.down);
-    expect(row('mio').down).toBeCloseTo(base.down - 1);
-    expect(row('mio').destroy).toBeLessThanOrEqual(base.destroy);
+    expect(heroMods(HEROES[0])).toEqual({ success: 3, great: -0.5, destroy: 0.4, down: 0.5 });
+  });
+
+  it('체력 changes the maximum stamina; each special lands in the effects', () => {
+    const s = runWith([{ level: 5 }]);
+    const ef = (hero: 'ruby' | 'sera' | 'mio' | 'rei') => treeEffects({ ...s, hero });
+    expect(staminaMax({ ...s, hero: 'rei' })).toBe(STAMINA.max + statEffect('grit', 6));
+    expect(staminaMax({ ...s, hero: 'mio' })).toBe(STAMINA.max + statEffect('grit', 3));
+    expect(ef('ruby').comboFree).toBe(true);
+    expect(ef('sera').saleDouble).toBe(treeEffects(s).saleDouble + 15);
+    expect(ef('mio').secondChance).toBe(treeEffects(s).secondChance + 1);
+    expect(ef('rei').secondWind).toBe(treeEffects(s).secondWind + 50);
+    // no hero chosen (an old run): nothing changes
+    expect(treeEffects(s).comboFree).toBe(false);
   });
 
   it('a brand-new run asks; a run under way (or already chosen) does not', () => {

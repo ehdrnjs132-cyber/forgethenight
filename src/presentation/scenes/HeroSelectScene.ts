@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
-import { HEROES, type HeroId } from '../../config/heroes';
+import { HEROES, HERO_BY_ID, STATS, statText, type HeroId } from '../../config/heroes';
 import { C, H, W, label } from '../theme';
 import { Button } from '../ui/button';
 import { Sfx } from '../audio/sfx';
@@ -18,6 +18,8 @@ export interface HeroSelectData {
 export class HeroSelectScene extends Phaser.Scene {
   private picked: HeroId = 'ruby';
   private cards: { id: HeroId; root: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics }[] = [];
+  private sheet = { x: 0, y: 0, w: 0, h: 0, big: 1 };
+  private sheetLayer: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('HeroSelect');
@@ -29,6 +31,7 @@ export class HeroSelectScene extends Phaser.Scene {
     bindMusic(this, 'BGM-01', 'AMB-01');
     this.cards = [];
     this.picked = 'ruby';
+    this.sheetLayer = null;
 
     // the forge behind, dimmed
     const bgKey = PORTRAIT && this.textures.exists('art-forge_bg_portrait') ? 'art-forge_bg_portrait' : 'art-forge_bg';
@@ -40,45 +43,35 @@ export class HeroSelectScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400, 0, 0, 0);
 
     const big = PORTRAIT ? 1.15 : 1;
-    // four cards (2026-12-01, 레이): a 2 × 2 grid on phones, one row on wide screens; the button below,
-    // everything centred on tall phones
-    const cols = PORTRAIT ? 2 : 4;
-    const rows = Math.ceil(HEROES.length / cols);
-    const gap = PORTRAIT ? 16 : 20;
-    const ch = PORTRAIT ? Math.min(500, Math.round((H - 440) / 2)) : 470;
-    const gridH = rows * ch + (rows - 1) * gap;
-    const top = PORTRAIT ? Math.max(190, Math.round((H - gridH - 170) / 2) + 40) : 132;
-    label(this, W / 2, PORTRAIT ? top - 100 : 60, '누구와 함께 대장간을 지킬까?', 34 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7);
-    label(this, W / 2, PORTRAIT ? top - 50 : 98, '견습생마다 강화 확률이 조금씩 다릅니다 · 이번 판 내내 함께합니다', 16 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 });
+    // a character sheet (2026-12-03, user: "폴아웃처럼 캐릭터별로 확률을 막대로"): four portraits to pick from on
+    // top, and the picked one's five stats as bars of ten pips, her special ability, and the start button below
+    const gap = PORTRAIT ? 12 : 18;
+    const cols = 4;
+    const cw = PORTRAIT ? (W - 32 - gap * (cols - 1)) / cols : 230;
+    const ch = PORTRAIT ? 300 : 248;
+    // phones: the cards, the sheet and the button as one block, centred in the tall screen
+    const sheetH = PORTRAIT ? 80 + 5 * 52 + 10 + 110 + 24 : 226;
+    const top = PORTRAIT ? Math.max(170, Math.round((H - (ch + 26 + sheetH + 120)) / 2) + 40) : 118;
+    label(this, W / 2, PORTRAIT ? top - 90 : 46, '누구와 함께 대장간을 지킬까?', 34 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 7);
+    label(this, W / 2, PORTRAIT ? top - 44 : 84, '견습생마다 능력치와 특별 능력이 다릅니다 · 이번 판 내내 함께합니다', 16 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 });
 
-    const cw = PORTRAIT ? (W - 32 - gap * (cols - 1)) / cols : 280;
     const x0 = W / 2 - (cw * cols + gap * (cols - 1)) / 2;
     HEROES.forEach((h, i) => {
-      const cx = x0 + cw / 2 + (i % cols) * (cw + gap);
-      const root = this.add.container(cx, top + ch / 2 + Math.floor(i / cols) * (ch + gap));
-      const plate = skinBox(this, 'panel', 0, 0, cw, ch, 26);
+      const cx = x0 + cw / 2 + i * (cw + gap);
+      const root = this.add.container(cx, top + ch / 2);
+      const plate = skinBox(this, 'panel', 0, 0, cw, ch, 22);
       plate?.setTint(0x6e5238);
       const frame = this.add.graphics();
       root.add([...(plate ? [plate] : []), frame]);
-      // her own portrait (each in her own pose and mood, 2026-12-01); the duel picture as a fallback
       const card = `art-hero_card${h.suffix}`;
       const key = this.textures.exists(card) ? card : `art-hero_fist${h.suffix}`;
-      let picBottom = -ch / 2 + 18 + ch * 0.5;
       if (this.textures.exists(key)) {
-        const img = this.add.image(0, -ch / 2 + 18, key).setOrigin(0.5, 0);
-        img.setScale(Math.min((cw - 16) / img.width, (ch * (PORTRAIT ? 0.52 : 0.6)) / img.height));
+        const img = this.add.image(0, -ch / 2 + 12, key).setOrigin(0.5, 0);
+        img.setScale(Math.min((cw - 12) / img.width, (ch - 70) / img.height));
         root.add(img);
-        picBottom = img.y + img.displayHeight;
-        this.tweens.add({ targets: img, y: img.y - 6, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: img, y: img.y - 5, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
-      const ny = picBottom + 36 * big;
-      root.add(label(this, 0, ny, h.name, 30 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6));
-      root.add(label(this, 0, ny + 38 * big, h.title, 15 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: cw - 20 }));
-      // the ability, on a little gold pill
-      const ab = label(this, 0, ny + 84 * big, h.ability, 15 * big, 0x2a1606, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: cw - 36 });
-      const pill = this.add.graphics();
-      pill.fillStyle(0xf0c25a, 1).fillRoundedRect(-cw / 2 + 12, ab.y - ab.height / 2 - 8, cw - 24, ab.height + 16, 12);
-      root.add([pill, ab]);
+      root.add(label(this, 0, ch / 2 - 30, h.name, 26 * big, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 6));
       const hit = this.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true });
       hit.on('pointerup', () => {
         sfx.click();
@@ -87,10 +80,16 @@ export class HeroSelectScene extends Phaser.Scene {
       root.add(hit);
       this.cards.push({ id: h.id, root, frame });
     });
+
+    // the sheet
+    const sw = PORTRAIT ? W - 32 : 960;
+    const sy = top + ch + (PORTRAIT ? 26 : 20);
+    const sh = sheetH;
+    this.sheet = { x: W / 2 - sw / 2, y: sy, w: sw, h: sh, big };
     this.pick('ruby', cw, ch);
 
-    const by = PORTRAIT ? top + gridH + 80 : top + gridH + 60;
-    new Button(this, W / 2, by, PORTRAIT ? 460 : 380, PORTRAIT ? 92 : 64, '이 견습생으로 시작', {
+    const by = PORTRAIT ? sy + sh + 66 : sy + sh + 36;
+    new Button(this, W / 2, by, PORTRAIT ? 460 : 380, PORTRAIT ? 92 : 60, '이 견습생으로 시작', {
       variant: 'gold',
       size: PORTRAIT ? 32 : 26,
       onClick: () => {
@@ -103,15 +102,68 @@ export class HeroSelectScene extends Phaser.Scene {
     });
   }
 
-  /** The chosen card glows and lifts; the others settle back. */
+  /** The chosen card glows and lifts; the others settle back; the sheet shows her stats. */
   private pick(id: HeroId, cw: number, ch: number) {
     this.picked = id;
     for (const c of this.cards) {
       const on = c.id === id;
       c.frame.clear();
-      if (on) c.frame.lineStyle(6, C.goldHi, 1).strokeRoundedRect(-cw / 2 - 3, -ch / 2 - 3, cw + 6, ch + 6, 26);
+      if (on) c.frame.lineStyle(5, C.goldHi, 1).strokeRoundedRect(-cw / 2 - 3, -ch / 2 - 3, cw + 6, ch + 6, 22);
       this.tweens.killTweensOf(c.root);
-      this.tweens.add({ targets: c.root, scale: on ? 1.04 : 0.96, alpha: on ? 1 : 0.72, duration: 200, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: c.root, scale: on ? 1.04 : 0.94, alpha: on ? 1 : 0.6, duration: 200, ease: 'Back.easeOut' });
     }
+    this.drawSheet(HERO_BY_ID[id]);
+  }
+
+  /** Name and title, five stat bars (ten pips each) with what they do, and the special ability. */
+  private drawSheet(h: (typeof HEROES)[number]) {
+    this.sheetLayer?.destroy();
+    const { x, y, w, h: sh, big } = this.sheet;
+    const L = this.add.container(0, 0);
+    this.sheetLayer = L;
+    const bg = this.add.graphics();
+    bg.fillStyle(0x0d0906, 0.9).fillRoundedRect(x, y, w, sh, 16);
+    bg.lineStyle(2, 0x8a6430, 1).strokeRoundedRect(x, y, w, sh, 16);
+    L.add(bg);
+    const pad = 22;
+    L.add(label(this, x + pad, y + 30, `${h.name}  ·  ${h.title}`, 22 * big, C.goldHi, { weight: 900, origin: [0, 0.5] }));
+    // stats on the left (portrait: full width), the special on the right (portrait: under them)
+    const statsW = PORTRAIT ? w - pad * 2 : w * 0.6;
+    const rowH = PORTRAIT ? 52 : 32;
+    const r0 = y + (PORTRAIT ? 80 : 62);
+    const nameW = PORTRAIT ? 80 : 70;
+    const fxW = PORTRAIT ? 190 : 150;
+    const pipsW = statsW - nameW - fxW - 16;
+    const pip = (pipsW - 9 * 4) / 10;
+    STATS.forEach((st, i) => {
+      const v = h.stats[st.id];
+      const ry = r0 + i * rowH;
+      L.add(label(this, x + pad, ry, st.name, 18 * big, C.text, { weight: 900, origin: [0, 0.5] }));
+      const g = this.add.graphics();
+      for (let k = 0; k < 10; k++) {
+        const px = x + pad + nameW + k * (pip + 4);
+        const on = k < v;
+        g.fillStyle(on ? (v > 5 ? 0xf0c25a : v < 5 ? 0xb0663a : 0xd8c59a) : 0x2a2018, 1).fillRoundedRect(px, ry - 9, pip, 18, 4);
+      }
+      L.add(g);
+      const fx = statText(st.id, v);
+      // care and calm print the change to destroy / down: a minus there is good
+      const col = fx === '±0' ? C.mute : (st.id === 'care' || st.id === 'calm' ? fx.startsWith('−') : fx.startsWith('+')) ? 0x8fe07a : 0xe07a5a;
+      L.add(label(this, x + pad + nameW + pipsW + 12, ry, `${st.what} ${fx}`, 14 * big, col, { weight: 900, origin: [0, 0.5] }));
+    });
+    // the special ability
+    const spX = PORTRAIT ? x + pad : x + w * 0.62;
+    const spY = PORTRAIT ? r0 + STATS.length * rowH + 10 : y + 62;
+    const spW = PORTRAIT ? w - pad * 2 : w * 0.38 - pad;
+    const spH = PORTRAIT ? 110 : sh - 84;
+    const box = this.add.graphics();
+    box.fillStyle(0x2a1606, 1).fillRoundedRect(spX, spY, spW, spH, 12);
+    box.lineStyle(2, 0xf0c25a, 1).strokeRoundedRect(spX, spY, spW, spH, 12);
+    L.add(box);
+    L.add(label(this, spX + spW / 2, spY + 26, '★ 특별 능력', 15 * big, 0xf0c25a, { weight: 900, origin: [0.5, 0.5] }));
+    L.add(label(this, spX + spW / 2, spY + (PORTRAIT ? 56 : 62), h.special.name, 22 * big, C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
+    L.add(label(this, spX + spW / 2, spY + (PORTRAIT ? 88 : 104), h.special.desc, 15 * big, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: spW - 20 }));
+    L.setAlpha(0);
+    this.tweens.add({ targets: L, alpha: 1, duration: 180 });
   }
 }
