@@ -1,7 +1,7 @@
 // HTML overlays for the online part: the first-launch login screen (Google / guest nickname / later)
 // and the ranking page (best enhancement level, top 50 + my rank, my account).
 import { canOfferInstall, installApp } from '../install';
-import { account, fetchProfile, googleLogin, ranking, refreshMe, rename, serverConfig, signOut, type Profile, type ProfileSword, type RankRow } from './account';
+import { account, fetchProfile, googleLogin, ranking, refreshMe, rename, serverConfig, signOut, whenRecorded, type Profile, type ProfileSword, type RankRow } from './account';
 import { APP_NAME, autoOpenOutside, copyLink, inAppBrowser, isIOS, openOutside, type InApp } from './inApp';
 
 declare global {
@@ -224,20 +224,26 @@ type RankData = Awaited<ReturnType<typeof ranking>>;
 let rankCache: RankData | null = null;
 let rankLoading: Promise<RankData> | null = null;
 
-export function prefetchRanking(): Promise<RankData> {
+/** `fresh`: a copy fetched from now on (a request already on its way may predate the latest best). */
+export function prefetchRanking(fresh = false): Promise<RankData> {
+  if (fresh && rankLoading) return rankLoading.catch(() => undefined).then(() => prefetchRanking());
   rankLoading ??= ranking()
     .then((d) => (rankCache = d))
     .finally(() => (rankLoading = null));
   return rankLoading;
 }
 
-/** Keep a fresh copy around: now, then every 90 s while the game is on screen. */
+/**
+ * Keep a fresh copy around: now, every 30 s while the game is on screen (90 s until 2026-12-03), and right after
+ * this player's own new best reaches the server.
+ */
 export function keepRankingWarm() {
   const tick = () => {
     if (document.visibilityState === 'visible') void prefetchRanking().catch(() => undefined);
   };
   tick();
-  window.setInterval(tick, 90_000);
+  window.setInterval(tick, 30_000);
+  whenRecorded(() => void prefetchRanking(true).catch(() => undefined));
 }
 
 // ───────────────────────── a player's profile (user 2026-12-01: "랭킹에서 친구들 프로필 보기")
@@ -390,7 +396,7 @@ export async function openRanking(): Promise<void> {
   // the copy we already have, at once; then the fresh one
   if (rankCache) show(rankCache);
   try {
-    show(await prefetchRanking());
+    show(await prefetchRanking(true));
   } catch {
     if (!rankCache && back.isConnected) $('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>';
   }

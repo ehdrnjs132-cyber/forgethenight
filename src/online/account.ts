@@ -205,18 +205,44 @@ export async function refreshMe(): Promise<void> {
 }
 
 let sending = false;
-/** Report a new personal best; ignored when it is not higher than what the server has. */
+/** The highest best made while a send was on its way: sent as soon as that one comes back. */
+let queued: { level: number; weapon: string; day: number } | null = null;
+/** Called after the server took a new best (the ranking popup refreshes its copy). */
+let onRecorded: (() => void) | null = null;
+export function whenRecorded(fn: () => void) {
+  onRecorded = fn;
+}
+
+/**
+ * Report a new personal best; ignored when it is not higher than what the server has.
+ * 2026-12-03 (user: "강화 랭킹 업뎃이 많이 느린 것 같아"): a best made while the last one was still on its way
+ * (a sleeping server can take ~30 s) used to be dropped until the next strike; now the highest one waits and
+ * goes right after, and a failed send is retried a few seconds later.
+ */
 export async function submitBest(level: number, weapon: string, day: number): Promise<void> {
-  if (!saved || sending) return;
+  if (!saved) return;
   if (saved.user.best && saved.user.best.level >= level) return;
+  if (sending) {
+    if (!queued || level > queued.level) queued = { level, weapon, day };
+    return;
+  }
   sending = true;
+  let retry = false;
   try {
     const r = await call<{ user: User }>('/api/record', { ...creds(), level, weapon, day, season: RANK_SEASON });
-    adopt(saved.token, r.user);
+    if (saved) adopt(saved.token, r.user);
+    onRecorded?.();
   } catch {
-    /* offline: the next best (or the next launch) tries again */
+    retry = true; // offline or asleep: try again shortly (and the next launch tries too)
+    if (!queued || level > queued.level) queued = { level, weapon, day };
   } finally {
     sending = false;
+  }
+  const next = queued;
+  queued = null;
+  if (next) {
+    if (retry) window.setTimeout(() => void submitBest(next.level, next.weapon, next.day), 8_000);
+    else void submitBest(next.level, next.weapon, next.day);
   }
 }
 
