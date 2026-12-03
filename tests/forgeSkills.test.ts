@@ -109,15 +109,15 @@ describe('star disc shape', () => {
     for (const id of FINAL_STARS) expect(TREE.some((n) => n.from === id), id).toBe(false);
   });
 
-  it('each line gets dearer as it is learned: 20, 50, 100, 200, 400, 600, 1000, then on up (user 2026-11-27)', () => {
-    expect([1, 2, 3, 4, 5, 6, 7].map((n) => starPrice(n))).toEqual([20, 50, 100, 200, 400, 600, 1000]);
+  it('each path gets dearer as it is learned: 20, 50, 100, then the fixed table (2026-12-03), then on up', () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map((n) => starPrice(n))).toEqual([20, 50, 100, 230, 370, 590, 940]);
     for (let n = 1; n < 80; n++) expect(starPrice(n + 1)).toBeGreaterThan(starPrice(n));
     // big stars twice, a sector's final star three times (×2 again for being big)
     expect(Math.abs(starPrice(10, true) / starPrice(10) - 2)).toBeLessThan(0.1); // rounded to 100s
     expect(starPrice(30, true, true)).toBeGreaterThan(starPrice(30, true) * 2.9);
     // the price follows the count of the star's own line: three odds stars make odds dearer, not speed
     const three = withNodes(['od1n', 'od1m', 'od1']);
-    expect(nodeCost(three, 'od2n')).toBe(200);
+    expect(nodeCost(three, 'od2n')).toBe(230);
     expect(nodeCost(three, 'sp1n')).toBe(20);
   });
 
@@ -360,7 +360,7 @@ describe('골드 · 보험 lines removed (2026-12-03, user: "보험 스킬과 �
     const s = { ...withNodes(owned), gold: 1_000, treeSpent: 5_000 } as GameState;
     const m = migrate(s, STATE_VERSION)!;
     // gold line: 3 stars (20 + 50 + 100), insure line: 6 stars (20 + 50 + 100 + 200 + 400 + 600)
-    const back = 20 + 50 + 100 + (20 + 50 + 100 + 200 + 400 + 600);
+    const back = [1, 2, 3].reduce((a, n) => a + starPrice(n), 0) + [1, 2, 3, 4, 5, 6].reduce((a, n) => a + starPrice(n), 0);
     expect(m.gold).toBe(1_000 + back);
     expect(m.treeNodes).toEqual(['od1n']);
     expect(m.treeSpent).toBe(5_000 - back);

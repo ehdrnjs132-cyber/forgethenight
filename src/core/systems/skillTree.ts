@@ -40,7 +40,8 @@ function pathOf(id: string): TreeNode[] {
  */
 export function nodeCost(state: GameState, id: string): number {
   // (the ×1.5 floor of the last price on the path is gone, 2026-12-03: it outgrew the purse — a 33B star on 23B)
-  return Math.max(nodeBaseCost(state, id), starWealthPrice(state));
+  // fixed prices only since 2026-12-03 (no share of the purse; config/skillTree.ts STAR_PRICE)
+  return nodeBaseCost(state, id);
 }
 
 /**

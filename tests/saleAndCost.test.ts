@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { enhanceCost, enhanceCostFor, firstSaleBonus, sell, sellPrice, sellPriceNow } from '../src/core/systems/economy';
 import { WEALTH, roundGold } from '../src/config/economy';
 import { rentAmount, rentFor, wealthTax } from '../src/core/systems/rent';
-import { nodeCost, starWealthPrice } from '../src/core/systems/skillTree';
+import { nodeCost } from '../src/core/systems/skillTree';
 import type { GameState } from '../src/core/state/types';
 import { runWith } from './helpers';
 
@@ -66,9 +66,10 @@ describe('the DAY 1-100 economy fix (2026-12-03)', () => {
     expect(wealthTax(modest, 60)).toBeLessThanOrEqual(roundGold(rentFor(modest, 60) * WEALTH.capMul));
   });
 
-  it('a star costs its line price or the purse share, never a floor from an older, richer purse', () => {
+  it('a star costs its fixed price: no purse share, no floor from an older, richer purse', () => {
     const s = { ...at(40, 1_000_000), treeNodes: ['od1n', 'od1m', 'od1'], treeLinePaid: { od1: 900_000_000 } } as GameState;
-    expect(nodeCost(s, 'od2n')).toBe(Math.max(starWealthPrice(s), 200));
+    expect(nodeCost(s, 'od2n')).toBe(230);
+    expect(nodeCost({ ...s, gold: 1e12 }, 'od2n')).toBe(230);
   });
 });
 

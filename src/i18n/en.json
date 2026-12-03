@@ -2128,5 +2128,8 @@
  "돌파 보스 크기": "Breakthrough boss sizes",
  "스테이지 보스는 캐릭터의 1.5배, 각 지역의 마지막 보스(4번째 스테이지)는 2.3배, 왕은 4배 크기로 나옵니다": "Stage bosses stand 1.5× your height, each land's final boss (its 4th stage) 2.3×, the king 4×",
  "스킬 가격": "Star prices",
- "별을 배울수록 다음 별이 싸지던 문제를 고쳤습니다 · 그날 첫 별을 사기 전 골드를 기준으로 가격이 정해집니다": "Fixed the next star getting cheaper as you learn · stars are priced on your gold before the day's first star"
+ "별을 배울수록 다음 별이 싸지던 문제를 고쳤습니다 · 그날 첫 별을 사기 전 골드를 기준으로 가격이 정해집니다": "Fixed the next star getting cheaper as you learn · stars are priced on your gold before the day's first star",
+ "스킬 고정 가격": "Fixed star prices",
+ "스킬트리 별 가격이 보유 골드와 상관없는 고정 가격이 되었습니다 · 길에서 몇 번째 별인지로 정해집니다 (20 · 50 · 100 · 230 · 370 …)": "Star prices are now fixed, whatever your gold · set by the star's place on its path (20 · 50 · 100 · 230 · 370 …)",
+ "스킬 초기화 서적은 실제로 낸 가격을 그대로 돌려줍니다": "The reset book gives back exactly what you paid"
 }

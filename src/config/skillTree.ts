@@ -185,16 +185,24 @@ export const RING_SCALE = 3;
  * 20원으로"), then follows the user's 100 - 200 - 400 - 600 - 1000, then keeps climbing (n^1.6).
  * Big stars cost twice a small one; a line's final star three times more.
  */
-// 2026-11-27 (user: "20 50 100 이렇게"): 20, 50, 100, then the earlier 200, 400, 600, 1000
-export const STAR_PRICE = { first: [20, 50, 100, 200, 400, 600, 1_000], exp: 1.6, majorMul: 2, finalMul: 3 } as const;
+/**
+ * Fixed prices since 2026-12-03 (user: "스킬 골드에 비례해서 하는 거 없애고 데이별로 무기 판매 가격을 분석하고 고정
+ * 가격으로"): no share of the purse any more. The nth star of a path is taken to be learned around DAY 3 + 2.4·n,
+ * when a typical sword is about +0.8·DAY; it costs 20% of that sword's plain sale price (the first three stay
+ * 20 / 50 / 100). So a star stays worth about 0.2 to 1 rent all the way to DAY 90. Big stars ×2, a line's final ×3.
+ */
+export const STAR_PRICE = {
+  table: [20, 50, 100, 230, 370, 590, 940, 1_500, 2_300, 3_700, 4_700, 9_400, 11_600, 23_000, 29_000, 47_000, 75_000, 120_000, 180_000, 260_000, 300_000, 450_000, 520_000, 780_000, 900_000, 1_190_000, 1_570_000, 2_070_000, 2_730_000, 3_600_000, 4_750_000, 6_270_000, 8_270_000, 10_910_000, 14_400_000, 16_550_000, 25_070_000, 28_800_000, 43_650_000, 50_150_000],
+  majorMul: 2,
+  finalMul: 3,
+} as const;
 
-const nice = (v: number) => (v < 1_000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100);
-/** Price of the `nth` star learned in a line (1 = the line's first). */
+/** Price of the `nth` star learned on a path (1 = the first); past the table each next one is +15%. */
 export function starPrice(nth: number, major = false, final = false): number {
   const n = Math.max(1, Math.floor(nth));
-  const f = STAR_PRICE.first;
-  const plain = n <= f.length ? f[n - 1] : f[f.length - 1] * Math.pow(n / f.length, STAR_PRICE.exp);
-  return nice(plain * (major ? STAR_PRICE.majorMul : 1) * (final ? STAR_PRICE.finalMul : 1));
+  const t = STAR_PRICE.table;
+  const plain = n <= t.length ? t[n - 1] : Math.round((t[t.length - 1] * Math.pow(1.15, n - t.length)) / 10_000) * 10_000;
+  return plain * (major ? STAR_PRICE.majorMul : 1) * (final ? STAR_PRICE.finalMul : 1);
 }
 
 /** The last star of each sector: the goal at the edge of the disc. */

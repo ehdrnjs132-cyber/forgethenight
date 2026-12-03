@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEALTH, roundGold } from '../src/config/economy';
 import { collectRent, rentAmount, rentFor, rentTotal, wealthTax } from '../src/core/systems/rent';
-import { buyNode, nodeBaseCost, nodeCost, ownedCount, starWealthShare, treeSpent } from '../src/core/systems/skillTree';
+import { buyNode, nodeBaseCost, nodeCost, treeSpent } from '../src/core/systems/skillTree';
 import { openMerchant, shopPrice } from '../src/core/systems/economy';
 import { TREE } from '../src/config/skillTree';
 import { withNodes } from './helpers';
@@ -50,15 +50,12 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     }
   });
 
-  it('a star costs at least a share of the gold, more the more stars are owned', () => {
-    const s = at(30, 1_000_000);
-    expect(starWealthShare(s)).toBeCloseTo(WEALTH.starShare + WEALTH.starStep * ownedCount(s));
-    expect(nodeCost(s, FIRST)).toBe(roundGold(1_000_000 * starWealthShare(s)));
-    const r = buyNode(s, FIRST);
+  it('a star has a fixed price, the same for a rich and a poor purse (2026-12-03)', () => {
+    expect(nodeCost(at(30, 1_000_000_000), FIRST)).toBe(nodeCost(at(30, 100), FIRST));
+    const r = buyNode(at(30, 1_000_000), FIRST);
     if (!r.ok) throw new Error(r.reason);
-    expect(starWealthShare(r.state)).toBeGreaterThan(starWealthShare(s));
-    // the reset book gives back only the star's own price
-    expect(treeSpent(r.state)).toBe(nodeBaseCost(s, FIRST));
+    // the reset book gives back what was paid
+    expect(treeSpent(r.state)).toBe(r.cost);
   });
 
   it('Morr asks a share of a rich purse for his stones', () => {
@@ -66,16 +63,6 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(shopPrice(s, { item: 'protect', price: 1_200, left: 1 })).toBe(roundGold(375_000 * 0.03));
     expect(shopPrice(s, { item: 'key', price: 600, left: 1 })).toBe(600); // keys keep their own price
     expect(shopPrice(at(30, 20_000), { item: 'protect', price: 1_200, left: 1 })).toBe(1_200);
-  });
-
-  it('no floor from an older, richer purse: the next star costs the purse share now (2026-12-03)', () => {
-    const r = buyNode(at(30, 1_000_000), FIRST);
-    if (!r.ok) throw new Error(r.reason);
-    const first = TREE.find((n) => n.id === FIRST)!;
-    const next = TREE.find((n) => n.from === FIRST && n.dir === first.dir)!;
-    // the next day, poorer (the same day the stars stay priced on the day's first purse)
-    const poor = { ...r.state, gold: 200_000, day: r.state.day + 1 };
-    expect(nodeCost(poor, next.id)).toBeLessThan(r.cost);
   });
 
   it('Morr brings a time stone every second visit, for half the gold held', () => {
