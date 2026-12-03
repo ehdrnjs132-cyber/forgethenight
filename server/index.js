@@ -261,9 +261,12 @@ app.get('/api/profile/:uid', (req, res) => {
 app.get('/api/lookup', (req, res) => {
   const name = String(req.query.name || '').trim().toLowerCase();
   if (!name) return res.status(400).json({ ok: false, error: 'name' });
+  // ?part=1: every name that contains it (a nickname told by ear may not be exact)
+  const part = req.query.part === '1';
   const found = [];
-  for (const [, u] of store.entries('u:'))
-    if (String(u.name || '').trim().toLowerCase() === name)
+  for (const [, u] of store.entries('u:')) {
+    const n = String(u.name || '').trim().toLowerCase();
+    if (part ? n.includes(name) : n === name)
       found.push({
         uid: u.uid,
         name: u.name,
@@ -275,7 +278,8 @@ app.get('/api/lookup', (req, res) => {
         day: u.profile?.day ?? null,
         current: u.profile?.current ?? null,
       });
-  res.json({ ok: true, found });
+  }
+  res.json({ ok: true, found: found.slice(0, 20) });
 });
 
 /**
