@@ -33,6 +33,7 @@ import { account, noteSeasonBest, seasonBest, submitBest, watchSeason } from './
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
 import { watchPatches } from './online/patch';
 import { deliverGifts } from './online/gifts';
+import { cloudSync } from './online/cloudSave';
 import { weaponDisplayName } from './config/swordNames';
 import { loadLanguage } from './i18n';
 import { installDomHook, installTextHook } from './i18n/hooks';
@@ -120,7 +121,13 @@ async function boot() {
   await loadLanguage();
   installTextHook();
   installDomHook();
-  const core = new GameCore(browserStorage(new URLSearchParams(location.search).get('slot')));
+  // the save also lives in the server's database for a signed-in player (2026-12-03); test slots stay local.
+  // A newer copy from another device is brought in before the game loads (the wait is short: a sleeping
+  // server answers later and the game reloads with it then).
+  const slot = new URLSearchParams(location.search).get('slot');
+  const sync = cloudSync(browserStorage(slot), !slot);
+  await sync.pullFirst(6000);
+  const core = new GameCore(sync.storage);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

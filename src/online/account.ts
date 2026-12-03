@@ -151,6 +151,31 @@ export async function claimGift(id: string): Promise<void> {
   await call('/api/gifts/claim', { ...creds(), id });
 }
 
+/** The saved game kept on the server for this account (server/index.js /api/save, 2026-12-03). */
+export interface CloudSave {
+  rev: number;
+  run: string | null;
+  records: string;
+  at: number;
+}
+
+export async function pullSave(timeoutMs?: number): Promise<CloudSave | null> {
+  if (!saved) return null;
+  const r = await call<{ save: CloudSave | null }>('/api/save/get', creds(), timeoutMs);
+  return r.save ?? null;
+}
+
+/** Store this game's save on the server; `conflict` when another device saved since `rev`. */
+export async function pushSave(rev: number, run: string | null, records: string, keepalive = false): Promise<{ rev?: number; conflict?: boolean; save?: CloudSave | null }> {
+  if (!saved) return {};
+  if (keepalive) {
+    // the page is closing: fetch with keepalive outlives it (no answer is read)
+    void fetch(`${API}/api/save/put`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...creds(), rev, run, records }), keepalive: true }).catch(() => undefined);
+    return {};
+  }
+  return call('/api/save/put', { ...creds(), rev, run, records });
+}
+
 /** Signed-in account's id and token (for the duel connection), or null. */
 export function accountCreds(): { uid: string; token: string } | null {
   return saved ? { uid: saved.uid, token: saved.token } : null;
