@@ -38,7 +38,8 @@ function pathOf(id: string): TreeNode[] {
  * gets dearer only as that line is learned; 2026-12-03: and a branch only as that branch is learned).
  */
 export function nodeCost(state: GameState, id: string): number {
-  return Math.max(nodeBaseCost(state, id), starWealthPrice(state), lineFloor(state, id));
+  // (the ×1.5 floor of the last price on the path is gone, 2026-12-03: it outgrew the purse — a 33B star on 23B)
+  return Math.max(nodeBaseCost(state, id), starWealthPrice(state));
 }
 
 /**

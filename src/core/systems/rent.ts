@@ -64,7 +64,8 @@ export function wealthTax(state: GameState, day: number, gold = state.gold): num
   if (day < WEALTH.fromDay) return 0;
   const rent = rentFor(state, day);
   const over = gold - WEALTH.rentFree * rent;
-  return over > 0 ? Math.min(roundGold(over * WEALTH.rentShare), roundGold(rent * WEALTH.capMul)) : 0;
+  const cap = Math.max(rent * WEALTH.capMul, gold * WEALTH.goldCap);
+  return over > 0 ? Math.min(roundGold(over * WEALTH.rentShare), roundGold(cap)) : 0;
 }
 
 /** Everything the king takes on `day` with `gold` in the purse. */

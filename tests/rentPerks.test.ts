@@ -83,7 +83,7 @@ describe('왕의 하사품 (rent perks, 2026-11-27)', () => {
     expect(rentFor(s, 10)).toBeLessThan(rentFor(base, 10));
     const r = collectRent(due(s));
     const paid = r.notice!.amount;
-    expect(r.state.gold).toBe(100_000 - paid + Math.round(paid * 0.16));
+    expect(r.state.gold).toBe(100_000 - paid + Math.round(paid * 0.08)); // 왕의 하사금 4% a level since 2026-12-03
     expect(r.state.items.protect).toBe((s.items.protect ?? 0) + 2);
     expect(r.state.items.master).toBe((s.items.master ?? 0) + 4);
   });
@@ -98,12 +98,12 @@ describe('왕의 하사품 (rent perks, 2026-11-27)', () => {
   it('selling: awakened bonus, 황금 모루, first sale of the day', () => {
     const s = runWith([{ level: 12 }, { level: 12 }]);
     const plain = sellPrice(s, 12);
-    expect(sellPrice(withPerks({ r_anvil: 1 }, s), 12)).toBeGreaterThan(plain * 1.45);
+    expect(sellPrice(withPerks({ r_anvil: 1 }, s), 12)).toBeGreaterThan(plain * 1.45); // +50% since 2026-12-03 (was ×2)
     expect(sellPrice(withPerks({ g_awake: 2 }, s), 12)).toBeGreaterThan(plain);
     expect(sellPrice(withPerks({ g_awake: 2 }, s), 8)).toBe(sellPrice(s, 8)); // only +10 and up
     const f = withPerks({ s_first: 3 }, s);
     const one = sell(f, 'w1');
-    expect(one.ok && one.price).toBeGreaterThan(plain * 1.5);
+    expect(one.ok && one.price).toBeGreaterThan(plain * 1.4); // +45% at Lv 3 since 2026-12-03 (was +90%)
     if (!one.ok) return;
     const two = sell(one.state, 'w2');
     expect(two.ok && two.price).toBe(plain);

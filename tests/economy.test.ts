@@ -17,7 +17,7 @@ describe('sale prices (§14)', () => {
     expect(salePrice(0)).toBe(10);
     expect(salePrice(10)).toBe(150);
     expect(salePrice(20)).toBe(1_500);
-    expect(salePrice(50)).toBe(1_500_000);
+    expect(salePrice(50)).toBe(600_000); // ×2 every 5 levels from +40 since 2026-12-03 (was 1,500,000)
     for (let l = 1; l <= 50; l++) expect(salePrice(l)).toBeGreaterThan(salePrice(l - 1));
   });
 });

@@ -11,19 +11,20 @@ export const SALE_PRICES: readonly [number, number][] = [
   [30, 15_000],
   [35, 50_000],
   [40, 150_000],
-  [45, 500_000],
-  [50, 1_500_000],
-  // +51..+100 (cap raised 2026-11-26): the same ×3 every 5 levels, first guess
-  [55, 4_500_000],
-  [60, 13_500_000],
-  [65, 40_000_000],
-  [70, 120_000_000],
-  [75, 360_000_000],
-  [80, 1_100_000_000],
-  [85, 3_300_000_000],
-  [90, 10_000_000_000],
-  [95, 30_000_000_000],
-  [100, 90_000_000_000],
+  // 2026-12-03 (DAY 1-100 analysis: the sale price grew ×1.25 a level against the rent's ×1.16 a day, so one
+  // high sword bought the whole game): from +40 ×2 every 5 levels (≈ ×1.15 a level), was ×3
+  [45, 300_000],
+  [50, 600_000],
+  [55, 1_200_000],
+  [60, 2_400_000],
+  [65, 4_800_000],
+  [70, 9_600_000],
+  [75, 19_200_000],
+  [80, 38_400_000],
+  [85, 76_800_000],
+  [90, 153_600_000],
+  [95, 307_200_000],
+  [100, 614_400_000],
 ];
 
 /**
@@ -90,6 +91,8 @@ export const WEALTH = {
   rentFree: 3,
   /** The wealth share is never more than this many plain rents (2026-12-02: a big purse is not a death sentence). */
   capMul: 2,
+  /** …or this share of the gold held, whichever is larger (2026-12-03: a rich purse pays its part again). */
+  goldCap: 0.1,
   // a little dearer (2026-12-02, user: "스킬 가격 좀만 더 올리자 25부터"; was 0.02 + 0.0005 per star)
   starShare: 0.025,
   starStep: 0.0007,

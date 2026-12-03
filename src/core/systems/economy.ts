@@ -122,24 +122,12 @@ export function enhanceCost(level: number): number {
   return Math.max(ENHANCE_COST_MIN, Math.round(salePrice(level) * ENHANCE_COST_RATE));
 }
 
-/**
- * From +50 a strike costs a share of the gold held instead of the table (2026-12-03, user: "강화 비용이 60부터
- * 기하급수적으로 … 무기 레벨 50부터는 보유 골드의 일정 비율로"), and never less than a +50 strike, so a
- * nearly empty purse cannot strike +80 swords for pennies.
- */
-export const COST_CAP = { fromLevel: 50, goldShare: 0.03 }; // 10% was "너무 많은데" (same day)
-
-/** The strike's price before cuts: the table below COST_CAP.fromLevel, a share of the purse from there. */
-export function cappedEnhanceCost(state: GameState, level: number): number {
-  if (level < COST_CAP.fromLevel) return enhanceCost(level);
-  return Math.max(enhanceCost(COST_CAP.fromLevel), roundGold(state.gold * COST_CAP.goldShare));
-}
-
 /** What this attempt actually costs: 절약 / 연금술 cuts, and nothing at all after 몰아치기. */
 export function enhanceCostFor(state: GameState, level: number): number {
   if (state.freeEnhance || festivalToday(state) || apprenticeFree(state)) return 0;
   const cut = Math.min(0.8, treeEffects(state).costCut);
-  return Math.max(ENHANCE_COST_MIN, Math.round(cappedEnhanceCost(state, level) * (1 - cut)));
+  // (the "+50부터 보유 골드 3%" rule of the same day is gone: the flatter sale curve fixed the +60 wall)
+  return Math.max(ENHANCE_COST_MIN, Math.round(enhanceCost(level) * (1 - cut)));
 }
 
 /** 대장간 축제: today the king was paid, so strikes cost nothing all day. */

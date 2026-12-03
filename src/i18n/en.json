@@ -2116,5 +2116,13 @@
  "시간 역행석으로 파괴를 되돌리면, 그 파괴로 받은 보상금(고철 줍기)도 함께 돌아갑니다": "Undoing a destruction with a time stone also takes back the scrap money it paid",
  "새 스킬트리": "New skill tree",
  "스킬트리가 모루에서 위로 펼쳐지는 부채꼴로 바뀌었습니다 · 왼쪽 체력, 가운데 확률, 오른쪽 속도": "The skill tree now fans upward from the anvil · Stamina left, Odds centre, Speed right",
- "밤하늘 배경과 라인별 문양을 새로 그렸습니다": "A new night-sky backdrop and an emblem for each line"
+ "밤하늘 배경과 라인별 문양을 새로 그렸습니다": "A new night-sky backdrop and an emblem for each line",
+ "이후 모든 세금 −25%, 수금일이 매번 하루 늦어짐": "Every tax after this −25%, and the king comes a day later each time",
+ "모든 무기 판매가 +50%": "All weapons sell for +50%",
+ "경제 밸런스 조정": "Economy balance",
+ "+40 이상 무기 판매가 상승폭을 낮췄습니다 (5단계마다 ×3 → ×2) · 고레벨 한 자루로 게임이 끝나지 않게": "Sale prices above +40 grow slower (×3 → ×2 every 5 levels) · one high sword no longer ends the game",
+ "강화 비용은 다시 무기 단계에 따른 원래 가격입니다 (보유 골드 3% 규칙 삭제)": "Enhance cost follows the weapon level again (the 3%-of-gold rule is gone)",
+ "재산세 상한: 기본 세금 2배 또는 보유 골드 10% 중 큰 쪽": "Wealth tax cap: twice the base tax or 10% of your gold, whichever is larger",
+ "스킬트리 별 가격의 1.5배 하한을 없앴습니다 · 가진 골드보다 비싼 별이 생기지 않습니다": "The ×1.5 floor on star prices is gone · no star costs more than your gold",
+ "하사품 조정: 황금 모루 ×2→+50%, 피의 거래·첫 손님·각성의 불꽃 절반, 왕실 납품·위험한 거래·거래 장부·길드 할인·왕의 총애·깊은 금고·왕의 하사금 약 −40%": "Gifts: Golden Anvil ×2 → +50%, Blood Deal · First Customer · Awakened Flame halved, Royal Supply · Risky Deal · Ledger · Guild Discount · King's Favour · Deep Vault · King's Kickback about −40%"
 }

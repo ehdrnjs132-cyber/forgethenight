@@ -52,6 +52,8 @@ function P(id: string, tier: PerkTier, name: string, icon: PerkIcon, text: Perk[
 }
 
 // 2026-11-27 (user: "왕의 하사품들 전체적으로 버프"): the numbers went up about ×1.5 (the weakest ones more)
+// 2026-12-03 (DAY 1-100 analysis, user: "하사품도 조금만 너프"): the sale, cost and tax gifts about −40% — 황금 모루,
+// 피의 거래, 첫 손님, 각성의 불꽃, 위험한 거래, 왕실 납품, 거래 장부, 길드 할인, 왕의 총애, 깊은 금고, 왕의 하사금
 export const PERKS: readonly Perk[] = [
   // ───────────── bronze (Lv 0/3)
   P('b_grip', 'bronze', '단단한 손잡이', 'hammer', (l) => `성공 확률 +${n(0.8 * l)}%p`, (e, l) => { e.success += 0.8 * l; }),
@@ -82,7 +84,7 @@ export const PERKS: readonly Perk[] = [
   P('s_hide', 'silver', '두꺼운 가죽', 'heart', (l) => `최대 체력 +${40 * l}`, (e, l) => { e.staminaMax += 40 * l; }),
   P('s_deep', 'silver', '깊은 호흡', 'lungs', (l) => `체력이 줄어드는 속도 −${10 * l}%`, (e, l) => { e.drainCut += 0.1 * l; }),
   P('s_market', 'silver', '시장 감각', 'coins', (l) => `무기 판매가 +${10 * l}%`, (e, l) => { e.sell += 0.1 * l; }),
-  P('s_ledger', 'silver', '거래 장부', 'scroll', (l) => `강화 비용 −${12 * l}%`, (e, l) => { e.costCut += 0.12 * l; }),
+  P('s_ledger', 'silver', '거래 장부', 'scroll', (l) => `강화 비용 −${8 * l}%`, (e, l) => { e.costCut += 0.08 * l; }),
   P('s_protect', 'silver', '보호석 주머니', 'stone', (l) => `세금을 낼 때마다 강화 보호석 +${2 * l}개`, (e, l) => { e.rentProtect += 2 * l; }),
   P('s_luck', 'silver', '행운석 주머니', 'clover', (l) => `세금을 낼 때마다 행운석 +${2 * l}개`, (e, l) => { e.rentLuck += 2 * l; }),
   P('s_awake', 'silver', '각성의 값', 'flame', (l) => `+10 이상 무기 판매가 +${15 * l}%`, (e, l) => { e.awakenSell += 0.15 * l; }),
@@ -90,12 +92,12 @@ export const PERKS: readonly Perk[] = [
   P('s_careful', 'silver', '꼼꼼한 손', 'drop', (l) => `하락의 ${18 * l}%가 유지로 바뀜`, (e, l) => { e.downKeep += 18 * l; }),
   P('s_echo', 'silver', '대성공의 여운', 'spark', (l) => `대성공 직후 다음 강화 성공 +${3 * l}%p\n(연속 보너스 합계 최대 +20%p)`, (e, l) => { e.greatEcho += 3 * l; }),
   P('s_combo', 'silver', '연속 타격', 'chain', (l) => `3연속 성공마다 다음 강화 성공 +${5 * l}%p\n(연속 보너스 합계 최대 +20%p)`, (e, l) => { e.comboStrike += 5 * l; }),
-  P('s_kick', 'silver', '왕의 하사금', 'crown', (l) => `세금을 내면 낸 금액의 ${8 * l}%를 돌려받음`, (e, l) => { e.rentKickback += 0.08 * l; }),
+  P('s_kick', 'silver', '왕의 하사금', 'crown', (l) => `세금을 내면 낸 금액의 ${4 * l}%를 돌려받음`, (e, l) => { e.rentKickback += 0.04 * l; }),
   P('s_tough', 'silver', '근성', 'anvil', (l) => `무기가 부서질 때 ${8 * l}% 확률로 +0으로 남음`, (e, l) => { e.grit += 8 * l; }),
   P('s_fate', 'silver', '운명 읽기', 'card', () => '운명의 카드 하루 1번 더', (e, l) => { e.cardExtra += l; }, { max: 1 }),
   // (the doc's 무기걸이 확장 became 첫 손님: the rack is fixed at 4 slots since 2026-11-27)
-  P('s_first', 'silver', '첫 손님', 'bag', (l) => `하루 첫 무기 판매가 +${30 * l}%`, (e, l) => { e.firstSale += 0.3 * l; }),
-  P('s_risky', 'silver', '위험한 거래', 'scale', (l) => `판매가 +${25 * l}%, 대신 강화 비용 +${8 * l}%`, (e, l) => { e.sell += 0.25 * l; e.costCut -= 0.08 * l; }, { tradeoff: true }),
+  P('s_first', 'silver', '첫 손님', 'bag', (l) => `하루 첫 무기 판매가 +${15 * l}%`, (e, l) => { e.firstSale += 0.15 * l; }),
+  P('s_risky', 'silver', '위험한 거래', 'scale', (l) => `판매가 +${Math.round(40 * l / 3)}%, 대신 강화 비용 +${8 * l}%`, (e, l) => { e.sell += (0.4 * l) / 3; e.costCut -= 0.08 * l; }, { tradeoff: true }),
   P('s_hasty', 'silver', '서두르는 망치', 'wing', (l) => `망치질 속도 +${18 * l}%, 대신 파괴 확률 +${n(0.2 * l)}%p`, (e, l) => { e.speed += 0.18 * l; e.destroy -= 0.2 * l; }, { tradeoff: true }),
 
   // ───────────── gold (Lv 0/2)
@@ -104,27 +106,27 @@ export const PERKS: readonly Perk[] = [
   P('g_thunder', 'gold', '천둥 망치', 'wing', (l) => `망치질 속도 +${18 * l}%`, (e, l) => { e.speed += 0.18 * l; }),
   P('g_giant', 'gold', '거인의 폐', 'heart', (l) => `최대 체력 +${100 * l}`, (e, l) => { e.staminaMax += 100 * l; }),
   P('g_calm', 'gold', '고요한 맥', 'lungs', (l) => `체력이 줄어드는 속도 −${18 * l}%`, (e, l) => { e.drainCut += 0.18 * l; }),
-  P('g_royal', 'gold', '왕실 납품', 'crown', (l) => `무기 판매가 +${25 * l}%`, (e, l) => { e.sell += 0.25 * l; }),
-  P('g_guild', 'gold', '길드 할인', 'scroll', (l) => `강화 비용 −${20 * l}%, 상인 물건 −${15 * l}%`, (e, l) => { e.costCut += 0.2 * l; e.shopCut += 0.15 * l; }),
+  P('g_royal', 'gold', '왕실 납품', 'crown', (l) => `무기 판매가 +${15 * l}%`, (e, l) => { e.sell += 0.15 * l; }),
+  P('g_guild', 'gold', '길드 할인', 'scroll', (l) => `강화 비용 −${Math.round(12.5 * l)}%, 상인 물건 −${15 * l}%`, (e, l) => { e.costCut += 0.125 * l; e.shopCut += 0.15 * l; }),
   P('g_miracle', 'gold', '기적의 손끝', 'spark', (l) => `성공이 대성공으로 바뀔 확률 +${6 * l}%`, (e, l) => { e.miracle += 6 * l; }),
   P('g_second', 'gold', '두 번째 기회', 'shield', (l) => `하루 ${l}번, 파괴를 하락으로 바꿈`, (e, l) => { e.secondChance += l; }),
   P('g_breath', 'gold', '신의 숨결', 'gem', (l) => `신의 망치 최대 충전 +${l} (고를 때 1회 충전)`, (e, l) => { e.godHammerCap += l; }),
   // 운명의 실타래 (운명 분열 하루 +1번) removed 2026-12-03 with the 보험 line's 운명 분열 (user: "운명분열 관련 하사품도 지워줘")
   P('g_golden', 'gold', '황금 손', 'coins', (l) => `새 무기가 황금 무기일 확률 +${12 * l}%`, (e, l) => { e.golden += 12 * l; }),
-  P('g_awake', 'gold', '각성의 불꽃', 'flame', (l) => `+10 이상 무기 판매가 +${40 * l}%`, (e, l) => { e.awakenSell += 0.4 * l; }),
-  P('g_vault', 'gold', '깊은 금고', 'vault', (l) => `세금 −${15 * l}%`, (e, l) => { e.rentCut += 0.15 * l; }),
+  P('g_awake', 'gold', '각성의 불꽃', 'flame', (l) => `+10 이상 무기 판매가 +${20 * l}%`, (e, l) => { e.awakenSell += 0.2 * l; }),
+  P('g_vault', 'gold', '깊은 금고', 'vault', (l) => `세금 −${10 * l}%`, (e, l) => { e.rentCut += 0.1 * l; }),
   P('g_supply', 'gold', '아침 보급', 'box', () => '하루 받는 무기 +1자루', (e, l) => { e.extraWeapons += l; }, { max: 1 }),
   P('g_chain', 'gold', '연쇄 성공', 'chain', (l) => `연속 성공마다 성공 +${n(1.5 * l)}%p (최대 +${n(7.5 * l)}%p)\n(연속 보너스 합계 최대 +20%p)`, (e, l) => { e.chainSuccess += 1.5 * l; }),
   P('g_fest', 'gold', '대장간 축제', 'furnace', () => '세금을 낸 날은 하루 종일 강화 비용 0', (e, l) => { e.festival += l; }, { max: 1 }),
   P('g_feather', 'gold', '불사조 깃털', 'feather', (l) => `하루 ${l}번, 부서진 무기가 절반 단계로 돌아옴`, (e, l) => { e.feather += l; }),
-  P('g_blood', 'gold', '피의 거래', 'blood', (l) => `판매가 +${60 * l}%, 대신 최대 체력 −${25 * l}%`, (e, l) => { e.sell += 0.6 * l; e.staminaPenalty += 0.25 * l; }, { tradeoff: true }),
+  P('g_blood', 'gold', '피의 거래', 'blood', (l) => `판매가 +${30 * l}%, 대신 최대 체력 −${25 * l}%`, (e, l) => { e.sell += 0.3 * l; e.staminaPenalty += 0.25 * l; }, { tradeoff: true }),
   P('g_reckless', 'gold', '무모한 망치', 'skull', (l) => `대성공 확률 +${5 * l}%p, 대신 파괴 확률 +${l}%p`, (e, l) => { e.great += 5 * l; e.destroy -= l; }, { tradeoff: true }),
 
   // ───────────── rainbow (Lv 0/1)
-  P('r_favor', 'rainbow', '왕의 총애', 'crown', () => '이후 모든 세금 −40%, 수금일이 매번 하루 늦어짐', (e, l) => { e.rentCut += 0.4 * l; e.rentDelay += l; }),
+  P('r_favor', 'rainbow', '왕의 총애', 'crown', () => '이후 모든 세금 −25%, 수금일이 매번 하루 늦어짐', (e, l) => { e.rentCut += 0.25 * l; e.rentDelay += l; }),
   P('r_bless', 'rainbow', '대장장이 신의 축복', 'gem', () => '모든 강화 성공 +6%p, 파괴 −3%p', (e, l) => { e.success += 6 * l; e.destroy += 3 * l; }),
   P('r_furnace', 'rainbow', '꺼지지 않는 화로', 'furnace', () => '최대 체력 +50, 체력이 바닥나면 하루 1번 가득 다시 참', (e, l) => { e.refill += l; e.staminaMax += 50 * l; }),
-  P('r_anvil', 'rainbow', '황금 모루', 'anvil', () => '모든 무기 판매가 ×2', (e, l) => { e.saleMul *= 1 + l; }),
+  P('r_anvil', 'rainbow', '황금 모루', 'anvil', () => '모든 무기 판매가 +50%', (e, l) => { e.saleMul *= 1 + 0.5 * l; }),
   P('r_twin', 'rainbow', '쌍둥이 망치', 'twin', () => '강화할 때 45% 확률로 두 번 굴려 더 좋은 결과를 가짐', (e, l) => { e.doubleRoll += 45 * l; }),
 ];
 

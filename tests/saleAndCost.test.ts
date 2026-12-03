@@ -1,7 +1,9 @@
-// 첫 손님 counts only paid sales and shows on the price; strikes from +50 are capped by the purse (2026-12-03).
+// 첫 손님 counts only paid sales and shows on the price; the DAY 1-100 economy fix (2026-12-03).
 import { describe, expect, it } from 'vitest';
-import { COST_CAP, cappedEnhanceCost, enhanceCost, firstSaleBonus, sell, sellPrice, sellPriceNow } from '../src/core/systems/economy';
-import { roundGold } from '../src/config/economy';
+import { enhanceCost, enhanceCostFor, firstSaleBonus, sell, sellPrice, sellPriceNow } from '../src/core/systems/economy';
+import { WEALTH, roundGold } from '../src/config/economy';
+import { rentAmount, rentFor, wealthTax } from '../src/core/systems/rent';
+import { nodeCost, starWealthPrice } from '../src/core/systems/skillTree';
 import type { GameState } from '../src/core/state/types';
 import { runWith } from './helpers';
 
@@ -12,7 +14,7 @@ describe('첫 손님 (first sale of the day)', () => {
     const s = withGift([{ level: 24 }, { level: 20 }]);
     const w = s.weapons[0];
     const plain = sellPrice(s, w.level, w.golden, !!w.special);
-    expect(firstSaleBonus(s)).toBeCloseTo(0.3);
+    expect(firstSaleBonus(s)).toBeCloseTo(0.15); // 30% a level until the nerf of 2026-12-03
     expect(sellPriceNow(s, w)).toBeGreaterThan(plain);
     const r = sell(s, w.id);
     if (!r.ok) throw new Error(r.reason);
@@ -27,7 +29,7 @@ describe('첫 손님 (first sale of the day)', () => {
     const cleared = sell(s, s.weapons[0].id);
     if (!cleared.ok) throw new Error(cleared.reason);
     expect(cleared.price).toBe(0);
-    expect(firstSaleBonus(cleared.state)).toBeCloseTo(0.3);
+    expect(firstSaleBonus(cleared.state)).toBeCloseTo(0.15);
     const w = cleared.state.weapons[0];
     const r = sell(cleared.state, w.id);
     if (!r.ok) throw new Error(r.reason);
@@ -35,20 +37,38 @@ describe('첫 손님 (first sale of the day)', () => {
   });
 });
 
-describe('strike cost cap from +50', () => {
-  const at = (gold: number) => ({ ...runWith([]), gold }) as GameState;
+describe('the DAY 1-100 economy fix (2026-12-03)', () => {
+  const at = (day: number, gold: number) => ({ ...runWith([]), day, gold }) as GameState;
 
-  it('below +50 nothing changes', () => {
-    expect(cappedEnhanceCost(at(10), 49)).toBe(enhanceCost(49));
+  it('from +40 a sword sells ×2 every 5 levels: a level a day keeps pace with the rent', () => {
+    const s = at(50, 0);
+    expect(sellPrice(s, 45) / sellPrice(s, 40)).toBeCloseTo(2, 1);
+    expect(sellPrice(s, 100) / sellPrice(s, 95)).toBeCloseTo(2, 1);
+    // a sword of the day's level stays some 10-25 rents' worth, from DAY 50 to DAY 100
+    for (const d of [50, 60, 80, 100]) {
+      const ratio = sellPrice(s, d) / rentAmount(d);
+      expect(ratio, `DAY ${d}`).toBeGreaterThan(8);
+      expect(ratio, `DAY ${d}`).toBeLessThan(30);
+    }
   });
 
-  it('from +50: 3% of the gold held, whatever the level, never less than a +50 strike', () => {
-    expect(COST_CAP).toEqual({ fromLevel: 50, goldShare: 0.03 });
-    expect(cappedEnhanceCost(at(10_000_000), 60)).toBe(roundGold(300_000));
-    expect(cappedEnhanceCost(at(10_000_000), 80)).toBe(roundGold(300_000));
-    expect(cappedEnhanceCost(at(3_000_000), 60)).toBe(enhanceCost(50)); // 90,000 < the +50 floor
-    // a near-empty purse still pays the +50 price
-    expect(cappedEnhanceCost(at(100), 80)).toBe(enhanceCost(50));
+  it('a strike costs the table again (a 75th of the sale), whatever the purse', () => {
+    expect(enhanceCostFor(at(60, 1e12), 60)).toBe(enhanceCost(60));
+    expect(enhanceCostFor(at(60, 100), 60)).toBe(enhanceCost(60));
+    expect(Math.round(sellPrice(at(60, 0), 60) / enhanceCost(60))).toBe(75);
+  });
+
+  it('the wealth share is capped at twice the rent or a tenth of the gold, whichever is larger', () => {
+    expect(WEALTH.goldCap).toBe(0.1);
+    const rich = at(60, 10_000_000_000);
+    expect(wealthTax(rich, 60)).toBe(roundGold(10_000_000_000 * 0.1));
+    const modest = at(60, 5_000_000);
+    expect(wealthTax(modest, 60)).toBeLessThanOrEqual(roundGold(rentFor(modest, 60) * WEALTH.capMul));
+  });
+
+  it('a star costs its line price or the purse share, never a floor from an older, richer purse', () => {
+    const s = { ...at(40, 1_000_000), treeNodes: ['od1n', 'od1m', 'od1'], treeLinePaid: { od1: 900_000_000 } } as GameState;
+    expect(nodeCost(s, 'od2n')).toBe(Math.max(starWealthPrice(s), 200));
   });
 });
 

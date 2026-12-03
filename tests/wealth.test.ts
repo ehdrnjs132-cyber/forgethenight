@@ -68,17 +68,13 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(shopPrice(at(30, 20_000), { item: 'protect', price: 1_200, left: 1 })).toBe(1_200);
   });
 
-  it('a line never gets cheaper: its next star costs at least 1.5× the last one the purse priced', () => {
-    const first = TREE.find((n) => n.id === FIRST)!;
-    const next = TREE.find((n) => n.from === FIRST && n.dir === first.dir)!;
-    const other = TREE.find((n) => n.from === 'root' && n.dir !== first.dir)!;
+  it('no floor from an older, richer purse: the next star costs the purse share now (2026-12-03)', () => {
     const r = buyNode(at(30, 1_000_000), FIRST);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.state.treeLinePaid?.[FIRST]).toBe(r.cost); // remembered per star since 2026-12-03
-    // the gold drops: the same line still costs 1.5× what was paid; another line only its usual price
+    const first = TREE.find((n) => n.id === FIRST)!;
+    const next = TREE.find((n) => n.from === FIRST && n.dir === first.dir)!;
     const poor = { ...r.state, gold: 200_000 };
-    expect(nodeCost(poor, next.id)).toBe(roundGold(r.cost * WEALTH.lineStep));
-    expect(nodeCost(poor, other.id)).toBeLessThan(r.cost);
+    expect(nodeCost(poor, next.id)).toBeLessThan(r.cost);
   });
 
   it('Morr brings a time stone every second visit, for half the gold held', () => {
@@ -101,11 +97,13 @@ describe('재산 비례 가격 (DAY 25+)', () => {
     expect(rentTotal({ ...later, gold: 0 }, 36)).toBe(rentFor(later, 36));
   });
 
-  it('the wealth share is never more than WEALTH.capMul plain rents', () => {
+  it('the wealth share stops at WEALTH.capMul plain rents or a tenth of the gold, whichever is larger', () => {
     expect(WEALTH.capMul).toBe(2);
     const rent = rentFor(at(40, 0), 40);
-    expect(wealthTax(at(40, 100_000_000), 40)).toBe(roundGold(rent * WEALTH.capMul));
-    expect(rentTotal(at(40, 100_000_000), 40)).toBe(rent + roundGold(rent * WEALTH.capMul));
+    // 500,000G: two rents (98,000) is more than a tenth (50,000)
+    expect(wealthTax(at(40, 500_000), 40)).toBe(Math.min(roundGold((500_000 - rent * 3) * WEALTH.rentShare), roundGold(rent * WEALTH.capMul)));
+    // 100,000,000G: a tenth of the gold (2026-12-03)
+    expect(wealthTax(at(40, 100_000_000), 40)).toBe(roundGold(100_000_000 * WEALTH.goldCap));
   });
 
   it('the plain rent decides: with it in the purse the run goes on, without it the run ends', () => {
