@@ -71,6 +71,9 @@ function unwrap<T>(text: string | null): { data: T; v: number } | null {
   }
 }
 
+/** For the server copy of the save (online/cloudSave.ts): read and write the stored envelope. */
+export { wrap as sealEnvelope, unwrap as openEnvelope };
+
 /** Upgrade older saves. Each version adds a step here. */
 export function migrate(data: GameState, fromVersion: number): GameState | null {
   if (fromVersion > STATE_VERSION) return null;

@@ -65,6 +65,10 @@ const CSS = `
 `;
 
 let styled = false;
+/** The overlays' style sheet (also used by the save choice, online/cloudSave.ts). */
+export function onlineStyle() {
+  style();
+}
 function style() {
   if (styled) return;
   styled = true;

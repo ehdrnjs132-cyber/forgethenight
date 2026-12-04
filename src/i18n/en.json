@@ -2143,5 +2143,14 @@
  "+10~+15 무기 판매가": "+10 to +15 sale price",
  "높은 강화 무기로 쉬운 스테이지": "Easy stages with a high sword",
  "상성이 맞는 검이 적보다 높은 강화일수록 스테이지 적을 더 적은 타수로 잡습니다 (예: 1-1을 +100 검으로 한 방)": "The further a countering sword is above the foes, the fewer blows stage foes take (e.g. 1-1 in one hit with a +100 sword)",
- "왕이 기본 무기를 +10으로 주기 시작한 뒤로는 +10~+15 무기를 팔아도 0G입니다 (강아지 검·뱀 검은 예외)": "Once the king hands out +10 starters, +10 to +15 weapons sell for 0G (dog and snake swords excepted)"
+ "왕이 기본 무기를 +10으로 주기 시작한 뒤로는 +10~+15 무기를 팔아도 0G입니다 (강아지 검·뱀 검은 예외)": "Once the king hands out +10 starters, +10 to +15 weapons sell for 0G (dog and snake swords excepted)",
+ "DAY {0} · {1}G · 최고 +{2} · 플레이 {3}": "DAY {0} · {1}G · best +{2} · played {3}",
+ "새 게임": "New game",
+ "<div class=\"ol-card\">\n      <div class=\"ol-title\">어느 저장으로 할까요?</div>\n      <div class=\"ol-sub\">이 계정에 진행이 다른 저장이 있어요. 이어서 할 저장을 고르세요.<br>고르지 않은 저장은 이 기기에 따로 보관됩니다.</div>\n      <div class=\"ol-rack\">{0}</div>\n    </div>": "<div class=\"ol-card\">\n      <div class=\"ol-title\">Which save?</div>\n      <div class=\"ol-sub\">This account has saves with different progress. Pick the one to go on with.<br>The other is kept on this device.</div>\n      <div class=\"ol-rack\">{0}</div>\n    </div>",
+ "이 기기의 저장": "Save on this device",
+ "다른 기기의 저장 (서버)": "Save from another device (server)",
+ "이 기기의 예전 저장": "Earlier save on this device",
+ "저장이 서버에 보관됩니다": "Saves are kept on the server",
+ "같은 계정이면 핸드폰과 PC 어디서 들어가도 진행이 이어집니다 (게임 진행과 기록이 서버에도 저장됩니다)": "With the same account your progress carries over between phone and PC (your run and records are saved on the server too)",
+ "두 기기의 진행이 서로 다르면 어느 쪽으로 이어갈지 고르는 창이 뜹니다": "When two devices have different progress, you choose which one to go on with"
 }

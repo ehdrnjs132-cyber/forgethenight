@@ -50,7 +50,10 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.status(204).end();
   next();
 });
-app.use(express.json({ limit: '8kb' }));
+// small bodies everywhere, except the saved game (2026-12-03: saves live in the database too)
+const smallJson = express.json({ limit: '8kb' });
+const saveJson = express.json({ limit: '512kb' });
+app.use((req, res, next) => (req.path === '/api/save/put' ? saveJson : smallJson)(req, res, next));
 
 // Light abuse guard: 120 requests a minute per address.
 const hits = new Map();
@@ -344,6 +347,36 @@ app.post('/api/gifts/claim', (req, res) => {
   u.giftsClaimed = [...new Set([...(u.giftsClaimed || []), id])];
   store.set(`u:${u.uid}`, u);
   res.json({ ok: true });
+});
+
+// ───────────────────────── the saved game in the database (user 2026-12-03: "서버 db에 저장")
+// The game still plays in the browser; its save (the run and the records, as the browser stores them) is
+// kept here per account so it follows the player to another device. `rev` goes up with every save: a game
+// sends the rev its copy came from, and a save made from an older copy (another device saved since) is
+// refused with the newer one, which that game then loads.
+
+// stored under save2: (2026-12-04): the first try's `save:` copies (rolled back) are not used
+const SAVE_TEXT_MAX = 400_000;
+const saveText = (v) => (typeof v === 'string' && v.length <= SAVE_TEXT_MAX ? v : null);
+
+app.post('/api/save/get', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  res.json({ ok: true, save: store.get(`save2:${u.uid}`) || null });
+});
+
+app.post('/api/save/put', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  const cur = store.get(`save2:${u.uid}`) || null;
+  const rev = Number(req.body?.rev) || 0;
+  if ((cur?.rev || 0) !== rev) return res.json({ ok: true, conflict: true, save: cur });
+  const run = req.body?.run === null ? null : saveText(req.body?.run);
+  const records = saveText(req.body?.records);
+  if ((req.body?.run !== null && run === null) || records === null) return res.status(400).json({ ok: false, error: 'save' });
+  const next = { rev: rev + 1, run, records, at: Date.now() };
+  store.set(`save2:${u.uid}`, next);
+  res.json({ ok: true, rev: next.rev });
 });
 
 app.get('/api/ranking', (req, res) => {
