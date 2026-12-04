@@ -30,9 +30,12 @@ const RANK_SIZE = 50;
  * Ranking season. Raising it wipes every best record once at start-up (accounts and names stay), and
  * records sent by clients built for an older season are ignored, so old bests cannot come back.
  * Season 2 = reset of 2026-11-19, season 3 = reset of 2026-11-26, season 4 = reset of 2026-12-02 (user requests).
+ * Season 5 = reset of 2026-12-04, shown to players as 시즌 2; season 4's final ranking is kept and shown as
+ * 시즌 1 (user: "지금 랭킹은 시즌1 랭킹으로 남겨주고 … 시즌2로 초기화"). A season that ends from now on is kept
+ * the same way (rank:archive:<season>).
  * The game's RANK_SEASON (src/online/account.ts) must match.
  */
-const SEASON = 4;
+const SEASON = 5;
 
 /** The live duel room (set once the server listens): who is online and where. */
 let duels = null;
@@ -380,6 +383,16 @@ app.post('/api/save/put', (req, res) => {
 });
 
 app.get('/api/ranking', (req, res) => {
+  // an ended season's final ranking (?season=4 = 시즌 1)
+  const old = Number(req.query.season);
+  if (old && old !== SEASON) {
+    const a = store.get(`rank:archive:${old}`);
+    if (!a) return res.status(404).json({ ok: false, error: 'season' });
+    // names as they are now (a renamed player is found under the new name)
+    const rows = a.rows.map((x) => ({ ...x, name: store.get(`u:${x.uid}`)?.name ?? x.name }));
+    const meId = String(req.query.uid || '');
+    return res.json({ ok: true, total: rows.length, top: rows.slice(0, RANK_SIZE), me: rows.find((x) => x.uid === meId) ?? null, season: old, ended: a.at });
+  }
   const all = [];
   for (const [, u] of store.entries('u:')) if (u.best) all.push(u);
   all.sort((a, b) => b.best.level - a.best.level || a.best.at - b.best.at);
@@ -394,6 +407,14 @@ await store.init().catch((e) => console.error('store init failed', e.message));
 
 // New season: clear every best record once (accounts, names and sign-ins stay).
 if ((store.get('meta:season') ?? 1) < SEASON) {
+  // the ending season's final ranking is kept first (every player with a record, best first)
+  const ending = store.get('meta:season') ?? 1;
+  const rows = [...store.entries('u:')]
+    .map(([, u]) => u)
+    .filter((u) => u.best)
+    .sort((a, b) => b.best.level - a.best.level || a.best.at - b.best.at)
+    .map((u, i) => ({ rank: i + 1, uid: u.uid, name: u.name, google: !!u.google, ...u.best }));
+  if (!store.get(`rank:archive:${ending}`)) store.set(`rank:archive:${ending}`, { season: ending, at: Date.now(), rows });
   let cleared = 0;
   for (const [k, u] of [...store.entries('u:')]) {
     if (!u.best) continue;

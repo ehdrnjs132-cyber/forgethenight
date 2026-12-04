@@ -21,9 +21,16 @@ export interface RankRow {
 /**
  * Ranking season; must match SEASON in server/index.js. Season 2 started with the reset of 2026-11-19,
  * season 3 with the reset of 2026-11-26, season 4 with the reset of 2026-12-02: only enhancements made from
- * then on count (see seasonBest).
+ * then on count (see seasonBest). Season 5 (2026-12-04) is shown to players as 시즌 2, and season 4's final
+ * ranking as 시즌 1 (RANK_TABS).
  */
-export const RANK_SEASON = 4;
+export const RANK_SEASON = 5;
+
+/** The ranking popup's season buttons, newest first: the season number on the server and its name. */
+export const RANK_TABS: readonly { season: number; label: string }[] = [
+  { season: 5, label: '시즌 2' },
+  { season: 4, label: '시즌 1' },
+];
 const SEASON_KEY = 'ftn.seasonBest';
 
 /** This device's best of the current season (the lifetime best in records may be from an old season). */
@@ -347,6 +354,11 @@ export async function fetchProfile(uid: string): Promise<Profile> {
   return r.profile;
 }
 
-export async function ranking(): Promise<{ total: number; top: RankRow[]; me: RankRow | null }> {
-  return call(`/api/ranking${saved ? `?uid=${saved.uid}` : ''}`);
+/** The ranking; `season`: an ended season's final ranking (RANK_TABS). */
+export async function ranking(season?: number): Promise<{ total: number; top: RankRow[]; me: RankRow | null }> {
+  const q = new URLSearchParams();
+  if (saved) q.set('uid', saved.uid);
+  if (season && season !== RANK_SEASON) q.set('season', String(season));
+  const s = q.toString();
+  return call(`/api/ranking${s ? `?${s}` : ''}`);
 }
