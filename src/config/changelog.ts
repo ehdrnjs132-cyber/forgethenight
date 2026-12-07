@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-07 14:39',
+    title: '로딩이 가벼워졌습니다',
+    items: ['그림 파일을 작게 바꿔서 게임을 여는 데 받는 용량이 약 3분의 1로 줄었습니다', '한 번 받은 그림과 소리는 다시 받지 않습니다'],
+  },
+  {
     at: '2026-12-04 17:04',
     title: '강화 랭킹 시즌 2',
     items: ['강화 랭킹 시즌 2 시작 (기록 초기화)', '지난 랭킹은 랭킹 창 위의 "시즌 1" 버튼으로 볼 수 있습니다'],

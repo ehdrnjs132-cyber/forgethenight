@@ -5,6 +5,12 @@ services:
     runtime: static
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
+    # bandwidth (2026-12-07: the free 5 GB ran out): a returning player reuses images, sounds and code for an
+    # hour, then only asks whether they changed. Art keeps its file name when redrawn, so no longer than that.
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=3600
 
   # Accounts and the ranking (server/index.js). Free web services sleep after 15 idle minutes;
   # the game keeps working meanwhile and the ranking loads once it wakes (~30 s).

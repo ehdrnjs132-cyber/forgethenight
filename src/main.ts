@@ -36,6 +36,7 @@ import { deliverGifts } from './online/gifts';
 import { cloudSync } from './online/cloudSave';
 import { weaponDisplayName } from './config/swordNames';
 import { loadLanguage } from './i18n';
+import { useWebp } from './presentation/webp';
 import { installDomHook, installTextHook } from './i18n/hooks';
 
 async function fontsReady() {
@@ -119,6 +120,8 @@ async function boot() {
   await fontsReady();
   // English (settings › 언어): the dictionary first, then every text and page element goes through it
   await loadLanguage();
+  // images load their smaller WebP copies (bandwidth, 2026-12-07)
+  useWebp();
   installTextHook();
   installDomHook();
   // the save also lives in the server's database for a signed-in player (2026-12-04, online/cloudSave.ts);
