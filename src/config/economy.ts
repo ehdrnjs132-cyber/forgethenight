@@ -70,7 +70,9 @@ export const WEAPON_BASE_PRICE = 0;
 // 2026-11-27 (user: "세금 4일마다", then "세금주기 5일로"): every 5 days.
 // 2026-11-27 (user, problem #2): 22%/day (×4 a week) outran any steady income, so the rent was
 // settled by an all-in coin flip; 16%/day is about ×2.8 a week.
-export const RENT = { base: 150, growth: 1.16, firstAfter: 5, minGap: 5, maxGap: 5 };
+// 2026-12-07 (user: "세금 곡선은 시간이 지날수록 조금만 더 걷게"): from DAY lateFrom the rent grows lateGrowth a day
+// (17% instead of 16%): about +9% by DAY 30, +19% by DAY 40, +29% by DAY 50 — the wall the king must die before.
+export const RENT = { base: 150, growth: 1.16, lateFrom: 20, lateGrowth: 1.17, firstAfter: 5, minGap: 5, maxGap: 5 };
 /** From this day an unpaid tax ends the run with the king's Russian roulette first (once a run, 2026-12-02). */
 export const ROULETTE_FROM_DAY = 20;
 

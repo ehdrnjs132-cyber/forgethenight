@@ -44,10 +44,11 @@ describe('the DAY 1-100 economy fix (2026-12-03)', () => {
     const s = at(50, 0);
     expect(sellPrice(s, 45) / sellPrice(s, 40)).toBeCloseTo(2, 1);
     expect(sellPrice(s, 100) / sellPrice(s, 95)).toBeCloseTo(2, 1);
-    // a sword of the day's level stays some 10-25 rents' worth, from DAY 50 to DAY 100
+    // a sword of the day's level stays some 10-25 rents' worth, from DAY 50 to DAY 100 (since 2026-12-07 the
+    // rent grows 17% a day from DAY 20, so late on it slowly gains on the sword: at least 5 rents by DAY 100)
     for (const d of [50, 60, 80, 100]) {
       const ratio = sellPrice(s, d) / rentAmount(d);
-      expect(ratio, `DAY ${d}`).toBeGreaterThan(8);
+      expect(ratio, `DAY ${d}`).toBeGreaterThan(5);
       expect(ratio, `DAY ${d}`).toBeLessThan(30);
     }
   });

@@ -43,7 +43,9 @@ function rentPaid(state: GameState, day: number, paid: number): GameState {
 
 /** Base rent the king asks on `day` (before the tree's discount). */
 export function rentAmount(day: number): number {
-  return roundGold(RENT.base * Math.pow(RENT.growth, Math.max(0, day - 1)));
+  const early = Math.max(0, Math.min(day, RENT.lateFrom) - 1);
+  const late = Math.max(0, day - RENT.lateFrom);
+  return roundGold(RENT.base * Math.pow(RENT.growth, early) * Math.pow(RENT.lateGrowth, late));
 }
 
 /** Rent on `day` for this run, after 왕과의 거래. */

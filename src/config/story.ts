@@ -134,32 +134,30 @@ export const MERCHANT_GREETINGS: Record<MerchantGreeting, readonly StoryLine[]> 
 // No tunnel since 2026-12-01 ("대장장이가 정면돌파하는데 적들이 대장장이인 걸 알면 안 되니까 마법 가면과 갑옷"):
 // she walks in through the front, under a magic mask that hides who she is, in armour Morr is having made.
 // Visit n is DAY 4n (MERCHANT.every). Visit 5 unrolls the map.
-// 2026-12-02 (user: "DAY 16에서 12에 상인의 왕 죽이기 대사 시작, DAY 20에 돌파하기 열리기"): visits 3–5 lead up to
-// the 돌파하기 on DAY 20 (visit 3 = DAY 12 the plan, visit 4 = DAY 16 the map, visit 5 = DAY 20 the mask is ready);
+// 2026-12-02 (user: "DAY 16에서 12에 상인의 왕 죽이기 대사 시작, DAY 20에 돌파하기 열리기"): visits 3–5 led up to
+// the 돌파하기 on DAY 20 (now DAY 16, see below);
 // visit 7 (DAY 28, about when land 3 is reached) the 상성 hint.
+// 2026-12-07 (user: "왕국지도는 처음부터 볼수있게하고 day12에 모르가 가면 언급, day16부터 돌파하기"): the map hangs on
+// the forge wall from DAY 1, so nobody unrolls it any more. Visit 3 (DAY 12) the plan and the mask, visit 4 (DAY 16)
+// the mask is ready and 돌파하기 opens.
 export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
   3: [
     { speaker: 'morr', text: '쉿… 문부터 닫게.', beat: 'morning' },
     { speaker: 'morr', text: '자네, 왕한테 세금 뜯기는 거 지긋지긋하지 않나?' },
     { speaker: 'me', text: '…매일 밤 꿈에 나옵니다. 왕관 쓴 채로.' },
-    { speaker: 'morr', text: '허허, 나도 그렇다네. 그래서 말인데… 정면으로 쳐들어가는 거야. 왕을 끝내러.' },
+    { speaker: 'morr', text: '허허, 나도 그렇다네. 세금은 날마다 불어나고… 이대로면 우리 둘 다 세금에 깔려 죽어.' },
+    { speaker: 'morr', text: '그래서 말인데… 그 전에 정면으로 쳐들어가는 거야. 왕을 끝내러.' },
     { speaker: 'me', text: '대장장이가 칼 들고 왕성에요? 바로 잡혀가죠.' },
     { speaker: 'morr', text: '그러니까 이걸 쓰는 거지. 마법 가면. 쓰면 누구 눈에도 대장장이로 안 보여.' },
+    { speaker: 'morr', text: '벽에 걸린 그 왕국 지도 있지? 가면 쓰고 그 길을 따라 왕좌까지 가는 거야.', beat: 'worldmap' },
     { speaker: 'morr', text: `가면이랑 몸에 맞는 갑옷을 준비하는 중이네. DAY ${STAGE_DAY}이면 다 될 걸세.` },
     { speaker: 'morr', text: '그때까지 제일 잘 드는 검을 벼려 두게. 자, 이 얘긴 못 들은 걸로 하고.' },
   ],
   4: [
-    { speaker: 'morr', text: '오늘은 물건보다 귀한 걸 가져왔네.', beat: 'morning' },
-    { speaker: 'morr', text: '왕성까지 가는 길을 그린 지도야. 가면 쓰고 걸어갈 길이지.', beat: 'worldmap' },
-    { speaker: 'morr', text: '마을, 숲, 강, 광산, 협곡, 봉우리, 고원… 그리고 왕도 성벽.' },
-    { speaker: 'morr', text: '맨 꼭대기 황금 돔 아래가 왕좌라네.' },
-    { speaker: 'me', text: '…저 끝에 왕이 있다는 거죠.' },
-    { speaker: 'morr', text: `그래. 밤새 가면에 주문을 새기는 중이니 나흘만 기다리게. DAY ${STAGE_DAY}이면 완성돼.` },
-  ],
-  5: [
     { speaker: 'morr', text: '드디어 가면이랑 갑옷이 나왔네!', beat: 'morning' },
     { speaker: 'morr', text: '거울 앞에서 써 봤는데, 나도 내가 누군지 못 알아보겠더군.' },
     { speaker: 'morr', text: '오늘 저녁부터 지도를 펴고 빨간 점을 누르게. 「돌파하기」라네.' },
+    { speaker: 'morr', text: '왕을 빨리 끝낼수록 세금도 덜 뜯기는 거야. 서두르게.' },
     { speaker: 'morr', text: '보호석이랑 행운석도 넉넉히 챙기고… 허허, 마침 내가 팔고 있지.' },
     { speaker: 'me', text: '…장사 수완 하나는 왕 못지않으시네요.' },
   ],
@@ -177,11 +175,11 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
 // ───────────────────────── the kingdom map, the first time it is opened (2026-12-02, user: "왕국 지도 열릴 때 간단한 대화 컷신")
 export const KINGDOM_MAP_SEEN_ID = 'kingdom-map-first';
 export const KINGDOM_MAP_FIRST: readonly StoryLine[] = [
-  { speaker: 'narration', text: '모르가 두고 간 지도를 펼친다. 대장간에서 왕궁까지, 아홉 개의 땅이 길 하나로 이어져 있다.' },
+  { speaker: 'narration', text: '대장간 벽에 걸린 낡은 왕국 지도를 펼친다. 대장간에서 왕궁까지, 아홉 개의 땅이 길 하나로 이어져 있다.' },
   { speaker: 'me', text: '마을, 숲, 강, 광산, 협곡, 봉우리, 고원… 그리고 맨 꼭대기에 왕궁.' },
   { speaker: 'me', text: '안개에 덮인 곳은 아직 아무도 가 보지 못한 땅이랬지.' },
   { speaker: 'narration', text: '땅을 하나 돌파할 때마다 안개가 걷히고 다음 길이 드러난다.' },
-  { speaker: 'me', text: '가면이 완성되면 이 길을 따라 왕에게 간다. 지역을 누르면 길이 자세히 보이겠지.' },
+  { speaker: 'me', text: '세금에 깔려 죽기 전에… 언젠가 이 길을 따라 왕에게 간다. 지역을 누르면 길이 자세히 보이겠지.' },
 ];
 
 // ───────────────────────── 모르's counter hints (2026-12-03, user: "속성 무기 못 들고 가서 죽으면 다음 시도 때 모르가

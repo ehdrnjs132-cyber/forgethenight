@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-07 15:40',
+    title: '왕국 지도는 처음부터, 돌파하기는 DAY 16부터',
+    items: ['왕국 지도를 DAY 1부터 볼 수 있습니다', '돌파하기가 DAY 16부터 열립니다 (DAY 12에 모르가 마법 가면 이야기를 꺼냅니다)', 'DAY 20부터 세금이 조금 더 빨리 오릅니다 (하루 16% → 17%)'],
+  },
+  {
     at: '2026-12-07 15:05',
     title: '돌파하기는 왕국 지도부터',
     items: ['돌파하기를 누르면 왕국 지도가 먼저 열립니다 (지역을 누르고 빨간 점을 누르면 출발)'],

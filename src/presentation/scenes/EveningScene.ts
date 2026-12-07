@@ -16,11 +16,7 @@ import { nightUnlocked } from '../../core/systems/daynight';
 import { canBring, counterHintDue, nextStage, stageBlock, stageRecommended, stageWeapon } from '../../core/systems/stages';
 import { STAGE_UNLOCK_DAY } from '../../config/stages';
 import { currentLand } from '../../config/worldMap';
-import { MERCHANT } from '../../config/economy';
 
-/** Morr unrolls the map on his 5th visit. */
-// the day Morr unrolls the map (his 4th visit, DAY 16 since 2026-12-02; was his 5th)
-const MAP_FROM_DAY = MERCHANT.every * 4;
 import { checkBuyNode, nodeVisible, ownedCount } from '../../core/systems/skillTree';
 import { dayLog } from '../../core/systems/dayLog';
 import { TREE } from '../../config/skillTree';
@@ -543,7 +539,7 @@ export class EveningScene extends Phaser.Scene {
         return new Button(this, cx, cy, w, h, '🏟 투기장', { variant: 'danger', size, sub: `상대 ${n}명 · 이기면 ×${NIGHT_STAKE.winMul}`, subSize: sub, onClick: () => this.gamble() });
       }
       case 'map': {
-        if (s.day < MAP_FROM_DAY) return this.lockedChoice(cx, cy, w, h, '왕국 지도', MAP_FROM_DAY);
+        // open from DAY 1 (2026-12-07, user: "왕국지도는 처음부터 볼수있게")
         const st = nextStage(s);
         const block = s.day >= STAGE_UNLOCK_DAY ? stageBlock(s) : 'early';
         const ready = !block;
