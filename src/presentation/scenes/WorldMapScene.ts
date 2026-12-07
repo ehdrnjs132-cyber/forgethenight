@@ -76,9 +76,8 @@ export class WorldMapScene extends Phaser.Scene {
     ui.ignore(this.layer);
     this.cameras.main.ignore(this.hud);
     this.bindInput();
-    const land = KINGDOM_MAP.lands[currentLand(this.cleared) - 1];
-    if (this.data0.onStage && land?.detail && !stageBlock(this.core.state)) this.showLand(land);
-    else this.showKingdom();
+    // always the kingdom first, even from 돌파하기 (2026-12-07, user: "왕국 지도부터 나오게"); tap the land, then the red dot
+    this.showKingdom();
     this.cameras.main.fadeIn(350, 0, 0, 0);
     // the first time: a few lines over the map (the player looks at Morr's map for the first time)
     if (!this.core.hasSeen(KINGDOM_MAP_SEEN_ID))
@@ -173,7 +172,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.closeBtn.x = W / 2; // alone in the middle
     this.title.setText('🗺 왕국 지도');
     this.sub.setText(`가면을 쓰고 왕궁까지 · 지역 ${here} / ${lands.length}`);
-    this.say('지역을 누르면 스테이지 지도가 열린다');
+    this.say(this.data0.onStage && !stageBlock(this.core.state) ? '빛나는 지역을 누르고, 빨간 점을 누르면 돌파한다' : '지역을 누르면 스테이지 지도가 열린다');
   }
 
   private tapLand(l: MapLand) {

@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    at: '2026-12-07 15:05',
+    title: '돌파하기는 왕국 지도부터',
+    items: ['돌파하기를 누르면 왕국 지도가 먼저 열립니다 (지역을 누르고 빨간 점을 누르면 출발)'],
+  },
+  {
     at: '2026-12-07 14:39',
     title: '로딩이 가벼워졌습니다',
     items: ['그림 파일을 작게 바꿔서 게임을 여는 데 받는 용량이 약 3분의 1로 줄었습니다', '한 번 받은 그림과 소리는 다시 받지 않습니다'],
