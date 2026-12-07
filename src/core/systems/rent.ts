@@ -16,7 +16,8 @@ import { deliverCursed } from './weapons';
  * cards to pick from (2026-11-27). `paid` is what actually left the purse for this visit.
  */
 function rentPaid(state: GameState, day: number, paid: number): GameState {
-  let s = countRentPaid(state, day);
+  // every coin the king took this run feeds him (살찐 왕) and fills his vault (왕의 금고), 2026-12-07
+  let s = countRentPaid({ ...state, taxPaid: (state.taxPaid ?? 0) + Math.max(0, paid) }, day);
   // 왕의 저주받은 무기 (user 2026-11-30): every odd-numbered paid visit, a dog or a snake one at random
   // It waits while the 하사품 cards are open and comes with the pick (user 2026-11-30: "하사품 받고나서 무기
   // 주는걸로"); with no cards to pick it comes at once. A full rack keeps it for the next morning.
@@ -91,6 +92,8 @@ export function mercyLeft(state: GameState): boolean {
  * 왕의 자비 lets it go once and nothing is taken.
  */
 export function collectRent(prev: GameState): { state: GameState; notice: RentNotice | null } {
+  // the king is dead: nobody comes for the tax any more (2026-12-07)
+  if (prev.kingSlain) return { state: prev, notice: null };
   const due = rentDueDay(prev);
   if (prev.day < due) return { state: prev.rentDueDay === undefined ? { ...prev, rentDueDay: due } : prev, notice: null };
   const base = rentFor(prev, prev.day);
@@ -128,6 +131,26 @@ export function collectRent(prev: GameState): { state: GameState; notice: RentNo
   }
   const notice: RentNotice = { day: prev.day, amount: base, paid: 0, lifeLost: true };
   return { state: { ...prev, lives: 0, rng: rng.state, rentDueDay: next, lastRent: notice }, notice };
+}
+
+/**
+ * 세금 예보 (2026-12-07, docs/FINAL_DIRECTION.md 5.5): the first visit this run cannot pay if the gold keeps
+ * coming in at the run's average so far (all gold earned ÷ days played) and only the plain tax goes out.
+ * A rough guide, not a promise: null when the next `horizon` days look payable (or the king is dead).
+ */
+export function taxWall(state: GameState, horizon = 40): { day: number; amount: number } | null {
+  if (state.kingSlain) return null;
+  const income = (state.stats.goldEarned ?? 0) / Math.max(1, state.day - 1);
+  let gold = state.gold;
+  let prev = state.day;
+  for (let d = rentDueDay(state); d <= state.day + horizon; d += RENT.minGap) {
+    gold += income * Math.max(0, d - prev);
+    const need = rentFor(state, d);
+    if (gold < need) return { day: d, amount: need };
+    gold -= need;
+    prev = d;
+  }
+  return null;
 }
 
 /** First line of the morning rent notice: always the amount that actually left the purse. */

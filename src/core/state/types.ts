@@ -216,7 +216,12 @@ export interface GameState {
   playSeconds?: number;
   /** 왕성 잠입 (2026-12-01): stages cleared so far, and the day of the last try (one a day). */
   /** wrongFail: lands lost with a sword that does not counter them (모르's hint next time, 2026-12-03). */
-  stages?: { cleared: number; triedDay?: number; clearedOn?: Record<string, number>; wrongFail?: number[] };
+  /** advanceDay / streak: 진격 (2026-12-07) — on that day the next stage of the same land may follow at once. */
+  stages?: { cleared: number; triedDay?: number; clearedOn?: Record<string, number>; wrongFail?: number[]; advanceDay?: number; streak?: number };
+  /** All the tax paid this run (살찐 왕, 왕의 금고; 2026-12-07). */
+  taxPaid?: number;
+  /** The king fell (2026-12-07): no more tax; the run ends on the morning of endDay with the final record. */
+  kingSlain?: KingSlain;
   /** 왕의 하사품 owned: perk id → level (config/rentPerks.ts). */
   perks?: Record<string, number>;
   /** The gambler's free rescue bet (once a run): its evening, X cards so far, and how it ended. */
@@ -274,8 +279,23 @@ export interface RunStats {
   goldSpentEnhancing: number;
 }
 
+/** The king's fall (docs/FINAL_DIRECTION.md). */
+export interface KingSlain {
+  day: number;
+  /** The sword that cut him: its level and name. */
+  level: number;
+  weapon: string;
+  /** Tax paid until then, and the treasury given back. */
+  taxPaid: number;
+  treasury: number;
+  /** The morning the run ends. */
+  endDay: number;
+}
+
 /** What the game over screen shows (§20). */
 export interface GameOverSummary {
+  /** The run ended in triumph: the king slain, the tax-free days over (2026-12-07). */
+  throne?: { killDay: number; level: number; weapon: string };
   day: number;
   bestLevel: number;
   kills: number;

@@ -24,7 +24,7 @@ import { NIGHT_ARENA, ROULETTE_FROM_DAY } from '../config/economy';
 import { endPrologue, inPrologue } from './systems/prologue';
 import { tonightsRivals, type Doppelganger } from './systems/doppelganger';
 import { collectLoan, playRescue, takeLoan, type LoanNotice } from './systems/gambler';
-import { clearStage, enterStage, failStage, stageSummons, stageWaves, type StageBlock, counterMul } from './systems/stages';
+import { clearStage, enterStage, failStage, fatMul, retreatStage, stageSummons, stageWaves, type StageBlock, counterMul } from './systems/stages';
 import type { StageDef } from '../config/stages';
 
 export type Action =
@@ -34,7 +34,9 @@ export type Action =
   | { type: 'START_NIGHT' }
   /** 왕성 잠입 (2026-12-01): enter today's stage, then how it ended. */
   | { type: 'STAGE_ENTER'; weaponId?: string }
-  | { type: 'STAGE_CLEAR'; id: string }
+  | { type: 'STAGE_CLEAR'; id: string; weaponId?: string }
+  /** 후퇴 (2026-12-07): no 진격 tonight after all. */
+  | { type: 'STAGE_RETREAT' }
   | { type: 'STAGE_FAIL'; weaponId: string }
   | ({ type: 'NIGHT_WON'; xp: number } & NightReport)
   | ({ type: 'NIGHT_LOST'; reason: 'death' | 'abandon' } & NightReport)
@@ -93,9 +95,9 @@ export type ActionResult =
   | { type: 'splitPending'; candidates: [EnhanceCandidate, EnhanceCandidate] }
   | { type: 'nightStarted'; weapon: NightWeapon; lineup: Doppelganger[] }
   | { type: 'nightBlocked'; reason: NightBlock }
-  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][]; mul: number }
+  | { type: 'stageEntered'; stage: StageDef; weapon: Weapon; waves: Doppelganger[][]; summons: Doppelganger[][]; mul: number; /** 살찐 왕 */ fat: number }
   | { type: 'stageBlocked'; reason: StageBlock }
-  | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>>; gold: number }
+  | { type: 'stageCleared'; reward: Partial<Record<ItemId, number>>; gold: number; streak: number; streakStones: number; canAdvance: boolean; kingSlain: boolean }
   | { type: 'stageFailed'; levelBefore: number | null; levelAfter: number | null }
   | { type: 'nightWon'; day: number; levelBefore: number; level: number; levelsGained: number; granted: number; cleared: boolean; goldBefore: number; goldAfter: number; gameOver: GameOverSummary | null }
   | { type: 'nightLost'; livesLeft: number; gameOver: GameOverSummary | null; prologue?: boolean; goldBefore?: number; goldAfter?: number }
@@ -182,6 +184,8 @@ export class GameCore {
       this.notice = r.gameOver ? { kind: 'gameOver', summary: r.gameOver } : { kind: 'abandoned', livesLeft: this.state.lives };
       return;
     }
+    // 진격 lives only inside one sitting: a reload ends the night's run of stages (2026-12-07)
+    if (this.state.stages?.advanceDay !== undefined) this.commit(retreatStage(this.state));
     // Today's weapons (once per day), Morr, and the king's rent (once per visit).
     const over = this.morning(this.state);
     if (over) this.notice = { kind: 'gameOver', summary: over };
@@ -206,6 +210,9 @@ export class GameCore {
 
   /** The gambler took his loan back this morning (for the forge to tell once). */
   lastLoanNotice: LoanNotice | null = null;
+
+  /** The last run that ended with the king slain (the ranking keeps its final record). */
+  lastThrone: GameOverSummary['throne'] | null = null;
 
   /** The king's visit this morning, if he came (for the forge to announce once). */
   lastRentNotice: RentNotice | null = null;
@@ -235,6 +242,30 @@ export class GameCore {
     this.gameOverRent = null;
     this.gameOverLoan = null;
     this.rouletteOffer = null;
+    // the king is dead and the tax-free days are over: the run ends in triumph with its final record (2026-12-07)
+    const ks = g.state.kingSlain;
+    if (ks && g.state.day >= ks.endDay) {
+      this.gameOverRent = null;
+      const s = g.state.stats;
+      const summary: GameOverSummary = {
+        day: g.state.day,
+        bestLevel: s.bestLevel,
+        kills: s.kills,
+        bossesKilled: s.bossesKilled,
+        nightSeconds: s.nightSeconds,
+        playSeconds: Math.round(g.state.playSeconds ?? 0),
+        goldEarned: s.goldEarned,
+        // never below the sword that slew the king
+        throne: { killDay: ks.day, level: Math.max(s.bestLevel, ks.level), weapon: ks.weapon },
+      };
+      this.lastThrone = summary.throne!;
+      this.save.clearRun();
+      this.lastRentNotice = null;
+      const fresh = this.beginDay(this.startRun(randomSeed(), g.state.tutorials));
+      this.lastGrant = fresh.granted;
+      this.commit(fresh.state);
+      return summary;
+    }
     if (g.state.lives <= 0) {
       this.gameOverRent = g.rent?.lifeLost ? g.rent : null;
       if (this.gameOverRent && g.state.day >= ROULETTE_FROM_DAY && !g.state.rouletteUsed) {
@@ -373,13 +404,19 @@ export class GameCore {
         if (!r.ok) return { type: 'stageBlocked', reason: r.reason };
         this.commit(r.state);
         this.emit('changed', this.state);
-        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage), summons: stageSummons(r.stage), mul: counterMul(r.stage, r.weapon) };
+        const fat = fatMul(this.state, r.stage);
+        return { type: 'stageEntered', stage: r.stage, weapon: r.weapon, waves: stageWaves(r.stage, fat), summons: stageSummons(r.stage, fat), mul: counterMul(r.stage, r.weapon), fat };
       }
       case 'STAGE_CLEAR': {
-        const r = clearStage(this.state, action.id);
+        const r = clearStage(this.state, action.id, action.weaponId);
         this.commit(r.state);
         this.emit('changed', this.state);
-        return { type: 'stageCleared', reward: r.reward, gold: r.gold };
+        return { type: 'stageCleared', reward: r.reward, gold: r.gold, streak: r.streak, streakStones: r.streakStones, canAdvance: r.canAdvance, kingSlain: r.kingSlain };
+      }
+      case 'STAGE_RETREAT': {
+        this.commit(retreatStage(this.state));
+        this.emit('changed', this.state);
+        return { type: 'ok' };
       }
       case 'STAGE_FAIL': {
         const r = failStage(this.state, action.weaponId);

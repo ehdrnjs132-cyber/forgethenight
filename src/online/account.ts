@@ -6,6 +6,8 @@ export interface User {
   name: string;
   google: boolean;
   best: { level: number; weapon: string; day: number; at: number } | null;
+  /** 「왕좌의 검」: this season's best run that slew the king (2026-12-07). */
+  throne?: { level: number; killDay: number; weapon: string; at: number } | null;
 }
 
 export interface RankRow {
@@ -16,6 +18,8 @@ export interface RankRow {
   level: number;
   weapon: string;
   day: number;
+  /** 「왕좌의 검」 board: the DAY the king fell */
+  killDay?: number;
 }
 
 /**
@@ -352,6 +356,35 @@ export async function sendProfile(profile: MyProfile): Promise<void> {
 export async function fetchProfile(uid: string): Promise<Profile> {
   const r = await call<{ profile: Profile }>(`/api/profile/${encodeURIComponent(uid)}`);
   return r.profile;
+}
+
+/**
+ * 「왕좌의 검」 (2026-12-07): a run that slew the king, with its highest sword so far. Sent whenever it beats what
+ * the server holds (higher sword, or the same sword and an earlier kill); quiet when offline (retried on change).
+ */
+let throneSending = false;
+export async function submitThrone(level: number, killDay: number, weapon: string): Promise<void> {
+  if (!saved || throneSending) return;
+  const t = saved.user.throne;
+  if (t && (t.level > level || (t.level === level && t.killDay <= killDay))) return;
+  throneSending = true;
+  try {
+    const r = await call<{ user: User; stale?: boolean }>('/api/throne', { ...creds(), level, killDay, weapon, season: RANK_SEASON });
+    if (r.stale) return reloadForNewSeason();
+    if (saved) adopt(saved.token, r.user);
+    onRecorded?.();
+  } catch {
+    /* offline: the next change sends it again */
+  } finally {
+    throneSending = false;
+  }
+}
+
+/** The 「왕좌의 검」 board and the season's fastest kill. */
+export async function throneRanking(): Promise<{ total: number; top: RankRow[]; me: RankRow | null; fastest: { name: string; killDay: number; level: number } | null }> {
+  const q = new URLSearchParams({ board: 'throne' });
+  if (saved) q.set('uid', saved.uid);
+  return call(`/api/ranking?${q.toString()}`);
 }
 
 /** The ranking; `season`: an ended season's final ranking (RANK_TABS). */

@@ -3,6 +3,7 @@
 // night and the rent D-day. Plays once, the first time the player enters the forge.
 import { SPECIAL_INFO, type SpecialLine } from './specialWeapons';
 import { STAGE_UNLOCK_DAY as STAGE_DAY } from './stages';
+import { THRONE } from './throne';
 
 export type Speaker = 'narration' | 'king' | 'me' | 'morr' | 'gambler';
 
@@ -171,6 +172,16 @@ export const MERCHANT_PLOT: Record<number, readonly StoryLine[]> = {
     { speaker: 'morr', text: '그 땅이 어떤 땅인지 잘 보고, 맞는 검을 골라 가게.' },
   ],
 };
+
+// ───────────────────────── the king's fall (2026-12-07, docs/FINAL_DIRECTION.md): right after 9-4 is cleared
+export const KING_SLAIN_LINES: readonly StoryLine[] = [
+  { speaker: 'king', text: '크억… 이, 이럴 수가… 세금도 제때 못 내던 대장장이 따위가…' },
+  { speaker: 'me', text: '그 세금, 오늘로 끝이에요.' },
+  { speaker: 'king', text: '내… 내 금고… 내 황금…' },
+  { speaker: 'narration', text: '탐욕의 왕이 무너졌다. 왕궁의 금고가 열리고, 빼앗겼던 금화가 쏟아져 나온다.' },
+  { speaker: 'morr', text: '허허허! 해냈구먼! 이제 이 나라엔 세금 걷으러 오는 놈이 없어.' },
+  { speaker: 'morr', text: `DAY ${THRONE.endDay} 아침까지 실컷 망치질하게. 자네 검이 어디까지 오르는지 온 나라가 지켜볼 걸세.` },
+];
 
 // ───────────────────────── the kingdom map, the first time it is opened (2026-12-02, user: "왕국 지도 열릴 때 간단한 대화 컷신")
 export const KINGDOM_MAP_SEEN_ID = 'kingdom-map-first';

@@ -8,6 +8,8 @@ import { Rng } from '../rng';
 import { MAX_LEVEL } from '../../config/weapons';
 import { rentFor } from './rent';
 import { roundGold } from '../../config/economy';
+import { THRONE } from '../../config/throne';
+import { weaponDisplayName } from '../../config/swordNames';
 
 /** A stage clear gives a time stone this often (2026-12-02; the stages used to give one or two every time). */
 export const STAGE_TIME_STONE_CHANCE = 0.01;
@@ -37,7 +39,8 @@ export function stageBlock(state: GameState): StageBlock | null {
   if (state.day < STAGE_UNLOCK_DAY) return 'early';
   if (state.phase !== 'day') return 'night';
   if (!nextStage(state)) return 'none';
-  if (state.stages?.triedDay === state.day) return 'today';
+  // 진격 (2026-12-07): after a win the next stage of the same land may follow the same night
+  if (state.stages?.triedDay === state.day && state.stages?.advanceDay !== state.day) return 'today';
   if (!stageWeapons(state).length) return 'no-weapon';
   return null;
 }
@@ -79,8 +82,17 @@ export function stageWeapon(state: GameState): Weapon | undefined {
   return stageWeapons(state)[0] ?? (nextStage(state) ? undefined : bestWeapon(state));
 }
 
-/** The stage's foes as the arena's fighters, wave by wave. */
-export function stageWaves(stage: StageDef): Doppelganger[][] {
+/**
+ * 살찐 왕 (2026-12-07): the king and his wall guards grow on the tax the run has paid — 1 + taxPaid / fatPer,
+ * at most fatMax — in lands 8 and 9 only. Late runs pay dearer and fight a fatter king.
+ */
+export function fatMul(state: GameState, stage: StageDef | null = nextStage(state)): number {
+  if (!stage || !THRONE.fatLands.includes(stageLand(stage))) return 1;
+  return Math.min(THRONE.fatMax, 1 + (state.taxPaid ?? 0) / THRONE.fatPer);
+}
+
+/** The stage's foes as the arena's fighters, wave by wave; `hpMul` scales their health (살찐 왕). */
+export function stageWaves(stage: StageDef, hpMul = 1): Doppelganger[][] {
   return stage.waves.map((wave, w) =>
     wave.map((f, i) => ({
       id: `s${stage.id}-${w}-${i}`,
@@ -88,15 +100,15 @@ export function stageWaves(stage: StageDef): Doppelganger[][] {
       temperament: 'stable' as const,
       weapon: { cls: f.cls, element: f.element, level: f.level },
       record: { attempts: 0, great: 0, success: 0, keep: 0, down: 0, destroyedWeapons: 0, lostAttempts: 0, lastStep: null, path: [] },
-      hits: f.hits,
+      hits: hpMul !== 1 ? Math.max(1, Math.round(f.hits * hpMul)) : f.hits,
       ...(f.art ? { art: f.art } : {}),
     })),
   );
 }
 
 /** A boss stage's reinforcements, group by group (same fighters as stageWaves). */
-export function stageSummons(stage: StageDef): Doppelganger[][] {
-  return stageWaves({ ...stage, id: `${stage.id}s`, waves: (stage.summons ?? []).map((g) => g.foes) });
+export function stageSummons(stage: StageDef, hpMul = 1): Doppelganger[][] {
+  return stageWaves({ ...stage, id: `${stage.id}s`, waves: (stage.summons ?? []).map((g) => g.foes) }, hpMul);
 }
 
 /** Entering uses today's try, so leaving the game mid-stage does not give a free retry. */
@@ -111,21 +123,72 @@ export function enterStage(prev: GameState, weaponId?: string): { ok: true; stat
   return { ok: true, state: { ...prev, stages: { ...prev.stages, cleared: prev.stages?.cleared ?? 0, triedDay: prev.day } }, stage, weapon };
 }
 
-/** Cleared: the reward stones and the next stage. */
-export function clearStage(prev: GameState, id: string): { state: GameState; reward: Partial<Record<ItemId, number>>; gold: number } {
+export interface StageClear {
+  state: GameState;
+  reward: Partial<Record<ItemId, number>>;
+  gold: number;
+  /** Wins in a row tonight (진격); 1 for the first. */
+  streak: number;
+  /** Protect stones the streak added (already in `reward`). */
+  streakStones: number;
+  /** The next stage is in the same land: 진격 may follow tonight. */
+  canAdvance: boolean;
+  /** The king fell with this clear. */
+  kingSlain: boolean;
+}
+
+/** Cleared: the reward stones and the next stage. With `weaponId` the king's fall names the sword that did it. */
+export function clearStage(prev: GameState, id: string, weaponId?: string): StageClear {
   const stage = nextStage(prev);
-  if (!stage || stage.id !== id) return { state: prev, reward: {}, gold: 0 };
+  if (!stage || stage.id !== id) return { state: prev, reward: {}, gold: 0, streak: 0, streakStones: 0, canAdvance: false, kingSlain: false };
   const gold = stageGold(prev, stage);
   // the stones it always gives, and a time stone only by luck (2026-12-02, user: "시간역행석 1퍼센트 확률로")
   const rng = new Rng(prev.rng);
   const reward: Partial<Record<ItemId, number>> = { ...stage.reward };
   if (rng.next() < STAGE_TIME_STONE_CHANCE) reward.timeStone = (reward.timeStone ?? 0) + 1;
+  // 진격 연승 보너스: the 2nd win of a night on adds protect stones
+  const streak = (prev.stages?.advanceDay === prev.day ? (prev.stages?.streak ?? 1) : 0) + 1;
+  const streakStones = Math.min(THRONE.streakStonesMax, streak - 1);
+  if (streakStones > 0) reward.protect = (reward.protect ?? 0) + streakStones;
   const items = { ...prev.items };
   for (const [k, n] of Object.entries(reward) as [ItemId, number][]) items[k] = (items[k] ?? 0) + n;
   // the day it was cleared: a land's change on the map (land 2's bridge) shows from the next day on
   const clearedOn = { ...(prev.stages?.clearedOn ?? {}), [id]: prev.day };
   const stats = { ...prev.stats, goldEarned: (prev.stats.goldEarned ?? 0) + gold };
-  return { state: { ...prev, gold: prev.gold + gold, stats, rng: rng.state, items, stages: { cleared: (prev.stages?.cleared ?? 0) + 1, triedDay: prev.day, clearedOn } }, reward, gold };
+  const cleared = (prev.stages?.cleared ?? 0) + 1;
+  const next = STAGES[cleared] ?? null;
+  const canAdvance = !!next && stageLand(next) === stageLand(stage);
+  let state: GameState = {
+    ...prev,
+    gold: prev.gold + gold,
+    stats,
+    rng: rng.state,
+    items,
+    stages: { cleared, triedDay: prev.day, clearedOn, ...(canAdvance ? { advanceDay: prev.day, streak } : {}) },
+  };
+  const kingSlain = id === THRONE.kingStage && !prev.kingSlain;
+  if (kingSlain) state = slayKing(state, weaponId);
+  return { state, reward, gold, streak, streakStones, canAdvance, kingSlain };
+}
+
+/** The king fell today: his vault opens (part of all the tax paid comes back) and the tax stops for good. */
+export function slayKing(prev: GameState, weaponId?: string): GameState {
+  const w = (weaponId ? prev.weapons.find((x) => x.id === weaponId) : undefined) ?? bestWeapon(prev);
+  const taxPaid = prev.taxPaid ?? 0;
+  const treasury = roundGold(taxPaid * THRONE.treasuryShare);
+  const endDay = Math.max(THRONE.endDay, prev.day + THRONE.minDaysAfter);
+  return {
+    ...prev,
+    gold: prev.gold + treasury,
+    kingSlain: { day: prev.day, level: w?.level ?? 0, weapon: w ? weaponDisplayName(w) : '', taxPaid, treasury, endDay },
+  };
+}
+
+/** 후퇴: the night's 진격 ends here (the next stage waits for tomorrow evening). */
+export function retreatStage(prev: GameState): GameState {
+  if (prev.stages?.advanceDay === undefined) return prev;
+  const { advanceDay: _a, streak: _s, ...rest } = prev.stages;
+  return { ...prev, stages: rest };
 }
 
 /**
@@ -155,6 +218,8 @@ export function failStage(prev: GameState, weaponId: string): { state: GameState
   const wrong = !!stage && counterMul(stage, w) < 1;
   const land = stage ? stageLand(stage) : 0;
   const wrongFail = wrong && !(prev.stages?.wrongFail ?? []).includes(land) ? [...(prev.stages?.wrongFail ?? []), land] : prev.stages?.wrongFail;
-  const stages = prev.stages ? { ...prev.stages, ...(wrongFail ? { wrongFail } : {}) } : prev.stages;
+  // a loss ends the night's 진격 too
+  const { advanceDay: _a, streak: _s, ...kept } = prev.stages ?? { cleared: 0 };
+  const stages = prev.stages ? { ...kept, ...(wrongFail ? { wrongFail } : {}) } : prev.stages;
   return { state: { ...prev, stages, weapons: prev.weapons.map((x) => (x.id === weaponId ? { ...x, level: after } : x)) }, levelBefore: w.level, levelAfter: after };
 }

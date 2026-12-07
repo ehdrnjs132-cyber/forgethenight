@@ -1,7 +1,7 @@
 // HTML overlays for the online part: the first-launch login screen (Google / guest nickname / later)
 // and the ranking page (best enhancement level, top 50 + my rank, my account).
 import { canOfferInstall, installApp } from '../install';
-import { account, fetchProfile, googleLogin, RANK_SEASON, RANK_TABS, ranking, refreshMe, rename, serverConfig, signOut, whenRecorded, type Profile, type ProfileSword, type RankRow } from './account';
+import { account, fetchProfile, googleLogin, RANK_SEASON, RANK_TABS, ranking, refreshMe, rename, serverConfig, signOut, throneRanking, whenRecorded, type Profile, type ProfileSword, type RankRow } from './account';
 import { APP_NAME, autoOpenOutside, copyLink, inAppBrowser, isIOS, openOutside, type InApp } from './inApp';
 
 declare global {
@@ -226,6 +226,8 @@ export function openLogin(): void {
 // swaps in the fresh one when it arrives.
 type RankData = Awaited<ReturnType<typeof ranking>>;
 let rankCache: RankData | null = null;
+type ThroneData = Awaited<ReturnType<typeof throneRanking>>;
+let throneCache: ThroneData | null = null;
 let rankLoading: Promise<RankData> | null = null;
 /** Ended seasons' final rankings never change: fetched once (2026-12-04). */
 const pastRank = new Map<number, Promise<RankData>>();
@@ -335,10 +337,12 @@ export async function openRanking(): Promise<void> {
   const back = document.createElement('div');
   back.className = 'ol-back';
   back.innerHTML = `<div class="ol-card">
-    <div class="ol-head"><div class="ol-title" style="text-align:left">🏆 강화 랭킹</div><button class="ol-x" aria-label="닫기">×</button></div>
-    <div class="ol-row" id="ol-tabs" style="margin:4px 0 8px">${RANK_TABS.map((t) => `<button class="ol-btn ${t.season === RANK_SEASON ? '' : 'ghost'}" data-s="${t.season}" style="padding:7px 14px">${t.label}</button>`).join('')}</div>
-    <div class="ol-small" id="ol-total">최고 강화 단계 순 · 같은 단계면 먼저 달성한 사람이 위</div>
-    <div id="ol-list">${rankCache ? '' : '<div class="ol-msg" style="color:#bfae8c">불러오는 중… (서버가 자고 있으면 30초쯤 걸려요)</div>'}</div>
+    <div class="ol-head"><div class="ol-title" style="text-align:left">🏆 랭킹</div><button class="ol-x" aria-label="닫기">×</button></div>
+    <div class="ol-row" id="ol-boards" style="margin:4px 0 6px"><button class="ol-btn" data-b="throne" style="padding:7px 14px">👑 왕좌의 검</button><button class="ol-btn ghost" data-b="best" style="padding:7px 14px">⚒ 최고 강화</button></div>
+    <div class="ol-row" id="ol-tabs" style="margin:0 0 8px;display:none">${RANK_TABS.map((t) => `<button class="ol-btn ${t.season === RANK_SEASON ? '' : 'ghost'}" data-s="${t.season}" style="padding:7px 14px">${t.label}</button>`).join('')}</div>
+    <div class="ol-small" id="ol-total">왕을 쓰러뜨린 판의 최종 검 순 · 같으면 더 빨리 쓰러뜨린 사람이 위</div>
+    <div class="ol-small" id="ol-fast" style="margin-top:4px"></div>
+    <div id="ol-list">${throneCache ? '' : '<div class="ol-msg" style="color:#bfae8c">불러오는 중… (서버가 자고 있으면 30초쯤 걸려요)</div>'}</div>
     <div class="ol-me" id="ol-me"></div>
   </div>`;
   document.body.append(back);
@@ -362,7 +366,8 @@ export async function openRanking(): Promise<void> {
       return;
     }
     me.innerHTML = `<div class="ol-head"><div><b>${esc(u.name)}</b> ${u.google ? '<span class="ol-small">· 구글 연결됨</span>' : '<span class="ol-small">· 게스트</span>'}<br>
-        <span class="ol-small">내 최고 기록 ${u.best ? `+${u.best.level} ${esc(u.best.weapon)}` : '아직 없음'}</span></div>
+        <span class="ol-small">👑 왕좌의 검 ${u.throne ? `+${u.throne.level} ${esc(u.throne.weapon)} · DAY ${u.throne.killDay} 처치` : '아직 없음'}</span><br>
+        <span class="ol-small">⚒ 최고 강화 ${u.best ? `+${u.best.level} ${esc(u.best.weapon)}` : '아직 없음'}</span></div>
         <button class="ol-btn ghost" id="ol-out">로그아웃</button></div>
       <div class="ol-row"><input class="ol-input" id="ol-name" maxlength="12" value="${esc(u.name)}" /><button class="ol-btn ghost" id="ol-rename">이름 바꾸기</button></div>
       ${u.google ? '' : '<div class="ol-small" style="margin-top:10px">구글로 로그인하면 다른 기기에서도 같은 기록으로 이어집니다</div><div class="ol-g" id="ol-g" style="margin-top:8px"></div>'}
@@ -394,55 +399,88 @@ export async function openRanking(): Promise<void> {
   };
   renderMe();
 
-  /** The season on screen (the buttons at the top, 2026-12-04: "시즌1 버튼으로 볼 수 있음"). */
-  let view = RANK_SEASON;
-  const show = (r: RankData, season = RANK_SEASON) => {
-    if (!back.isConnected || season !== view) return;
-    const past = season !== RANK_SEASON;
-    const label = RANK_TABS.find((t) => t.season === season)?.label ?? '';
-    const row = (x: RankRow, me = false) =>
-      `<tr class="ol-pick ${x.rank <= 3 ? `top${x.rank}` : ''} ${me ? 'me' : ''}" data-uid="${esc(x.uid)}" data-name="${esc(x.name)}"><td class="r">${x.rank}</td><td><b>${esc(x.name)}</b> <span class="ol-small">›</span><div class="w">${esc(x.weapon || '')} · DAY ${x.day}</div></td><td class="lv">+${x.level}</td></tr>`;
+  /** The board on screen: 'throne' (「왕좌의 검」, 2026-12-07) or a season of the 최고 강화 board. */
+  let view: number | 'throne' = 'throne';
+  const row = (x: RankRow, me = false, sub = '') =>
+    `<tr class="ol-pick ${x.rank <= 3 ? `top${x.rank}` : ''} ${me ? 'me' : ''}" data-uid="${esc(x.uid)}" data-name="${esc(x.name)}"><td class="r">${x.rank}</td><td><b>${esc(x.name)}</b> <span class="ol-small">›</span><div class="w">${esc(x.weapon || '')} · ${sub || `DAY ${x.day}`}</div></td><td class="lv">+${x.level}</td></tr>`;
+  const list = (r: { top: RankRow[]; me: RankRow | null }, sub: (x: RankRow) => string, empty: string) => {
     const meId = account.user?.uid;
     const inTop = r.top.some((x) => x.uid === meId);
-    $('ol-total').textContent = past ? `${label} 최종 순위 · 참가자 ${r.total}명` : `참가자 ${r.total}명 · 최고 강화 단계 순 · 같은 단계면 먼저 달성한 사람이 위`;
     $('ol-list').innerHTML = r.top.length
-      ? `<table class="ol-table">${r.top.map((x) => row(x, x.uid === meId)).join('')}${!inTop && r.me ? `<tr><td colspan="3" class="ol-small" style="text-align:center">⋯</td></tr>${row(r.me, true)}` : ''}</table>`
-      : past
-        ? '<div class="ol-msg" style="color:#bfae8c">이 시즌에는 기록이 없습니다.</div>'
-        : '<div class="ol-msg" style="color:#bfae8c">아직 기록이 없습니다. 첫 번째 주인공이 되어 보세요!</div>';
+      ? `<table class="ol-table">${r.top.map((x) => row(x, x.uid === meId, sub(x))).join('')}${!inTop && r.me ? `<tr><td colspan="3" class="ol-small" style="text-align:center">⋯</td></tr>${row(r.me, true, sub(r.me))}` : ''}</table>`
+      : `<div class="ol-msg" style="color:#bfae8c">${empty}</div>`;
     // a row opens that player's profile (2026-12-01)
     $('ol-list')
       .querySelectorAll<HTMLElement>('.ol-pick')
       .forEach((tr) => tr.addEventListener('click', () => void showProfile(back, tr.dataset.uid!, tr.dataset.name ?? '')));
   };
+  const show = (r: RankData, season = RANK_SEASON) => {
+    if (!back.isConnected || season !== view) return;
+    const past = season !== RANK_SEASON;
+    const label = RANK_TABS.find((t) => t.season === season)?.label ?? '';
+    $('ol-total').textContent = past ? `${label} 최종 순위 · 참가자 ${r.total}명` : `참가자 ${r.total}명 · 최고 강화 단계 순 · 같은 단계면 먼저 달성한 사람이 위`;
+    $('ol-fast').textContent = '';
+    list(r, () => '', past ? '이 시즌에는 기록이 없습니다.' : '아직 기록이 없습니다. 첫 번째 주인공이 되어 보세요!');
+  };
+  const showThrone = (r: ThroneData) => {
+    if (!back.isConnected || view !== 'throne') return;
+    $('ol-total').textContent = `왕을 쓰러뜨린 사람 ${r.total}명 · 최종 검 순 · 같으면 더 빨리 쓰러뜨린 사람이 위`;
+    $('ol-fast').textContent = r.fastest ? `🏃 최단 처치 · ${r.fastest.name} · DAY ${r.fastest.killDay}` : '';
+    list(r, (x) => `DAY ${x.killDay ?? x.day} 처치`, '아직 왕을 쓰러뜨린 사람이 없습니다. 첫 번째 주인공이 되어 보세요!');
+  };
+  const loadThrone = async () => {
+    if (throneCache) showThrone(throneCache);
+    try {
+      showThrone((throneCache = await throneRanking()));
+    } catch {
+      if (!throneCache && back.isConnected && view === 'throne') $('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>';
+    }
+  };
+  const pickSeason = (s: number) => {
+    view = s;
+    $('ol-tabs')
+      .querySelectorAll<HTMLButtonElement>('button[data-s]')
+      .forEach((x) => x.classList.toggle('ghost', Number(x.dataset.s) !== s));
+    if (s === RANK_SEASON) {
+      if (rankCache) show(rankCache);
+      else $('ol-list').innerHTML = '<div class="ol-msg" style="color:#bfae8c">불러오는 중…</div>';
+      void prefetchRanking(true).then(
+        (r) => show(r),
+        () => !rankCache && view === s && back.isConnected && ($('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>'),
+      );
+      return;
+    }
+    $('ol-list').innerHTML = '<div class="ol-msg" style="color:#bfae8c">불러오는 중…</div>';
+    pastRanking(s).then(
+      (r) => show(r, s),
+      () => view === s && back.isConnected && ($('ol-list').innerHTML = '<div class="ol-msg">지난 시즌 랭킹을 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.</div>'),
+    );
+  };
+  // the two boards (2026-12-07): 👑 왕좌의 검 first, ⚒ 최고 강화 with its season buttons
+  $('ol-boards')
+    .querySelectorAll<HTMLButtonElement>('button[data-b]')
+    .forEach((b) =>
+      b.addEventListener('click', () => {
+        const throne = b.dataset.b === 'throne';
+        if (throne === (view === 'throne')) return;
+        $('ol-boards')
+          .querySelectorAll<HTMLButtonElement>('button[data-b]')
+          .forEach((x) => x.classList.toggle('ghost', x !== b));
+        $('ol-tabs').style.display = throne ? 'none' : '';
+        if (throne) {
+          view = 'throne';
+          void loadThrone();
+        } else pickSeason(RANK_SEASON);
+      }),
+    );
   // season buttons: an ended season's final ranking, or back to the current one
   $('ol-tabs')
     .querySelectorAll<HTMLButtonElement>('button[data-s]')
     .forEach((b) =>
       b.addEventListener('click', () => {
         const s = Number(b.dataset.s);
-        if (s === view) return;
-        view = s;
-        $('ol-tabs')
-          .querySelectorAll<HTMLButtonElement>('button[data-s]')
-          .forEach((x) => x.classList.toggle('ghost', Number(x.dataset.s) !== s));
-        if (s === RANK_SEASON) {
-          if (rankCache) show(rankCache);
-          void prefetchRanking(true).then((r) => show(r), () => undefined);
-          return;
-        }
-        $('ol-list').innerHTML = '<div class="ol-msg" style="color:#bfae8c">불러오는 중…</div>';
-        pastRanking(s).then(
-          (r) => show(r, s),
-          () => view === s && back.isConnected && ($('ol-list').innerHTML = '<div class="ol-msg">지난 시즌 랭킹을 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.</div>'),
-        );
+        if (s !== view) pickSeason(s);
       }),
     );
-  // the copy we already have, at once; then the fresh one
-  if (rankCache) show(rankCache);
-  try {
-    show(await prefetchRanking(true));
-  } catch {
-    if (!rankCache && back.isConnected && view === RANK_SEASON) $('ol-list').innerHTML = '<div class="ol-msg">랭킹 서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요.</div>';
-  }
+  await loadThrone();
 }

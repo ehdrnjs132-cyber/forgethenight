@@ -39,6 +39,10 @@ export class GameOverScene extends Phaser.Scene {
 
   create(data: GameOverData) {
     this.offering = false;
+    if (data.summary.throne) {
+      this.triumph(data);
+      return;
+    }
     const debt = data.reason === 'debt';
     bindMusic(this, debt ? 'BGM-07' : 'BGM-09', null);
     const sfx = new Sfx();
@@ -260,6 +264,62 @@ export class GameOverScene extends Phaser.Scene {
         show();
       }
     });
+  }
+
+  /**
+   * The run ended in triumph (2026-12-07, docs/FINAL_DIRECTION.md): the king fell, the tax-free days are over, and
+   * the highest sword of the run goes to the 「왕좌의 검」 ranking.
+   */
+  private triumph(data: GameOverData) {
+    const s = data.summary;
+    const t = s.throne!;
+    bindMusic(this, 'BGM-06', null);
+    new Sfx().dawn();
+    this.cameras.main.fadeIn(900, 0, 0, 0);
+    const g = this.add.graphics();
+    g.fillGradientStyle(0x1a1206, 0x1a1206, 0x050407, 0x050407, 1).fillRect(0, 0, W, H);
+    for (const key of ['art-kingdom_dusk', 'art-forge_bg']) {
+      if (!this.textures.exists(key)) continue;
+      const bg = this.add.image(W / 2, H / 2, key);
+      bg.setScale(Math.max(W / bg.width, H / bg.height)).setAlpha(0);
+      this.tweens.add({ targets: bg, alpha: 0.6, duration: 1400 });
+      this.add.rectangle(W / 2, H / 2, W, H, 0x050308, 0.5);
+      break;
+    }
+    const glow = this.add.graphics();
+    for (let i = 8; i >= 1; i--) glow.fillStyle(0xffc85a, 0.02 * i).fillEllipse(W / 2, 150, 300 + i * 90, 140 + i * 30);
+    this.tweens.add({ targets: glow, alpha: 0.5, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const narrow = W < 1000;
+    const OY = narrow ? Math.round((H - 720) / 2) - 40 : 0;
+    const wrap = { align: 'center' as const, wrap: W - 60 };
+    const items: Phaser.GameObjects.GameObject[] = [
+      label(this, W / 2, 132 + OY, 'THE KING IS DEAD', narrow ? 40 : 50, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setStroke('#140a05', 8),
+      label(this, W / 2, 190 + OY, '탐욕의 왕을 쓰러뜨리고, 세금 없는 나라에서 끝까지 검을 벼렸다.', 19, C.text, { weight: 700, origin: [0.5, 0.5], ...wrap }),
+      label(this, W / 2, 222 + OY + (narrow ? 14 : 0), `최종 기록 +${t.level} · 「왕좌의 검」 랭킹에 올랐습니다`, 15, C.goldHi, { weight: 900, origin: [0.5, 0.5], ...wrap }),
+    ];
+    const rows: [string, string][] = [
+      ['왕을 쓰러뜨린 날', `DAY ${t.killDay}`],
+      ['왕을 벤 검', t.weapon || '—'],
+      ['최종 검', `+${t.level}`],
+      ['최종 획득 금액', `${(s.goldEarned ?? 0).toLocaleString()}G`],
+      ['플레이 시간', playTime(s.playSeconds ?? 0)],
+    ];
+    const py = 262 + OY + (narrow ? 30 : 0);
+    const panel = this.add.graphics();
+    panel.fillStyle(0x000000, 0.5).fillRoundedRect(W / 2 - 260, py, 520, rows.length * 44 + 28, 12);
+    panel.lineStyle(1, 0x8a6430, 1).strokeRoundedRect(W / 2 - 259.5, py + 0.5, 519, rows.length * 44 + 27, 12);
+    items.push(panel);
+    rows.forEach(([k, v], i) => {
+      const y = py + 34 + i * 44;
+      items.push(label(this, W / 2 - 220, y, k, 17, C.mute, { weight: 700, origin: [0, 0.5] }));
+      items.push(label(this, W / 2 + 220, y, v, 22, C.text, { weight: 900, origin: [1, 0.5] }));
+    });
+    items.push(new Button(this, W / 2, H - 92, 320, 60, '로비로 돌아가기', { variant: 'gold', size: 22, sub: 'Enter · 새 대장간은 DAY 1부터', onClick: () => this.begin() }));
+    items.forEach((o, i) => {
+      (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
+      this.tweens.add({ targets: o, alpha: 1, delay: 500 + i * 70, duration: 600 });
+    });
+    this.input.keyboard!.once('keydown-ENTER', () => this.begin());
   }
 
   private begin() {

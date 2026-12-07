@@ -32,6 +32,9 @@ export interface ResultModal {
   note?: string;
   buttonLabel: string;
   onClose: () => void;
+  /** A second choice beside the main button (진격 / 후퇴, 2026-12-07): the main one is then shown in red. */
+  secondLabel?: string;
+  onSecond?: () => void;
 }
 
 export type ModalRequest = TutorialModal | ConfirmModal | ResultModal;
@@ -76,8 +79,14 @@ export class ModalScene extends Phaser.Scene {
       this.root.add(label(this, pw / 2 - 60, y, v, 20, C.text, { weight: 900, origin: [1, 0.5] }));
     });
     if (data.note) this.root.add(label(this, 0, top + 124 + data.rows.length * 40 + 8, data.note, 13, C.dim, { origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
-    const btn = new Button(this, 0, ph / 2 - 46, 240, 52, data.buttonLabel, { variant: 'gold', sub: 'Enter', onClick: () => this.close(data.onClose) });
-    this.root.add(btn);
+    if (data.secondLabel) {
+      this.root.add(new Button(this, -135, ph / 2 - 46, 240, 52, data.secondLabel, { variant: 'dark', sub: 'Esc', onClick: () => this.close(data.onSecond) }));
+      this.root.add(new Button(this, 135, ph / 2 - 46, 240, 52, data.buttonLabel, { variant: 'danger', sub: 'Enter', onClick: () => this.close(data.onClose) }));
+      this.input.keyboard!.on('keydown-ESC', () => this.close(data.onSecond));
+    } else {
+      const btn = new Button(this, 0, ph / 2 - 46, 240, 52, data.buttonLabel, { variant: 'gold', sub: 'Enter', onClick: () => this.close(data.onClose) });
+      this.root.add(btn);
+    }
     this.input.keyboard!.on('keydown-ENTER', () => this.close(data.onClose));
   }
 

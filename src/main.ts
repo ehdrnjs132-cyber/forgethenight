@@ -29,7 +29,7 @@ import { H, W } from './presentation/theme';
 import { setupInstall } from './install';
 import { calmFrames } from './presentation/perf';
 import { PORTRAIT } from './presentation/layout';
-import { account, noteSeasonBest, seasonBest, submitBest, watchSeason } from './online/account';
+import { account, noteSeasonBest, seasonBest, submitBest, submitThrone, watchSeason } from './online/account';
 import { keepRankingWarm, showLoginIfNeeded } from './online/ui';
 import { watchPatches } from './online/patch';
 import { deliverGifts } from './online/gifts';
@@ -89,6 +89,17 @@ function setupOnline(core: GameCore) {
   };
   account.onChange(catchUp);
   catchUp();
+  // 「왕좌의 검」 (2026-12-07): once the king has fallen, the run's highest sword goes up as it grows, and the
+  // final one when the run ends in triumph
+  const throne = () => {
+    const k = core.state.kingSlain;
+    if (k) void submitThrone(Math.max(core.state.stats.bestLevel, k.level), k.day, k.weapon);
+    const last = core.lastThrone;
+    if (last) void submitThrone(last.level, last.killDay, last.weapon);
+  };
+  core.on('changed', throne);
+  account.onChange(throne);
+  throne();
   // gifts for this player (server/gifts.js, 2026-12-02)
   account.onChange(() => void deliverGifts(core));
   void deliverGifts(core);

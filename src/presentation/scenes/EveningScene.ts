@@ -10,10 +10,10 @@ import { bindMusic } from '../audio/bank';
 import type { GameCore } from '../../core/game';
 import { bestWeapon } from '../../core/systems/weapons';
 import { tonightsRivals } from '../../core/systems/doppelganger';
-import { rentDueDay, rentTotal } from '../../core/systems/rent';
+import { rentDueDay, rentTotal, taxWall } from '../../core/systems/rent';
 import { cardPlayedToday, cardUnlocked, weaponCardPlayedToday, weaponCardUnlocked } from '../../core/systems/cards';
 import { nightUnlocked } from '../../core/systems/daynight';
-import { canBring, counterHintDue, nextStage, stageBlock, stageRecommended, stageWeapon } from '../../core/systems/stages';
+import { canBring, counterHintDue, fatMul, nextStage, stageBlock, stageRecommended, stageWeapon } from '../../core/systems/stages';
 import { STAGE_UNLOCK_DAY } from '../../config/stages';
 import { currentLand } from '../../config/worldMap';
 
@@ -493,6 +493,21 @@ export class EveningScene extends Phaser.Scene {
       const cy = L.buttonsY + row * (bh + gap) + bh / 2;
       root.add(this.choice(it.kind, cx, cy, bw, bh));
     });
+    const fc = this.forecast();
+    if (fc) root.add(label(this, W / 2, L.buttonsY - (PORTRAIT ? 16 : 14), fc.text, 13.5 * BIG, fc.color, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: W - 40 }).setStroke('#140a05', 4));
+  }
+
+  /**
+   * 세금 예보 (2026-12-07, docs/FINAL_DIRECTION.md 5.5): the day the tax would win at today's pace — the real
+   * timer of the run. After the king's fall: the days left until the final record.
+   */
+  private forecast(): { text: string; color: number } | null {
+    const s = this.core.state;
+    if (s.kingSlain) return { text: `👑 왕이 없는 나라 · DAY ${s.kingSlain.endDay} 아침에 가장 높은 검이 「왕좌의 검」 기록이 된다`, color: C.goldHi };
+    if (s.day < 5) return null;
+    const wall = taxWall(s);
+    if (!wall) return { text: '📈 지금 벌이라면 당분간 세금을 버틸 수 있다 · 그 사이에 왕을 쓰러뜨려라', color: C.mute };
+    return { text: `📉 지금 벌이로는 DAY ${wall.day} 세금 ${wall.amount.toLocaleString()}G를 못 낸다 · 그 전에 왕을 쓰러뜨려라`, color: 0xffb0a0 };
   }
 
   private choice(kind: 'skill' | 'rent' | 'sleep' | 'card' | 'arena' | 'weapons' | 'stage' | 'map', cx: number, cy: number, w: number, h: number): Phaser.GameObjects.GameObject {
@@ -607,6 +622,18 @@ export class EveningScene extends Phaser.Scene {
   /** The king's next visit: amount and days left; red with warnings when the purse is short or it is tomorrow. */
   private rentBox(cx: number, cy: number, w: number, h: number): Phaser.GameObjects.Container {
     const s = this.core.state;
+    // the king is dead (2026-12-07): no tax, only the days left until the final record
+    if (s.kingSlain) {
+      const c = this.add.container(cx, cy);
+      const g = this.add.graphics();
+      g.fillStyle(0x2a2008, 0.97).fillRoundedRect(-w / 2, -h / 2, w, h, 9);
+      g.lineStyle(1.5, C.gold, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
+      c.add(g);
+      const n = Math.max(0, s.kingSlain.endDay - s.day);
+      c.add(label(this, 0, -10 * BIG, '👑 세금 없음', 20 * BIG, C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
+      c.add(label(this, 0, 16 * BIG, `최종 기록까지 ${n}일`, 13 * BIG, C.text, { weight: 900, origin: [0.5, 0.5] }));
+      return c;
+    }
     const due = rentDueDay(s);
     const left = Math.max(0, due - s.day);
     // with the 재산세 (DAY 25+, capped at two rents) as it would be on the purse right now
@@ -704,7 +731,17 @@ export class EveningScene extends Phaser.Scene {
     box.add(label(this, W / 2, top + 44, `${st.id} · ${st.place}`, 30, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }));
     box.add(label(this, W / 2, top + 92, st.goal, 16, C.text, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
     box.add(label(this, W / 2, top + 118, `권장 무기 레벨 +${stageRecommended(st)}`, 18, C.goldHi, { weight: 900, origin: [0.5, 0.5] }));
-    box.add(label(this, W / 2, top + 148, '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 하루 한 번', 15, C.mute, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: pw - 60 }));
+    // 살찐 왕 (2026-12-07): in lands 8-9 the tax paid so far shows as the foes' extra health
+    const fat = fatMul(s, st);
+    const rule = '들고 갈 검을 고르세요 · 실패하면 그 검이 한 단계 내려갑니다 · 이기면 같은 지역은 바로 진격할 수 있습니다';
+    box.add(
+      label(this, W / 2, top + 148, fat > 1.01 ? `💰 당신이 낸 세금 ${(s.taxPaid ?? 0).toLocaleString()}G로 살찐 적 · 체력 ×${fat.toFixed(1)}` : rule, 15, fat > 1.01 ? C.dangerHi : C.mute, {
+        weight: 700,
+        origin: [0.5, 0.5],
+        align: 'center',
+        wrap: pw - 60,
+      }),
+    );
     // each card wears a frame in its sword's element (or the king's dog / snake line), drawn glowing over the card
     // (2026-12-02, user: "무기별 테두리는 속성에 맞는 디자인으로"); the picked one shines, the others dim
     const cards: { id: string; frame: Phaser.GameObjects.Graphics; border: Phaser.GameObjects.Image | null; x: number; y: number }[] = [];
@@ -782,7 +819,7 @@ export class EveningScene extends Phaser.Scene {
       weapon: { kind: 'weapon', weapon: { ...r.weapon } },
       day: this.core.state.day,
       lineup: [...r.waves.flat(), ...r.summons.flat()],
-      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id, mul: r.mul },
+      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id, mul: r.mul, fat: r.fat },
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

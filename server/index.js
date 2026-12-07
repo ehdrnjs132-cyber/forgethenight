@@ -108,7 +108,7 @@ function issueToken(u) {
   return token;
 }
 
-const view = (u) => ({ uid: u.uid, name: u.name, google: !!u.google, best: u.best || null });
+const view = (u) => ({ uid: u.uid, name: u.name, google: !!u.google, best: u.best || null, throne: u.throne || null });
 
 async function verifyGoogle(credential) {
   if (!GOOGLE_CLIENT_ID || typeof credential !== 'string' || credential.length > 4096) return null;
@@ -382,7 +382,39 @@ app.post('/api/save/put', (req, res) => {
   res.json({ ok: true, rev: next.rev });
 });
 
+// 「왕좌의 검」 (2026-12-07, docs/FINAL_DIRECTION.md): runs that slew the king. The run's highest sword decides,
+// then the earlier kill. A player keeps their best such run of the season. (Trusts the client, like /api/record.)
+const betterThrone = (a, b) => !b || a.level > b.level || (a.level === b.level && a.killDay < b.killDay);
+app.post('/api/throne', (req, res) => {
+  const u = auth(req.body);
+  if (!u) return res.status(401).json({ ok: false, error: 'auth' });
+  if (Number(req.body?.season) !== SEASON) return res.json({ ok: true, stale: true, season: SEASON, user: view(u) });
+  const level = Math.floor(Number(req.body?.level));
+  if (!Number.isFinite(level) || level < 0 || level > MAX_LEVEL) return res.status(400).json({ ok: false, error: 'level' });
+  const killDay = Math.max(1, Math.min(9999, Math.floor(Number(req.body?.killDay) || 1)));
+  const weapon = String(req.body?.weapon || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 30);
+  const run = { level, killDay, weapon, at: Date.now() };
+  if (betterThrone(run, u.throne)) {
+    u.throne = run;
+    store.set(`u:${u.uid}`, u);
+  }
+  res.json({ ok: true, user: view(u) });
+});
+
+/** The throne board, best first, and the season's fastest kill (명예의 전당). */
+function throneBoard(meId) {
+  const all = [];
+  for (const [, u] of store.entries('u:')) if (u.throne) all.push(u);
+  all.sort((a, b) => b.throne.level - a.throne.level || a.throne.killDay - b.throne.killDay || a.throne.at - b.throne.at);
+  const row = (u, i) => ({ rank: i + 1, uid: u.uid, name: u.name, google: !!u.google, level: u.throne.level, weapon: u.throne.weapon, day: u.throne.killDay, killDay: u.throne.killDay });
+  const top = all.slice(0, RANK_SIZE).map(row);
+  const idx = meId ? all.findIndex((u) => u.uid === meId) : -1;
+  const fast = all.reduce((f, u) => (!f || u.throne.killDay < f.throne.killDay || (u.throne.killDay === f.throne.killDay && u.throne.at < f.throne.at) ? u : f), null);
+  return { ok: true, total: all.length, top, me: idx >= 0 ? row(all[idx], idx) : null, fastest: fast ? { name: fast.name, killDay: fast.throne.killDay, level: fast.throne.level } : null };
+}
+
 app.get('/api/ranking', (req, res) => {
+  if (req.query.board === 'throne') return res.json(throneBoard(String(req.query.uid || '')));
   // an ended season's final ranking (?season=4 = 시즌 1)
   const old = Number(req.query.season);
   if (old && old !== SEASON) {
@@ -417,8 +449,8 @@ if ((store.get('meta:season') ?? 1) < SEASON) {
   if (!store.get(`rank:archive:${ending}`)) store.set(`rank:archive:${ending}`, { season: ending, at: Date.now(), rows });
   let cleared = 0;
   for (const [k, u] of [...store.entries('u:')]) {
-    if (!u.best) continue;
-    store.set(k, { ...u, best: null });
+    if (!u.best && !u.throne) continue;
+    store.set(k, { ...u, best: null, throne: null });
     cleared++;
   }
   store.set('meta:season', SEASON);

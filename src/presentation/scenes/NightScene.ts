@@ -35,7 +35,10 @@ import { DUEL_RULES, duel, type DuelFx, type DuelMsg, type MatchInfo } from '../
 import { ChatBox } from '../ui/chat';
 import { weaponLookTexture, type WeaponLook } from '../weaponArt';
 import { FOE_ART, type StageDef } from '../../config/stages';
-import { nextStage } from '../../core/systems/stages';
+import { nextStage, stageLand, stageRecommended } from '../../core/systems/stages';
+import { THRONE } from '../../config/throne';
+import { KING_SLAIN_LINES } from '../../config/story';
+import type { StoryData } from './StoryScene';
 import { ITEMS as ITEM_DEFS } from '../../config/economy';
 
 export interface NightData {
@@ -45,7 +48,18 @@ export interface NightData {
   /** Online duel (2026-11-20): the same fight, against another player instead of AI rivals. */
   online?: MatchInfo;
   /** 왕성 잠입 (2026-12-01): a stage instead of the night; `lineup` is every wave in order. */
-  stage?: { def: StageDef; waves: Doppelganger[][]; summons?: Doppelganger[][]; weaponId: string; /** 상성: 1, or a scratch for the wrong kind of weapon. */ mul?: number };
+  stage?: {
+    def: StageDef;
+    waves: Doppelganger[][];
+    summons?: Doppelganger[][];
+    weaponId: string;
+    /** 상성: 1, or a scratch for the wrong kind of weapon. */
+    mul?: number;
+    /** 살찐 왕 (2026-12-07): how much tougher the tax has made the king's men here. */
+    fat?: number;
+    /** 진격 (2026-12-07): the health carried over from the last stage tonight, as a share of the max. */
+    hp?: number;
+  };
 }
 
 type AiState = 'arrive' | 'approach' | 'circle' | 'windup' | 'recover' | 'stagger' | 'dash' | 'dead' | 'remote';
@@ -238,6 +252,8 @@ export class NightScene extends Phaser.Scene {
       dashT: 0, dashCd: 0, skillCd: 0, freeze: 0, comboCount: 0, comboTimer: 0, bestCombo: 0, elapsed: 0, kills: 0,
       level: p.level, xp: p.xp, xpTotal: 0, damageDealt: 0, ended: false, rivals: [], defeated: [], cards: [], numbers: [], numberIdx: 0,
     });
+    // 진격: the next stage starts with what was left of the last one, plus a breather
+    if (this.stage?.hp !== undefined) this.hp = Math.max(1, Math.round(this.maxHp * Math.min(1, this.stage.hp)));
   }
 
   /** A stage's own ground and foes, loaded only when that stage is played. */
@@ -798,7 +814,15 @@ export class NightScene extends Phaser.Scene {
       const t = label(this, W / 2, H / 2 - 80, st.id, 64, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
       const s = label(this, W / 2, H / 2 - 28, `돌파하기 · ${st.place}`, 22, C.text, { weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
       const s2 = label(this, W / 2, H / 2 + 8, st.goal, 15, 0xc9b2ff, { weight: 700, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110);
-      for (const o of [t, s, s2]) {
+      const shown = [t, s, s2];
+      // 살찐 왕: the tax the player paid shows on the king's men
+      const fat = this.stage.fat ?? 1;
+      if (fat > 1.01) {
+        const paid = (this.core.state.taxPaid ?? 0).toLocaleString();
+        const who = stageLand(st) === 9 ? '왕이' : '왕의 경비병이';
+        shown.push(label(this, W / 2, H / 2 + 44, `💰 ${who} 당신이 낸 ${paid}G로 살쪘다 · 체력 ×${fat.toFixed(1)}`, 17, C.dangerHi, { weight: 900, origin: [0.5, 0.5], align: 'center', wrap: W - 60 }).setScrollFactor(0).setDepth(110));
+      }
+      for (const o of shown) {
         o.setStroke('#140a05', 6).setAlpha(0);
         this.tweens.add({ targets: o, alpha: 1, duration: 300 });
         this.tweens.add({ targets: o, alpha: 0, delay: 2200, duration: 500, onComplete: () => o.destroy() });
@@ -1899,15 +1923,71 @@ export class NightScene extends Phaser.Scene {
     const t = label(this, W / 2, H / 2 - 40, `${st.id} 클리어!`, 52, C.goldHi, { display: true, weight: 900, origin: [0.5, 0.5] }).setScrollFactor(0).setDepth(110);
     t.setStroke('#140a05', 8).setAlpha(0);
     this.tweens.add({ targets: t, alpha: 1, duration: 400 });
-    const r = this.core.dispatch({ type: 'STAGE_CLEAR', id: st.id });
+    const r = this.core.dispatch({ type: 'STAGE_CLEAR', id: st.id, weaponId: this.stage.weaponId });
     const reward = r.type === 'stageCleared' ? r.reward : {};
     const gold = r.type === 'stageCleared' ? r.gold : 0;
+    const cleared = r.type === 'stageCleared' ? r : null;
     // the rewards on their own card first, big and one by one, until tapped (2026-12-02, user: "스테이지 깬 후 보상
     // 팝업 확실히 보여주기"); then the usual result card
     this.time.delayedCall(1300, () => {
       this.tweens.add({ targets: t, alpha: 0, duration: 250 });
-      this.showStageReward(reward, gold, () => this.stageResult(st, reward, gold));
+      this.showStageReward(reward, gold, () => (cleared?.kingSlain ? this.kingFalls() : this.stageResult(st, reward, gold, cleared?.canAdvance ?? false, cleared?.streak ?? 1)));
     });
+  }
+
+  /** 9-4 cleared (2026-12-07): the king's last words over the arena, then the record of his fall. */
+  private kingFalls() {
+    const data: StoryData = {
+      next: 'Night',
+      lines: KING_SLAIN_LINES,
+      kingPresent: true,
+      noBackdrop: true,
+      seenId: 'king-slain',
+      then: () => {
+        this.scene.resume();
+        this.kingRecord();
+      },
+    };
+    this.scene.launch('Story', data);
+    this.scene.bringToTop('Story');
+    this.scene.pause();
+  }
+
+  private kingRecord() {
+    const k = this.core.state.kingSlain;
+    if (!k) return this.backToEvening();
+    this.openModal({
+      kind: 'result',
+      tone: 'victory',
+      title: '👑 탐욕의 왕을 쓰러뜨렸다',
+      subtitle: `DAY ${k.day} · 이제 세금은 없다`,
+      rows: [
+        ['처치한 날', `DAY ${k.day}`],
+        ['왕을 벤 검', `+${k.level} ${k.weapon}`],
+        ['그동안 낸 세금', `${k.taxPaid.toLocaleString()}G`],
+        ['왕의 금고', `+${k.treasury.toLocaleString()}G`],
+      ],
+      note: `DAY ${k.endDay} 아침까지 세금 없이 검을 올릴 수 있다. 그때 가장 높은 검이 「왕좌의 검」 랭킹에 오른다.`,
+      buttonLabel: '저녁으로',
+      onClose: () => this.backToEvening(),
+    });
+  }
+
+  /** 진격: straight on to the next stage of this land with the same sword and the health that is left. */
+  private advance() {
+    const st = this.stage;
+    if (!st) return this.backToEvening();
+    const r = this.core.dispatch({ type: 'STAGE_ENTER', weaponId: st.weaponId });
+    if (r.type !== 'stageEntered') return this.backToEvening();
+    const hp = Math.min(1, this.hp / this.maxHp + THRONE.advanceHeal);
+    const data: NightData = {
+      weapon: { kind: 'weapon', weapon: { ...r.weapon } },
+      day: this.core.state.day,
+      lineup: [...r.waves.flat(), ...r.summons.flat()],
+      stage: { def: r.stage, waves: r.waves, summons: r.summons, weaponId: r.weapon.id, mul: r.mul, fat: r.fat, hp },
+    };
+    this.cameras.main.fadeOut(400, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
   }
 
   /** The reward card: the gold, then every item with its colour and count; a lucky time stone gets its own shine. */
@@ -1976,7 +2056,30 @@ export class NightScene extends Phaser.Scene {
     });
   }
 
-  private stageResult(st: StageDef, reward: Partial<Record<keyof typeof ITEM_DEFS, number>>, gold: number) {
+  private stageResult(st: StageDef, reward: Partial<Record<keyof typeof ITEM_DEFS, number>>, gold: number, canAdvance = false, streak = 1) {
+    const next = nextStage(this.core.state);
+    const rows: [string, string][] = [...this.stageRows(), ...(gold > 0 ? [['보상 · 골드', `+${gold.toLocaleString()}G`] as [string, string]] : []), ...Object.entries(reward).map(([k, n]) => [`보상 · ${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name}`, `×${n}`] as [string, string])];
+    if (canAdvance && next) {
+      // 진격 or 후퇴 (2026-12-07): the next stage of this land tonight, or home until tomorrow evening
+      const left = Math.round((this.hp / this.maxHp) * 100);
+      const heal = Math.round(THRONE.advanceHeal * 100);
+      this.openModal({
+        kind: 'result',
+        tone: 'victory',
+        title: streak >= 2 ? `${st.id} · ${st.place} 돌파 · ${streak}연승!` : `${st.id} · ${st.place} 돌파`,
+        subtitle: st.cleared,
+        rows,
+        note: `진격하면 지금 바로 ${next.id} · ${next.place} (권장 +${stageRecommended(next)}). 체력 ${left}%에서 ${heal}% 회복 · 이기면 보호석 보너스 · 지면 검 −1`,
+        buttonLabel: `⚔ 진격 ${next.id}`,
+        onClose: () => this.advance(),
+        secondLabel: '후퇴 · 저녁으로',
+        onSecond: () => {
+          this.core.dispatch({ type: 'STAGE_RETREAT' });
+          this.backToEvening();
+        },
+      });
+      return;
+    }
     this.openModal({
       kind: 'result',
       tone: 'victory',
@@ -1984,7 +2087,7 @@ export class NightScene extends Phaser.Scene {
       subtitle: st.cleared,
       // one row per reward (a single long row ran out of the card)
       rows: [...this.stageRows(), ...(gold > 0 ? [['보상 · 골드', `+${gold.toLocaleString()}G`] as [string, string]] : []), ...Object.entries(reward).map(([k, n]) => [`보상 · ${ITEM_DEFS[k as keyof typeof ITEM_DEFS].name}`, `×${n}`] as [string, string])],
-      note: nextStage(this.core.state) ? `내일 저녁 ${nextStage(this.core.state)!.id} · ${nextStage(this.core.state)!.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
+      note: next ? `${/-4$/.test(st.id) ? '지역 돌파! ' : ''}내일 저녁 ${next.id} · ${next.place}에 도전할 수 있다` : '다음 스테이지는 준비 중입니다. 계속 강화해서 더 강한 검을 준비해 두세요.',
       buttonLabel: '저녁으로',
       onClose: () => this.backToEvening(),
     });
